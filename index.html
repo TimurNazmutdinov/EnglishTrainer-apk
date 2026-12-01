@@ -437,7 +437,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '30.11-3';
+const VERSION = '30.11-4';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -717,6 +717,8 @@ $nav.innerHTML = `<div class="nav-in">${TABS.map(t => `<button class="tab" data-
 
 function render() {
   R = parse();
+  // ушли из тренировки кнопкой «назад» — результат всё равно записываем
+  if (R.v !== 'review' && sess && sess.kind === 'words' && !sess.done) { const n = recordWords(); sess = null; if (n) toast('Результат записан: ' + words(n)); }
   if (R.v === 'review' && !sess) return replace('home');
   if (R.v === 'edit' && !card(R.arg)) return replace('home');
   if (R.v === 'topic' && !db.decks.includes(R.arg)) return replace('home');
@@ -891,7 +893,10 @@ function importView() {
     </div>
     ${r ? `<div class="card" id="imp_res" style="background:var(--good);border-color:var(--goodb)">${r.err ? esc(r.err) : `Слов добавлено: <b>${r.added.length}</b><br>Фраз добавлено: <b>${r.phrasesAdded || 0}</b><br>Пропущено (такое слово уже есть): <b>${r.skipped.length}</b><br>Неполные строки: <b>${r.empty}</b>
       <div class="muted" style="margin-top:6px">${r.header ? 'Колонки по заголовкам: ' + [['en', 'английский'], ['ru', 'русский'], ['example', 'пример'], ['deck', 'тема'], ['ipa', 'транскрипция'], ['type', 'тип']].map(([f, n]) => n + ' — ' + (r.cols[f] === undefined ? 'нет' : String.fromCharCode(65 + r.cols[f]))).join(', ') : 'Заголовки не распознаны, колонки по порядку: русский A, английский B, пример C, тема D.'}</div>
-      ${r.skipped.length ? `<div class="muted" style="margin-top:8px">Пропущены: ${r.skipped.map(x => esc(x.en)).join(', ')}</div>` : ''}`}</div>` : ''}
+      ${r.skipped.length ? `<div class="muted" style="margin-top:8px">Пропущены: ${r.skipped.map(x => esc(x.en)).join(', ')}</div>` : ''}`}
+      ${r.err ? '' : `<button data-act="goHome" style="margin-top:10px">На главную</button>
+      <button class="sec" data-act="impAgain">Загрузить ещё файл</button>
+      ${syncState().on && canSync ? '<div class="muted" style="margin-top:8px">Синхронизация с Google Диском пройдёт сама через 20 секунд.</div>' : ''}`}</div>` : ''}
     <div class="card"><b>Слова из большого текста</b><div class="hint">Добавьте текст в тему (вкладка «Тексты»), там в меню «⋯» есть «Запрос для ИИ»: он готовит просьбу выбрать слова и фразы. Ответ ИИ вставьте сюда.</div></div>`;
 }
 function doImport(rows) {
@@ -1126,7 +1131,7 @@ function beginWords(ids, srs, from) {
   if (db.cards.length < 2) stages = stages.filter(s => s !== 1);
   if (!canSay) stages = stages.filter(s => s !== 3);
   if (!stages.length) stages = [4];
-  sess = { kind: 'words', ids, srs, stages, si: 0, queue: shuffle(ids), i: 0, fb: null, wrong: new Set(), intro: true };
+  sess = { kind: 'words', ids, srs, stages, si: 0, queue: shuffle(ids), i: 0, fb: null, wrong: new Set(), answered: new Set(), intro: true };
   go('review');
 }
 function beginText(t, type) {
@@ -1175,7 +1180,7 @@ function reviewView() {
   const top = `<div class="rtop"><button class="icon" data-act="leave" aria-label="Закончить" title="Закончить">${svg('close')}</button><div class="steps">${sess.stages.map((s, j) => `<i class="${j < sess.si ? 'done' : j === sess.si ? 'cur' : ''}"></i>`).join('')}</div></div>`;
   if (sess.intro) {
     $app.innerHTML = top + `<div class="card center" style="margin-top:20px"><div class="muted">Этап ${sess.si + 1} из ${total}</div><div class="big"><b>${stageName(st)}</b></div><div class="muted">${STAGES[st][1]}</div>
-      <div class="muted small" style="margin-top:10px">${words(sess.ids.length)}${sess.srs ? '' : ' · тренировка, график повторений не меняется'}</div>
+      <div class="muted small" style="margin-top:10px">${words(sess.ids.length)} · результат записывается, даже если выйти раньше</div>
       <button data-act="stageGo" style="margin-top:16px">Начать<span class="kbhint"> (Enter)</span></button></div>`;
     return;
   }
@@ -1191,7 +1196,7 @@ function reviewView() {
       const cls = fb ? (key(o) === key(c.ru) ? ' right' : k === sess.picked ? ' wrong' : '') : '';
       return `<button class="opt${cls}" data-act="pick" data-k="${k}"><span class="kn">${k + 1}</span><span>${esc(o)}</span></button>`;
     }).join('');
-    if (fb) body += `<button data-act="next">Дальше<span class="kbhint"> (Enter)</span></button>`;
+    if (fb) body += `<div class="fb ${fb.ok ? 'good' : 'err'}" style="margin-top:10px"><div style="margin-bottom:4px">${fb.ok ? 'Верно!' : 'Неверно. Правильно: <b>' + esc(c.ru) + '</b>'}</div>${ans}</div><button data-act="next">Дальше<span class="kbhint"> (Enter)</span></button>`;
   } else {
     let q = '';
     if (st === 2) {
@@ -1224,13 +1229,14 @@ function wordsDone() {
   const wr = [...sess.wrong].map(card).filter(Boolean);
   const n = sess.ids.length, okN = n - sess.wrong.size;
   $app.innerHTML = `<div class="card center" style="margin-top:20px"><div class="big">Готово!</div>
-      <div class="huge">${okN}/${n}</div><div class="muted">${plural(n, ['слово', 'слова', 'слов'])} без ошибок${sess.srs ? '' : ' · тренировка, график не менялся'}</div></div>
+      <div class="huge">${okN}/${n}</div><div class="muted">${plural(n, ['слово', 'слова', 'слов'])} без ошибок · результат записан</div></div>
     ${wr.length ? `<div class="card"><b>Были ошибки (${wr.length})</b>${wr.map(c => `<div class="mist row"><div style="flex:1;min-width:0"><b>${esc(c.en)}</b>${c.ipa ? `<span class="ipa">${esc(c.ipa)}</span>` : ''}<div class="muted">${esc(c.ru)}</div></div>${sayBtn(c.en)}</div>`).join('')}
       <button class="sec" data-act="redoWrong">Потренировать ошибки</button></div>` : ''}
     <button data-act="leave">Готово<span class="kbhint"> (Enter)</span></button>`;
 }
 function answer(ok, typed) {
   const c = card(sess.queue[sess.i]);
+  sess.answered.add(c.id);
   if (!ok) { sess.wrong.add(c.id); sess.queue.push(c.id); } // ошибся: ещё раз в конце этапа
   sess.fb = { ok, typed };
   if (curStage() !== 1) autoSay(c.en);
@@ -1241,14 +1247,28 @@ function nextItem() {
   sess.si++; sess.i = 0; sess.queue = shuffle(sess.ids); sess.intro = true;
   if (sess.si >= sess.stages.length) finishWords();
 }
-// конец: по графику — без ошибок ступень вверх, с ошибками — с начала
-function finishWords() {
-  sess.done = true;
-  if (!sess.srs) return;
+// запись результата — для каждого слова, на которое ответили хоть раз (в конце и при выходе посередине).
+// По графику: без ошибок — ступень вверх, с ошибкой — с начала и «Трудное».
+// Свободная тренировка: новое слово начинает учиться, ошибка помечает слово трудным, верный ответ график не трогает.
+function recordWords() {
+  if (!sess || sess.kind !== 'words' || sess.recorded) return 0;
+  sess.recorded = true;
   rollDay();
   const now = Date.now();
-  sess.ids.forEach(id => { const c = card(id); if (!c) return; if (!c.seen) db.stats.newDone++; SRS.grade(c, !sess.wrong.has(id), now, db.settings.pace); });
-  save();
+  let n = 0;
+  sess.answered.forEach(id => {
+    const c = card(id); if (!c) return;
+    const ok = !sess.wrong.has(id);
+    if (!sess.srs && c.seen && ok) return;
+    if (!c.seen) db.stats.newDone++;
+    SRS.grade(c, ok, now, db.settings.pace); n++;
+  });
+  if (n) save();
+  return n;
+}
+function finishWords() {
+  sess.done = true;
+  recordWords();
 }
 
 // ---- Упражнения по тексту ----
@@ -1301,6 +1321,8 @@ const A = {
   say: el => say(el.dataset.field ? g(el.dataset.field).value : el.dataset.t),
   edit: el => go('edit', el.dataset.id),
   openDeck: el => go('topic', el.dataset.d),
+  goHome: () => { impRes = null; replace('home'); },
+  impAgain: () => { impRes = null; render(); window.scrollTo(0, 0); },
   goImport: () => { impRes = null; go('import', R.v === 'topic' ? R.arg : ''); },
   homePlus: async () => {
     const v = await menuM('Добавить', [['deck', 'Новая тема'], ['import', 'Импорт из Excel или таблицы']]);
@@ -1330,7 +1352,7 @@ const A = {
     const q = SRS.buildQueue(cs, now, newLeft()).slice(0, 20);
     const btns = [];
     if (q.length) btns.push({ t: 'Повторить и выучить новые (' + q.length + ')', v: 'srs' });
-    btns.push({ t: cs.length > 20 ? 'Любые 20 слов темы (график не меняется)' : 'Все слова темы (' + cs.length + ', график не меняется)', v: 'all', cls: q.length ? 'sec' : '' });
+    btns.push({ t: cs.length > 20 ? 'Любые 20 слов темы' : 'Все слова темы (' + cs.length + ')', v: 'all', cls: q.length ? 'sec' : '' });
     btns.push({ t: 'Отмена', v: null, cls: 'sec' });
     const r = await modal({
       title: 'Тренировка: ' + d,
@@ -1538,9 +1560,9 @@ const A = {
   next: () => { nextItem(); render(); },
   redoWrong: () => beginWords([...sess.wrong], false, 2),
   leave: () => {
-    const was = sess && sess.kind === 'words' && sess.srs && !sess.done;
+    const n = sess && sess.kind === 'words' && !sess.done ? recordWords() : 0;
     const d = sess && sess.kind === 'text' ? (textById(sess.tid) || {}).id : null;
-    sess = null; if (was) toast('Тренировка прервана, график не изменился');
+    sess = null; if (n) toast('Результат записан: ' + words(n));
     back(d ? 'text' : 'home', d || '');
   },
   // Упражнения по тексту
