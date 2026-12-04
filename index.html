@@ -1105,6 +1105,67 @@ function grpVal(id) {
 function setGrpVal(id) { const el = document.querySelector(`details.grp[data-g="${id}"] .v`); if (el) el.innerHTML = grpVal(id); }
 let appBuild = '', updRes = '';
 { const App = plug('App'); if (App && App.getInfo) App.getInfo().then(i => { appBuild = i.build || ''; const el = document.getElementById('appBuild'); if (el && appBuild) el.textContent = ' · сборка ' + appBuild; }).catch(() => {}); }
+// Обновление из приложения (только APK): latest.json на сайте; versionCode новее → окно → скачивание → установщик.
+// При запуске и при возврате в приложение; «Позже» — до следующего запуска; нет сети — молча.
+const LATEST_URL = SITE_URL + 'latest.json';
+const apkOk = u => /^https:\/\/github\.com\/TimurNazmutdinov\/EnglishTrainer-apk\/releases\/download\/[^?#]+\.apk$/i.test(u);
+let updLater = false, updBusy = false, updLast = 0;
+function setUpd(html) { updRes = html; const el = document.getElementById('updRes'); if (el) el.innerHTML = html; }
+async function myBuild() {
+  if (!appBuild) { const App = plug('App'); if (App) try { appBuild = String((await App.getInfo()).build || ''); } catch (e) {} }
+  return +appBuild || 0;
+}
+async function fetchLatest() {
+  const r = await fetch(LATEST_URL + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const o = await r.json();
+  if (!o || typeof o.version !== 'string' || !Number.isInteger(o.versionCode) || o.versionCode < 1 || !apkOk(String(o.apkUrl || ''))) throw new Error('файл обновления повреждён');
+  return { version: o.version, code: o.versionCode, apkUrl: o.apkUrl, size: Number.isInteger(o.size) && o.size > 0 ? o.size : 0 };
+}
+const mb = n => (n / 1048576).toFixed(1) + ' МБ';
+async function checkUpdate(manual) {
+  const U = plug('ApkUpdater'); if (!U || updBusy) return;
+  if (!manual) { if (updLater || !$modal.hidden || R.v === 'review' || Date.now() - updLast < 600000) return; updLast = Date.now(); }
+  else setUpd('<div class="hint">Проверяю…</div>');
+  let info;
+  try { info = await fetchLatest(); } catch (e) { if (manual) setUpd(`<div class="hint">Не удалось проверить: ${esc(e.message || String(e))}. Нужен интернет.</div>`); return; }
+  const cur = await myBuild();
+  if (!cur || info.code <= cur) { if (manual) setUpd(`<div class="hint">Установлена последняя версия (${esc(VERSION)}${cur ? ' · сборка ' + cur : ''}).</div>`); return; }
+  if (manual) setUpd('');
+  if (!manual && (!$modal.hidden || R.v === 'review')) return;
+  const r = await modal({ title: 'Доступно обновление', text: `Версия ${esc(info.version)} · сборка ${info.code}${info.size ? ' · ' + mb(info.size) : ''}. Встанет поверх: слова и вход в Google сохранятся.`, buttons: [{ t: 'Позже', v: null, cls: 'sec' }, { t: 'Обновить', v: 'ok' }] });
+  if (!r) { updLater = true; return; }
+  installUpdate(info, U);
+}
+async function installUpdate(info, U) {
+  updBusy = true;
+  let h = null;
+  modal({ title: 'Скачиваю обновление', html: `<div style="height:10px;border-radius:5px;background:var(--sec);overflow:hidden;margin:6px 0 8px"><div id="updBar" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div></div><div id="updPct" class="hint">0%</div>`, buttons: [{ t: 'Скрыть', v: null, cls: 'sec' }] });
+  try {
+    h = await U.addListener('progress', p => {
+      const total = p.total > 0 ? p.total : info.size, pc = total ? Math.min(100, Math.round(p.done * 100 / total)) : 0;
+      const bar = document.getElementById('updBar'), t = document.getElementById('updPct');
+      if (bar) bar.style.width = pc + '%';
+      if (t) t.textContent = `${pc}% · ${mb(p.done)}${total ? ' из ' + mb(total) : ''}`;
+    });
+    const d = await U.download({ url: info.apkUrl });
+    if (info.size && d.size !== info.size) throw new Error('файл скачался не полностью');
+    if (modalEnd) modalEnd(null);
+    let res = await U.install();
+    while (res && res.needPermission) {
+      const ok = await modal({ title: 'Нужно разрешение', text: 'Телефон открыл настройки: включите «Разрешить из этого источника» для English Trainer, вернитесь сюда и нажмите «Установить».', buttons: [{ t: 'Позже', v: null, cls: 'sec' }, { t: 'Установить', v: 'ok' }] });
+      if (!ok) { updLater = true; break; }
+      res = await U.install();
+    }
+  } catch (e) {
+    if (modalEnd) modalEnd(null);
+    modal({ title: 'Не удалось обновить', text: `${esc(e.message || String(e))}. Попробуйте позже или скачайте APK вручную: <a href="${APK_URL}" target="_blank" rel="noopener">страница загрузки</a>.` });
+  } finally { if (h) h.remove(); updBusy = false; }
+}
+if (plug('ApkUpdater')) {
+  setTimeout(() => checkUpdate(false), 4000);
+  const App = plug('App'); if (App) App.addListener('resume', () => setTimeout(() => checkUpdate(false), 1500));
+}
 // список голосов: «Автоматически» + английские голоса, лучшие сверху
 function voiceOpts(cur) {
   const b = bestVoice(), vs = enVoices().slice().sort((x, y) => vScore(y) - vScore(x) || x.name.localeCompare(y.name));
@@ -1754,18 +1815,7 @@ const A = {
   // Настройки
   addRem: () => { const box = g('rems'); if (box.children.length >= 5) return toast('Не больше 5 напоминаний'); box.insertAdjacentHTML('beforeend', remRow('12:00')); saveRems(); },
   delRem: el => { if (g('rems').children.length > 1) { el.parentElement.remove(); saveRems(); } },
-  checkUpd: async () => {
-    const box = g('updRes'); if (box) box.innerHTML = '<div class="hint">Проверяю…</div>';
-    try {
-      const r = await fetch(SITE_URL + 'index.html?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const m = (await r.text()).match(/const VERSION = '([^']+)'/);
-      if (!m) throw new Error('версия не найдена');
-      updRes = m[1] === VERSION ? `<div class="hint">Установлена последняя версия (${esc(VERSION)}).</div>`
-        : `<div class="warn" style="margin:10px 0 0">Есть новая версия ${esc(m[1])}. <a href="${APK_URL}" target="_blank" rel="noopener">Скачать APK</a></div><div class="hint">После скачивания откройте файл — встанет поверх, слова и вход в Google сохранятся.</div>`;
-    } catch (e) { updRes = `<div class="hint">Не удалось проверить: ${esc(e.message || String(e))}. Нужен интернет.</div>`; }
-    const b2 = g('updRes'); if (b2) b2.innerHTML = updRes;
-  },
+  checkUpd: () => checkUpdate(true),
   voiceTry: () => sayWith('The weather is lovely today.', pickEn(g('s_voice').value), rateOf(false, g('s_rate').value)),
   export: async () => {
     const json = JSON.stringify(db, null, 1), name = 'cards-backup-' + today() + '.json';
