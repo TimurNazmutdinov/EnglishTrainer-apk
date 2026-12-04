@@ -439,7 +439,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '04.12-1';
+const VERSION = '04.12-2';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -618,19 +618,34 @@ const bar = (k, thick) => `<div class="bar${thick ? ' thick' : ''}">${k.all ? ST
 // ---- озвучка: в APK — голос Android, в браузере — speechSynthesis ----
 const TTS = plug('TextToSpeech');
 const canSay = !!TTS || (typeof speechSynthesis !== 'undefined');
-let voice = null;
-function pickVoice() {
-  const vs = speechSynthesis.getVoices();
-  voice = vs.find(v => v.lang === 'en-US' && /Google|Natural|Samantha|Aria|Jenny/i.test(v.name)) || vs.find(v => v.lang === 'en-US') || vs.find(v => /^en/i.test(v.lang)) || null;
+// голоса телефона/браузера: { id, name, lang, i — номер в списке (для плагина), v — голос браузера }
+let vlist = null;
+async function loadVoices() {
+  try {
+    if (TTS) { const r = await TTS.getSupportedVoices(); vlist = (r.voices || []).map((v, i) => ({ id: v.voiceURI || v.name, name: v.name || v.voiceURI, lang: String(v.lang || '').replace('_', '-'), i })); }
+    else if (canSay) { const vs = speechSynthesis.getVoices(); if (vs.length) vlist = vs.map((v, i) => ({ id: v.voiceURI || v.name, name: v.name, lang: v.lang, i, v })); }
+  } catch (e) {}
+  return vlist;
 }
-if (!TTS && canSay) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+if (canSay) { loadVoices(); if (!TTS) speechSynthesis.onvoiceschanged = loadVoices; }
+const enVoices = () => (vlist || []).filter(v => /^en(-|$)/i.test(v.lang));
+// лучший голос: американский/британский, качественные (network/natural/neural), Google
+const vScore = v => (/^en-us/i.test(v.lang) ? 4 : /^en-gb/i.test(v.lang) ? 3 : 0) + (/natural|neural|online|enhanced|premium/i.test(v.name) ? 3 : 0)
+  + (/network/i.test(v.name) ? 1 : 0) + (/google/i.test(v.name) ? 2 : 0) + (/samantha|aria|jenny|ava|allison/i.test(v.name) ? 1 : 0);
+const bestVoice = () => enVoices().slice().sort((a, b) => vScore(b) - vScore(a))[0] || null;
+const pickEn = id => { id = id === undefined ? db.settings.voice : id; return (id && enVoices().find(v => v.id === id)) || bestVoice(); };
+const RATES = { slow: 0.7, normal: 0.95, fast: 1.15 };
+const rateOf = (slow, r) => slow ? 0.6 : RATES[r || db.settings.rate] || 0.95;
+const ttsOpt = (t, v, rate) => Object.assign({ text: t, lang: v ? v.lang : 'en-US', rate }, v ? { voice: v.i } : {});
+function utter(t, v, rate, lang) { const u = new SpeechSynthesisUtterance(t); u.lang = v ? v.lang : lang || 'en-US'; if (v && v.v) u.voice = v.v; u.rate = rate; return u; }
+function sayWith(t, v, rate) {
+  if (TTS) { TTS.stop().catch(() => {}); TTS.speak(ttsOpt(t, v, rate)).catch(() => {}); return; }
+  speechSynthesis.cancel(); speechSynthesis.speak(utter(t, v, rate));
+}
 function say(text, slow) {
   const t = String(text || '').split('/')[0].trim();
   if (!canSay || !t) return;
-  if (TTS) { TTS.stop().catch(() => {}); TTS.speak({ text: t, lang: 'en-US', rate: slow ? 0.6 : 0.95 }).catch(() => {}); return; }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; if (voice) u.voice = voice; u.rate = slow ? 0.6 : 0.9;
-  speechSynthesis.speak(u);
+  sayWith(t, pickEn(), rateOf(slow));
 }
 const autoSay = t => { if (db.settings.autoSay !== false) setTimeout(() => say(t), 150); };
 const sayBtn = (t, cls) => canSay && t ? `<button class="${cls || 'icon'}" data-act="say" data-t="${esc(t)}" title="Озвучить" aria-label="Озвучить">${svg('say')}</button>` : '';
@@ -1064,8 +1079,15 @@ function syncCard() {
     <button data-act="syncGo">${st.on ? 'Синхронизировать сейчас' : 'Войти в Google и синхронизировать'}</button>
     ${st.on ? '<button class="sec" data-act="syncOff">Отключить</button>' : ''}</div>`;
 }
+// список голосов: «Автоматически» + английские голоса, лучшие сверху
+function voiceOpts(cur) {
+  const b = bestVoice(), vs = enVoices().slice().sort((x, y) => vScore(y) - vScore(x) || x.name.localeCompare(y.name));
+  return `<option value="">Автоматически${b ? ' — ' + esc(b.name) : ''}</option>` +
+    vs.map(v => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${/network/i.test(v.name) ? ' (через интернет)' : ''}</option>`).join('');
+}
 function settingsView() {
   const s = db.settings;
+  if (canSay && !vlist) loadVoices().then(() => { const el = document.getElementById('s_voice'); if (el && vlist) el.innerHTML = voiceOpts(s.voice); });
   $app.innerHTML = `<div class="hdr"><h1>Настройки</h1></div>
     <div class="card">
       <label for="s_theme">Цветовая схема</label>
@@ -1081,6 +1103,11 @@ function settingsView() {
         <option value="dense" ${s.pace === 'dense' ? 'selected' : ''}>Плотный (чаще)</option>
       </select>
       <label style="display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--text)"><input type="checkbox" class="chk" id="s_say" ${s.autoSay !== false ? 'checked' : ''}>Озвучивать английские слова сами</label>
+      ${canSay ? `<label for="s_voice">Голос для английского</label>
+      <div class="row" style="gap:8px;align-items:center;margin-bottom:12px"><select id="s_voice" style="flex:1;margin:0">${voiceOpts(s.voice)}</select>
+        <button class="icon fill" data-act="voiceTry" aria-label="Прослушать пример" title="Прослушать пример">${svg('say')}</button></div>
+      <label for="s_rate">Скорость речи</label>
+      <select id="s_rate">${[['slow', 'Медленно'], ['normal', 'Обычно'], ['fast', 'Быстро']].map(([v, t]) => `<option value="${v}" ${(s.rate || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
       <label>Время напоминаний (можно несколько)</label>
       <div id="rems">${s.reminds.map(remRow).join('')}</div>
       <button class="sec sm" data-act="addRem" style="margin:0 0 6px">＋ Добавить время</button>
@@ -1136,10 +1163,11 @@ const sleepMs = ms => new Promise(r => setTimeout(r, ms));
 function sayP(text, lang) {
   const t = String(text || '').split('/')[0].trim();
   if (!canSay || !t) return Promise.resolve();
-  if (TTS) return TTS.speak({ text: t, lang, rate: 0.9 }).catch(() => {});
+  const en = lang === 'en-US', v = en ? pickEn() : null, rate = rateOf();
+  if (TTS) return TTS.speak(en ? ttsOpt(t, v, rate) : { text: t, lang, rate }).catch(() => {});
   return new Promise(res => {
-    const u = new SpeechSynthesisUtterance(t); u.lang = lang; u.rate = 0.9;
-    const v = lang === 'en-US' ? voice : speechSynthesis.getVoices().find(x => /^ru/i.test(x.lang)); if (v) u.voice = v;
+    const u = utter(t, v, rate, lang);
+    if (!en) { const rv = speechSynthesis.getVoices().find(x => /^ru/i.test(x.lang)); if (rv) u.voice = rv; }
     u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 15000);
   });
 }
@@ -1700,9 +1728,11 @@ const A = {
   // Настройки
   addRem: () => { const box = g('rems'); if (box.children.length >= 5) return toast('Не больше 5 напоминаний'); box.insertAdjacentHTML('beforeend', remRow('12:00')); },
   delRem: el => { if (g('rems').children.length > 1) el.parentElement.remove(); },
+  voiceTry: () => sayWith('The weather is lovely today.', pickEn(g('s_voice').value), rateOf(false, g('s_rate').value)),
   saveSettings: async () => {
     const reminds = [...new Set([...document.querySelectorAll('.s_rem')].map(i => i.value).filter(Boolean))].sort();
-    db.settings = { reminds: reminds.length ? reminds : ['20:00'], newPerDay: Math.min(100, Math.max(1, +g('s_new').value || 10)), pace: g('s_pace').value, theme: g('s_theme').value, autoSay: g('s_say').checked };
+    Object.assign(db.settings, { reminds: reminds.length ? reminds : ['20:00'], newPerDay: Math.min(100, Math.max(1, +g('s_new').value || 10)), pace: g('s_pace').value, theme: g('s_theme').value, autoSay: g('s_say').checked });
+    if (g('s_voice')) Object.assign(db.settings, { voice: g('s_voice').value, rate: g('s_rate').value });
     applyTheme(); save();
     if (plug('LocalNotifications')) toast(await scheduleReminders(true) ? 'Сохранено. Напоминания: ' + db.settings.reminds.join(', ') : 'Сохранено, но уведомления не разрешены в настройках телефона');
     else toast('Настройки сохранены');
