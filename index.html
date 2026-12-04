@@ -37,6 +37,7 @@ button.opt.wrong{background:var(--bad);border-color:var(--badb)}
 button.sm{width:auto;padding:8px 14px;margin:0}
 button.mini{width:auto;margin:0;padding:4px 10px;font-size:13px;background:var(--sec);color:var(--sec-text);border-radius:8px;display:inline-flex;align-items:center;gap:4px}
 button.mini svg{width:16px;height:16px}
+button.withic{display:flex;align-items:center;justify-content:center;gap:8px}button.withic svg{width:20px;height:20px}
 .icon{width:38px;height:38px;padding:0;margin:0;border-radius:50%;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none}
 .icon:hover{background:var(--sec)}
 .icon svg{width:22px;height:22px}
@@ -438,7 +439,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '30.11-5';
+const VERSION = '04.12-1';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -720,12 +721,14 @@ function render() {
   R = parse();
   // ушли из тренировки кнопкой «назад» — результат всё равно записываем
   if (R.v !== 'review' && sess && sess.kind === 'words' && !sess.done) { const n = recordWords(); sess = null; if (n) toast('Результат записан: ' + words(n)); }
+  if (R.v !== 'listen' && lis) lsStop();
+  if (R.v === 'listen' && !lis) return replace('home');
   if (R.v === 'review' && !sess) return replace('home');
   if (R.v === 'edit' && !card(R.arg)) return replace('home');
   if (R.v === 'topic' && !db.decks.includes(R.arg)) return replace('home');
   if ((R.v === 'text' || R.v === 'textedit') && !textById(R.arg)) return replace('home');
   if (R.v !== 'topic') selMode = false;
-  const views = { home, topic, add: addView, edit: addView, review: reviewView, settings: settingsView, text: textView, textnew: textEditView, textedit: textEditView, import: importView };
+  const views = { home, topic, add: addView, edit: addView, review: reviewView, listen: listenView, settings: settingsView, text: textView, textnew: textEditView, textedit: textEditView, import: importView };
   (views[R.v] || home)();
   const tabbed = ['home', 'topic', 'settings', 'text', 'import'].includes(R.v);
   $nav.hidden = !tabbed;
@@ -747,7 +750,7 @@ function home() {
         <div class="btnrow"><button class="sec" data-act="newDeck">Новая тема</button><button class="sec" data-act="goImport">Импорт из Excel</button></div></div>`
     : n ? `<div class="due"><b>${n}</b><span>${plural(n, ['слово', 'слова', 'слов'])} пора повторить${k.due && n - k.due ? `<br><small>новых: ${n - k.due}</small>` : ''}</span><button data-act="start">Начать</button></div>`
     : `<div class="rest">На сегодня всё повторено.${isFinite(next) ? ' Следующее повторение: ' + fmtDue(next) + '.' : ''}</div>`;
-  $app.innerHTML = `<div class="hdr"><h1>Темы</h1><button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
+  $app.innerHTML = `<div class="hdr"><h1>Темы</h1>${canSay && db.cards.length ? `<button class="icon fill" data-act="listenAsk" aria-label="Слушать слова" title="Слушать слова">${svg('say')}</button>` : ''}<button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
     ${top}
     ${db.decks.map(d => {
       const cs = deckCards(d), tk = SRS.counts(cs, now), tn = deckTexts(d).length;
@@ -785,6 +788,7 @@ function topic() {
     <div class="muted small">${meta}</div>
     ${cs.length ? bar(k, true) : ''}
     ${selMode ? '' : `<button data-act="deckTrain" ${cs.length ? '' : 'disabled'} style="margin-top:${cs.length ? 0 : 10}px">${trainLbl}</button>`}
+    ${selMode || !canSay || !listenItems([d]).length ? '' : `<button class="sec withic" data-act="listenAsk">${svg('say')}Слушать по кругу</button>`}
     <div class="seg"><button class="${topicTab === 'words' ? 'on' : ''}" data-act="tTab" data-t="words">Слова ${cs.length}</button><button class="${topicTab === 'texts' ? 'on' : ''}" data-act="tTab" data-t="texts">Тексты ${ts.length}</button></div>
     ${body}${selMode ? '<div id="selbar"></div>' : ''}`;
   selSync();
@@ -797,7 +801,8 @@ function selSync() {
   if (all) { all.checked = on > 0 && on === cs.length; all.indeterminate = on > 0 && on < cs.length; }
   const b = document.getElementById('selbar');
   if (b) b.innerHTML = `<div class="card"><div class="row"><b>Выбрано: ${on}</b><button class="mini" data-act="selDone">Готово</button></div>
-    <div class="btnrow"><button class="sec" data-act="selMove" ${on ? '' : 'disabled'}>В другую тему</button><button class="bad" data-act="selDel" ${on ? '' : 'disabled'}>Удалить</button></div></div>`;
+    <div class="btnrow"><button data-act="selTrain" ${on ? '' : 'disabled'}>Тренировать</button>${canSay ? `<button data-act="selListen" ${on ? '' : 'disabled'}>Слушать</button>` : ''}</div>
+    <div class="btnrow" style="margin-top:8px"><button class="sec" data-act="selMove" ${on ? '' : 'disabled'}>В другую тему</button><button class="bad" data-act="selDel" ${on ? '' : 'disabled'}>Удалить</button></div></div>`;
 }
 
 // ---- Тексты ----
@@ -1117,6 +1122,107 @@ async function scheduleReminders(ask) {
   } catch (e) { return false; }
 }
 
+// ---- Прослушивание: слово → пауза для повтора → перевод, по кругу ----
+const KA = plug('KeepAwake');
+let lis = null, wakeL = null;
+function keepAwake(on) {
+  if (KA) return void (on ? KA.keepAwake() : KA.allowSleep()).catch(() => {});
+  if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wakeL = w; }).catch(() => {});
+  else if (!on && wakeL) { wakeL.release().catch(() => {}); wakeL = null; }
+}
+// экран снова виден — браузер снимает блокировку сна, просим ещё раз
+document.addEventListener('visibilitychange', () => { if (!document.hidden && lis) keepAwake(true); });
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+function sayP(text, lang) {
+  const t = String(text || '').split('/')[0].trim();
+  if (!canSay || !t) return Promise.resolve();
+  if (TTS) return TTS.speak({ text: t, lang, rate: 0.9 }).catch(() => {});
+  return new Promise(res => {
+    const u = new SpeechSynthesisUtterance(t); u.lang = lang; u.rate = 0.9;
+    const v = lang === 'en-US' ? voice : speechSynthesis.getVoices().find(x => /^ru/i.test(x.lang)); if (v) u.voice = v;
+    u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 15000);
+  });
+}
+const lsHush = () => { if (TTS) TTS.stop().catch(() => {}); else if (canSay) speechSynthesis.cancel(); };
+// слова тем и фразы из списков фраз этих тем
+const listenItems = ds => ds.flatMap(d => [...deckCards(d).map(c => ({ en: c.en, ru: c.ru })),
+  ...deckTexts(d).filter(t => t.kind === 'phrases').flatMap(t => (t.items || []).map(p => ({ en: p.en, ru: p.ru || '' })))]).filter(x => x.en);
+async function listenAsk(deck) {
+  if (!canSay) return alertM('Озвучка недоступна', 'В этом браузере нет голоса для чтения слов.');
+  const L = db.settings.listen || {}, ds = db.decks.filter(d => listenItems([d]).length);
+  if (!ds.length) return toast('Нет слов для прослушивания');
+  const on = deck ? [deck] : (L.decks || []).filter(d => ds.includes(d));
+  const opt = (v, t, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${t}</option>`;
+  const r = await modal({
+    title: 'Слушать',
+    html: `<div class="mtext">Слова и фразы звучат по кругу, после каждого — пауза, чтобы повторить вслух.</div>
+      <div class="muted small">Темы</div>${ds.map(d => `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk m_ld" value="${esc(d)}" ${(on.length ? on.includes(d) : true) ? 'checked' : ''}>${esc(d)} <span class="muted small">· ${listenItems([d]).length}</span></label>`).join('')}
+      <label for="m_pause">Пауза для повтора</label><select id="m_pause">${[2, 4, 6, 8].map(s => opt(s, s + (s < 5 ? ' секунды' : ' секунд'), L.pause || 4)).join('')}</select>
+      <label for="m_after">После паузы</label><select id="m_after">${opt('ru', 'перевод голосом', L.after || 'ru')}${opt('en', 'ещё раз по-английски', L.after || 'ru')}${opt('no', 'ничего, сразу дальше', L.after || 'ru')}</select>`,
+    read: m => ({ decks: [...m.querySelectorAll('.m_ld:checked')].map(x => x.value), pause: +m.querySelector('#m_pause').value, after: m.querySelector('#m_after').value }),
+    buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Слушать', v: 'ok' }]
+  });
+  if (!r) return;
+  if (!r.data.decks.length) return toast('Отметьте хотя бы одну тему');
+  db.settings.listen = r.data; save();
+  beginListen(listenItems(r.data.decks), r.data.decks.join(', '));
+}
+function beginListen(items, title) {
+  if (!items.length) return toast('Нет слов для прослушивания');
+  if (!canSay) return alertM('Озвучка недоступна', 'В этом браузере нет голоса для чтения слов.');
+  const L = db.settings.listen || {};
+  if (lis) lsStop();
+  lis = { items: shuffle(items), i: 0, round: 1, title, playing: true, gen: 0, pause: L.pause || 4, after: L.after || 'ru', ph: '' };
+  keepAwake(true);
+  go('listen');
+  lsRun();
+}
+function lsStop() { if (!lis) return; lis.gen++; lis = null; lsHush(); keepAwake(false); }
+function lsPaint(ph) { if (!lis) return; lis.ph = ph; if (R.v === 'listen') listenView(); }
+function lsAdvance(d) {
+  lis.i += d;
+  if (lis.i >= lis.items.length) { lis.i = 0; lis.round++; lis.items = shuffle(lis.items); }
+  if (lis.i < 0) lis.i = 0;
+}
+async function lsRun() {
+  const g = ++lis.gen, L = lis, ok = () => lis === L && L.gen === g && L.playing;
+  while (ok()) {
+    const it = L.items[L.i];
+    lsPaint('say'); await sayP(it.en, 'en-US'); if (!ok()) return;
+    lsPaint('rep'); await sleepMs(L.pause * 1000); if (!ok()) return;
+    if (L.after === 'ru' && it.ru) { lsPaint('ru'); await sayP(it.ru, 'ru-RU'); }
+    else if (L.after === 'en') { lsPaint('say'); await sayP(it.en, 'en-US'); }
+    if (!ok()) return;
+    await sleepMs(700); if (!ok()) return;
+    lsAdvance(1);
+  }
+}
+function lsToggle() {
+  if (!lis) return;
+  lis.playing = !lis.playing;
+  if (lis.playing) lsRun(); else { lis.gen++; lsHush(); lsPaint('pause'); }
+}
+function lsJump(d) { if (!lis) return; lis.gen++; lsHush(); lsAdvance(d); lis.playing = true; lsRun(); }
+function listenView() {
+  const L = lis, it = L.items[L.i], ph = L.ph;
+  const PH = { say: 'Слушайте', rep: 'Повторите вслух…', ru: 'Перевод', pause: 'Пауза' };
+  $app.innerHTML = `<div class="rtop"><button class="icon" data-act="lsQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
+      <div class="muted small" style="flex:1;text-align:right">${esc(L.title)} · ${L.i + 1} / ${L.items.length}${L.round > 1 ? ' · круг ' + L.round : ''}</div></div>
+    <div class="card center" style="margin-top:40px;padding:28px 14px">
+      <div class="big"><b style="font-size:30px">${esc(it.en)}</b></div>
+      <div class="muted" style="font-size:18px;margin-top:8px">${esc(it.ru)}</div>
+      <div class="muted" style="margin-top:22px">${PH[ph] || ''}</div>
+      <div class="prog" style="margin:10px auto 0;max-width:220px"><i id="ls_bar" style="width:${ph === 'rep' ? 0 : ph === 'say' ? 0 : 100}%"></i></div>
+    </div>
+    <div class="btnrow" style="margin-top:24px">
+      <button class="sec" data-act="lsStep" data-d="-1" aria-label="Предыдущее">⏮</button>
+      <button data-act="lsToggle">${L.playing ? '⏸ Пауза' : '▶ Дальше'}</button>
+      <button class="sec" data-act="lsStep" data-d="1" aria-label="Следующее">⏭</button>
+    </div>
+    <div class="hint center">Экран не гаснет, пока идёт прослушивание.</div>`;
+  if (ph === 'rep') { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${L.pause}s linear`; b.style.width = '100%'; }
+}
+
 // ---- Тренировка слов: 4 этапа по очереди ----
 const STAGES = {
   1: ['Узнай', 'Слово звучит — выберите перевод'],
@@ -1125,10 +1231,23 @@ const STAGES = {
   4: ['Напиши', 'Переведите на английский, без подсказок']
 };
 // srs: true — повторение по графику (меняет даты), false — свободная тренировка
-function beginWords(ids, srs, from) {
+// выбранные этапы запоминаются в настройках
+const myStages = () => { const s = (db.settings.stages || []).filter(x => STAGES[x]); return s.length ? s : [1, 2, 3, 4]; };
+const stageChecks = () => `<div class="mtext">Отметьте этапы — пройдут по очереди.</div>${[1, 2, 3, 4].map(s => `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk m_st" value="${s}" ${myStages().includes(s) ? 'checked' : ''}>${s} — ${stageName(s)}</label>`).join('')}`;
+const readStages = m => [...m.querySelectorAll('.m_st:checked')].map(x => +x.value);
+// спросить этапы и начать; btns: [{t, v, ids, srs}]
+async function trainAsk(title, btns) {
+  const r = await modal({ title, html: stageChecks(), read: readStages, buttons: [...btns.map(b => ({ t: b.t, v: b.v, cls: b.cls })), { t: 'Отмена', v: null, cls: 'sec' }] });
+  if (!r) return;
+  if (!r.data.length) return toast('Отметьте хотя бы один этап');
+  db.settings.stages = r.data; save();
+  const b = btns.find(x => x.v === r.v); if (b) beginWords(b.ids(), b.srs, r.data);
+}
+// stages: список этапов; по умолчанию — выбранные в последний раз
+function beginWords(ids, srs, want) {
   ids = ids.filter(card);
   if (!ids.length) return toast('Нет слов для тренировки');
-  let stages = [1, 2, 3, 4].filter(s => s >= (from || 1));
+  let stages = (want || myStages()).slice().sort();
   if (db.cards.length < 2) stages = stages.filter(s => s !== 1);
   if (!canSay) stages = stages.filter(s => s !== 3);
   if (!stages.length) stages = [4];
@@ -1329,7 +1448,7 @@ const A = {
     const v = await menuM('Добавить', [['deck', 'Новая тема'], ['import', 'Импорт из Excel или таблицы']]);
     if (v === 'deck') A.newDeck(); else if (v === 'import') A.goImport();
   },
-  start: () => beginWords(SRS.buildQueue(db.cards, Date.now(), newLeft()).slice(0, 20), true, 1),
+  start: () => beginWords(SRS.buildQueue(db.cards, Date.now(), newLeft()).slice(0, 20), true),
   // Тема
   newDeck: async () => {
     const n = await promptM('Новая тема', '', 'Создать', 'Например: Путешествия');
@@ -1344,30 +1463,26 @@ const A = {
   openText: el => go('text', el.dataset.id),
   deckMenu: async () => {
     const d = R.arg;
-    const v = await menuM(d, [['rename', 'Переименовать'], ['import', 'Импорт в эту тему'], ['select', 'Выбрать слова (удалить, перенести)'], ['del', 'Удалить тему', 'bad']]);
+    const v = await menuM(d, [['rename', 'Переименовать'], ['import', 'Импорт в эту тему'], ['select', 'Выбрать слова (тренировать, слушать, перенести, удалить)'], ['del', 'Удалить тему', 'bad']]);
     if (v === 'rename') A.renameDeck(); else if (v === 'import') A.goImport(); else if (v === 'del') A.delDeck();
     else if (v === 'select') { topicTab = 'words'; selMode = true; sel.clear(); render(); }
   },
   deckTrain: async () => {
     const d = R.arg, cs = deckCards(d), now = Date.now();
     const q = SRS.buildQueue(cs, now, newLeft()).slice(0, 20);
+    const rank = { hard: 0, learning: 1, new: 2, learned: 3 };
     const btns = [];
-    if (q.length) btns.push({ t: 'Повторить и выучить новые (' + q.length + ')', v: 'srs' });
-    btns.push({ t: cs.length > 20 ? 'Любые 20 слов темы' : 'Все слова темы (' + cs.length + ')', v: 'all', cls: q.length ? 'sec' : '' });
-    btns.push({ t: 'Отмена', v: null, cls: 'sec' });
-    const r = await modal({
-      title: 'Тренировка: ' + d,
-      html: `<div class="mtext">4 этапа по очереди: 1 — узнать слово и выбрать перевод, 2 — вписать в фразу, 3 — написать на слух, 4 — написать по переводу.</div>
-        <label for="m_from">Начать с этапа</label><select id="m_from">${[1, 2, 3, 4].map(s => `<option value="${s}">${s} — ${stageName(s)}</option>`).join('')}</select>`,
-      read: m => +m.querySelector('#m_from').value, buttons: btns
-    });
-    if (!r) return;
-    if (r.v === 'srs') beginWords(q, true, r.data);
-    else {
-      const rank = { hard: 0, learning: 1, new: 2, learned: 3 };
-      beginWords(shuffle(cs).sort((a, b) => rank[SRS.status(a)] - rank[SRS.status(b)]).slice(0, 20).map(c => c.id), false, r.data);
-    }
+    if (q.length) btns.push({ t: 'Повторить и выучить новые (' + q.length + ')', v: 'srs', srs: true, ids: () => q });
+    btns.push({ t: cs.length > 20 ? 'Любые 20 слов темы' : 'Все слова темы (' + cs.length + ')', v: 'all', cls: q.length ? 'sec' : '', srs: false,
+      ids: () => shuffle(cs).sort((a, b) => rank[SRS.status(a)] - rank[SRS.status(b)]).slice(0, 20).map(c => c.id) });
+    trainAsk('Тренировка: ' + d, btns);
   },
+  selTrain: () => { const ids = [...sel]; if (ids.length) trainAsk('Тренировка: выбранные слова', [{ t: 'Тренировать (' + ids.length + ')', v: 'sel', srs: false, ids: () => ids }]); },
+  selListen: () => { const ids = [...sel]; if (ids.length) beginListen(ids.map(card).filter(Boolean).map(c => ({ en: c.en, ru: c.ru })), 'Выбранные слова'); },
+  listenAsk: () => listenAsk(R.v === 'topic' ? R.arg : null),
+  lsToggle: () => lsToggle(),
+  lsStep: el => lsJump(+el.dataset.d),
+  lsQuit: () => back('home'),
   renameDeck: async () => {
     const d = R.arg, n = await promptM('Переименовать тему', d);
     if (!n || n === d) return;
@@ -1559,7 +1674,7 @@ const A = {
     f.value = ''; f.placeholder = 'Ещё раз: ' + String(right).split('/')[0].trim(); f.focus();
   },
   next: () => { nextItem(); render(); },
-  redoWrong: () => beginWords([...sess.wrong], false, 2),
+  redoWrong: () => { const st = sess.stages.filter(s => s !== 1); beginWords([...sess.wrong], false, st.length ? st : sess.stages); },
   leave: () => {
     const n = sess && sess.kind === 'words' && !sess.done ? recordWords() : 0;
     const d = sess && sess.kind === 'text' ? (textById(sess.tid) || {}).id : null;
