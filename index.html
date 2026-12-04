@@ -59,6 +59,16 @@ label{font-size:14px;color:var(--muted)}
 .warn{background:var(--bad);border:1px solid var(--badb);border-radius:10px;padding:8px 10px;font-size:14px;margin:-6px 0 12px}
 .chk{width:22px;height:22px;margin:0;flex:none;accent-color:var(--accent)}
 .hint{font-size:13px;color:var(--muted);margin-top:6px}
+details.grp{background:var(--card);border-radius:14px;margin-bottom:8px;border:1px solid var(--cline);box-shadow:var(--shadow)}
+details.grp>summary{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;list-style:none}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary .gi{width:22px;text-align:center}
+details.grp>summary b{flex:1;font-size:15px}
+details.grp>summary .v{color:var(--muted);font-size:13px;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.grp>summary::after{content:'›';color:var(--muted);font-size:20px;line-height:1;transition:transform .15s}
+details.grp[open]>summary::after{transform:rotate(90deg)}
+details.grp[open]>summary .v{display:none}
+details.grp>.gb{padding:0 14px 14px}
 /* главная: темы */
 .due{background:var(--accent);color:var(--on-accent);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
 .due b{font-size:24px}
@@ -439,7 +449,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '04.12-2';
+const VERSION = '04.12-3';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1071,14 +1081,30 @@ async function syncNow(interactive) {
 function syncSoon() { if (typeof SKEY === 'undefined' || !syncState().on || !canSync) return; clearTimeout(syncT); syncT = setTimeout(() => { if (R.v !== 'review') syncNow(false); }, 20000); }
 function syncCard() {
   const st = syncState();
-  if (!canSync) return `<div class="card"><b>Синхронизация (Google Диск)</b>
-    <div class="hint">Слова, темы и тексты хранятся в одном файле на вашем Google Диске, телефон и компьютер объединяют изменения. Работает в приложении для Android и на сайте <a href="${SITE_URL}" target="_blank" rel="noopener">${SITE_URL.replace('https://', '')}</a> — это та же программа. Страница, открытая двойным щелчком, войти в Google не может.</div></div>`;
-  return `<div class="card"><b>Синхронизация (Google Диск)</b>
-    <div class="hint">${st.on ? `Включена${st.email ? ' (' + esc(st.email) + ')' : ''}. ${st.last ? 'Последняя: ' + fmtTs(st.last) + '.' : ''} Дальше — сама, после изменений.` : 'Слова, темы и тексты хранятся в одном файле на вашем Google Диске, телефон и компьютер объединяют изменения.'}</div>
+  if (!canSync) return `<div class="hint" style="margin:0">Слова, темы и тексты хранятся в одном файле на вашем Google Диске, телефон и компьютер объединяют изменения. Работает в приложении для Android и на сайте <a href="${SITE_URL}" target="_blank" rel="noopener">${SITE_URL.replace('https://', '')}</a> — это та же программа. Страница, открытая двойным щелчком, войти в Google не может.</div>`;
+  return `<div class="hint" style="margin:0">${st.on ? `Включена${st.email ? ' (' + esc(st.email) + ')' : ''}. ${st.last ? 'Последняя: ' + fmtTs(st.last) + '.' : ''} Дальше — сама, после изменений.` : 'Слова, темы и тексты хранятся в одном файле на вашем Google Диске, телефон и компьютер объединяют изменения.'}</div>
     ${st.err ? `<div class="warn" style="margin:8px 0 0">Ошибка: ${esc(st.err)}</div>` : ''}
     <button data-act="syncGo">${st.on ? 'Синхронизировать сейчас' : 'Войти в Google и синхронизировать'}</button>
-    ${st.on ? '<button class="sec" data-act="syncOff">Отключить</button>' : ''}</div>`;
+    ${st.on ? '<button class="sec" data-act="syncOff">Отключить</button>' : ''}`;
 }
+// группы настроек: какие открыты — запоминается
+const SOPEN = 'cards_v1_settings_open';
+function openGroups() { try { return JSON.parse(localStorage.getItem(SOPEN)) || []; } catch (e) { return []; } }
+function grp(id, icon, title, val, body) {
+  return `<details class="grp" data-g="${id}" ${openGroups().includes(id) ? 'open' : ''}><summary><span class="gi">${icon}</span><b>${title}</b><span class="v">${val}</span></summary><div class="gb">${body}</div></details>`;
+}
+const PACE = { calm: 'спокойный', normal: 'обычный', dense: 'плотный' }, RATE = { slow: 'медленно', normal: 'обычно', fast: 'быстро' };
+function grpVal(id) {
+  const s = db.settings;
+  if (id === 'look') return s.theme === 'cocoa' ? 'Какао' : 'Янтарь';
+  if (id === 'learn') return `${s.newPerDay} в день · ${PACE[s.pace] || ''}`;
+  if (id === 'voice') return s.autoSay === false ? 'выключена' : `${s.voice ? 'свой голос' : 'авто'} · ${RATE[s.rate || 'normal']}`;
+  if (id === 'rem') return esc(s.reminds.join(', '));
+  return '';
+}
+function setGrpVal(id) { const el = document.querySelector(`details.grp[data-g="${id}"] .v`); if (el) el.innerHTML = grpVal(id); }
+let appBuild = '', updRes = '';
+{ const App = plug('App'); if (App && App.getInfo) App.getInfo().then(i => { appBuild = i.build || ''; const el = document.getElementById('appBuild'); if (el && appBuild) el.textContent = ' · сборка ' + appBuild; }).catch(() => {}); }
 // список голосов: «Автоматически» + английские голоса, лучшие сверху
 function voiceOpts(cur) {
   const b = bestVoice(), vs = enVoices().slice().sort((x, y) => vScore(y) - vScore(x) || x.name.localeCompare(y.name));
@@ -1088,52 +1114,52 @@ function voiceOpts(cur) {
 function settingsView() {
   const s = db.settings;
   if (canSay && !vlist) loadVoices().then(() => { const el = document.getElementById('s_voice'); if (el && vlist) el.innerHTML = voiceOpts(s.voice); });
+  const st = syncState(), bk = loadBk();
   $app.innerHTML = `<div class="hdr"><h1>Настройки</h1></div>
-    <div class="card">
-      <label for="s_theme">Цветовая схема</label>
+    ${grp('look', '🎨', 'Оформление', grpVal('look'), `<label for="s_theme">Цветовая схема</label>
       <select id="s_theme">
         <option value="amber" ${s.theme === 'amber' ? 'selected' : ''}>Янтарь (светлая)</option>
         <option value="cocoa" ${s.theme === 'cocoa' ? 'selected' : ''}>Какао (тёмная)</option>
-      </select>
-      <label for="s_new">Новых слов в день</label><input id="s_new" type="number" min="1" max="100" value="${s.newPerDay}">
+      </select>`)}
+    ${grp('learn', '📚', 'Обучение', grpVal('learn'), `<label for="s_new">Новых слов в день</label><input id="s_new" type="number" min="1" max="100" value="${s.newPerDay}">
       <label for="s_pace">Темп повторений</label>
       <select id="s_pace">
         <option value="calm" ${s.pace === 'calm' ? 'selected' : ''}>Спокойный (реже)</option>
         <option value="normal" ${s.pace === 'normal' ? 'selected' : ''}>Обычный</option>
         <option value="dense" ${s.pace === 'dense' ? 'selected' : ''}>Плотный (чаще)</option>
-      </select>
-      <label style="display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--text)"><input type="checkbox" class="chk" id="s_say" ${s.autoSay !== false ? 'checked' : ''}>Озвучивать английские слова сами</label>
+      </select>`)}
+    ${grp('voice', '🔊', 'Озвучка', grpVal('voice'), `<label style="display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--text)"><input type="checkbox" class="chk" id="s_say" ${s.autoSay !== false ? 'checked' : ''}>Озвучивать английские слова сами</label>
       ${canSay ? `<label for="s_voice">Голос для английского</label>
       <div class="row" style="gap:8px;align-items:center;margin-bottom:12px"><select id="s_voice" style="flex:1;margin:0">${voiceOpts(s.voice)}</select>
         <button class="icon fill" data-act="voiceTry" aria-label="Прослушать пример" title="Прослушать пример">${svg('say')}</button></div>
       <label for="s_rate">Скорость речи</label>
-      <select id="s_rate">${[['slow', 'Медленно'], ['normal', 'Обычно'], ['fast', 'Быстро']].map(([v, t]) => `<option value="${v}" ${(s.rate || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
-      <label>Время напоминаний (можно несколько)</label>
+      <select id="s_rate">${[['slow', 'Медленно'], ['normal', 'Обычно'], ['fast', 'Быстро']].map(([v, t]) => `<option value="${v}" ${(s.rate || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}`)}
+    ${grp('rem', '🔔', 'Напоминания', grpVal('rem'), `<label>Время напоминаний (можно несколько)</label>
       <div id="rems">${s.reminds.map(remRow).join('')}</div>
       <button class="sec sm" data-act="addRem" style="margin:0 0 6px">＋ Добавить время</button>
-      <div class="hint">${plug('LocalNotifications') ? 'Напоминание придёт каждый день в это время.' : `Страница в браузере не может присылать напоминания, когда закрыта. Напоминания работают в приложении для Android: <a href="${APK_URL}" target="_blank" rel="noopener">скачать APK</a>.`}</div>
-      <button data-act="saveSettings">Сохранить</button>
-    </div>
-    <div class="card"><b>Импорт слов и фраз</b> <span class="muted">(версия ${VERSION})</span>
-      <div class="hint">Из Excel, CSV или вставленной таблицы.</div>
-      <button class="sec" data-act="goImport">Открыть импорт</button>
-    </div>
-    ${syncCard()}
-    <div class="card"><b>Резервная копия</b>
-      <div class="hint">Файл со всеми словами, темами, текстами и настройками. Им же можно перенести данные между телефоном и компьютером.</div>
+      <div class="hint">${plug('LocalNotifications') ? 'Напоминание придёт каждый день в это время.' : `Страница в браузере не может присылать напоминания, когда закрыта. Напоминания работают в приложении для Android: <a href="${APK_URL}" target="_blank" rel="noopener">скачать APK</a>.`}</div>`)}
+    ${grp('sync', '☁', 'Синхронизация', canSync ? (st.err ? 'ошибка' : st.on ? 'включена' : 'выключена') : '', syncCard())}
+    ${grp('imp', '⇪', 'Импорт слов и фраз', '', `<div class="hint" style="margin:0">Из Excel, CSV или вставленной таблицы.</div>
+      <button class="sec" data-act="goImport">Открыть импорт</button>`)}
+    ${grp('bk', '💾', 'Резервные копии', bk.length ? bk.length + ' автокоп.' : '', `<div class="hint" style="margin:0">Файл со всеми словами, темами, текстами и настройками. Им же можно перенести данные между телефоном и компьютером.</div>
       <button class="sec" data-act="export">${native ? 'Сохранить или отправить файл' : 'Скачать файл'}</button>
       <label style="display:block;margin-top:12px" for="imp">Загрузить из файла (.json)</label>
       <input id="imp" type="file" accept=".json,application/json">
-    </div>
-    <div class="card"><b>Автокопии</b>
+      <div style="margin-top:14px"><b>Автокопии</b></div>
       <div class="hint">Копия делается раз в день при открытии, перед импортом, удалением и восстановлением. Хранятся последние 7.</div>
-      ${loadBk().length ? loadBk().map(b => `<div class="row" style="margin-top:10px"><span class="muted">${fmtTs(b.ts)} · ${esc(b.reason)} · ${b.n} сл.</span><button class="sec sm" data-act="restore" data-ts="${b.ts}">Восстановить</button></div>`).join('') : '<div class="muted" style="margin-top:8px">Пока нет копий.</div>'}
-    </div>
-    ${native ? '' : `<div class="card"><b>Приложение для Android</b><div class="hint">С напоминаниями и озвучкой голосом телефона. Данные в нём свои: перенесите их резервной копией.</div><a href="${APK_URL}" target="_blank" rel="noopener"><button class="sec">Скачать APK</button></a></div>`}
-    <div class="card"><b>Удалить все слова</b>
-      <div class="hint">Перед удалением делается автокопия, из неё можно восстановить.</div>
-      <button class="bad" data-act="delAll" ${db.cards.length ? '' : 'disabled'}>Удалить все слова (${db.cards.length})</button>
-    </div>`;
+      ${bk.length ? bk.map(b => `<div class="row" style="margin-top:10px"><span class="muted">${fmtTs(b.ts)} · ${esc(b.reason)} · ${b.n} сл.</span><button class="sec sm" data-act="restore" data-ts="${b.ts}">Восстановить</button></div>`).join('') : '<div class="muted" style="margin-top:8px">Пока нет копий.</div>'}`)}
+    ${grp('about', 'ℹ', 'О приложении', VERSION, `<div>Версия <b>${VERSION}</b><span id="appBuild">${appBuild ? ' · сборка ' + appBuild : ''}</span></div>
+      ${native ? `<button data-act="checkUpd">Проверить обновление</button><div id="updRes">${updRes}</div>`
+        : `<div class="hint">Приложение для Android — с напоминаниями и озвучкой голосом телефона. Данные в нём свои: перенесите их синхронизацией или резервной копией.</div><a href="${APK_URL}" target="_blank" rel="noopener"><button class="sec">Скачать приложение для Android</button></a>`}`)}
+    ${grp('del', '🗑', 'Удалить все слова', '', `<div class="hint" style="margin:0">Перед удалением делается автокопия, из неё можно восстановить.</div>
+      <button class="bad" data-act="delAll" ${db.cards.length ? '' : 'disabled'}>Удалить все слова (${db.cards.length})</button>`)}`;
+}
+// напоминания сохраняются сразу при изменении времени, добавлении и удалении
+async function saveRems() {
+  const reminds = [...new Set([...document.querySelectorAll('.s_rem')].map(i => i.value).filter(Boolean))].sort();
+  db.settings.reminds = reminds.length ? reminds : ['20:00']; save(); setGrpVal('rem');
+  if (plug('LocalNotifications')) toast(await scheduleReminders(true) ? 'Сохранено. Напоминания: ' + db.settings.reminds.join(', ') : 'Сохранено, но уведомления не разрешены в настройках телефона');
+  else toast('Сохранено');
 }
 // ежедневные напоминания (только в APK)
 async function scheduleReminders(ask) {
@@ -1726,18 +1752,21 @@ const A = {
     render();
   },
   // Настройки
-  addRem: () => { const box = g('rems'); if (box.children.length >= 5) return toast('Не больше 5 напоминаний'); box.insertAdjacentHTML('beforeend', remRow('12:00')); },
-  delRem: el => { if (g('rems').children.length > 1) el.parentElement.remove(); },
-  voiceTry: () => sayWith('The weather is lovely today.', pickEn(g('s_voice').value), rateOf(false, g('s_rate').value)),
-  saveSettings: async () => {
-    const reminds = [...new Set([...document.querySelectorAll('.s_rem')].map(i => i.value).filter(Boolean))].sort();
-    Object.assign(db.settings, { reminds: reminds.length ? reminds : ['20:00'], newPerDay: Math.min(100, Math.max(1, +g('s_new').value || 10)), pace: g('s_pace').value, theme: g('s_theme').value, autoSay: g('s_say').checked });
-    if (g('s_voice')) Object.assign(db.settings, { voice: g('s_voice').value, rate: g('s_rate').value });
-    applyTheme(); save();
-    if (plug('LocalNotifications')) toast(await scheduleReminders(true) ? 'Сохранено. Напоминания: ' + db.settings.reminds.join(', ') : 'Сохранено, но уведомления не разрешены в настройках телефона');
-    else toast('Настройки сохранены');
-    render();
+  addRem: () => { const box = g('rems'); if (box.children.length >= 5) return toast('Не больше 5 напоминаний'); box.insertAdjacentHTML('beforeend', remRow('12:00')); saveRems(); },
+  delRem: el => { if (g('rems').children.length > 1) { el.parentElement.remove(); saveRems(); } },
+  checkUpd: async () => {
+    const box = g('updRes'); if (box) box.innerHTML = '<div class="hint">Проверяю…</div>';
+    try {
+      const r = await fetch(SITE_URL + 'index.html?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const m = (await r.text()).match(/const VERSION = '([^']+)'/);
+      if (!m) throw new Error('версия не найдена');
+      updRes = m[1] === VERSION ? `<div class="hint">Установлена последняя версия (${esc(VERSION)}).</div>`
+        : `<div class="warn" style="margin:10px 0 0">Есть новая версия ${esc(m[1])}. <a href="${APK_URL}" target="_blank" rel="noopener">Скачать APK</a></div><div class="hint">После скачивания откройте файл — встанет поверх, слова и вход в Google сохранятся.</div>`;
+    } catch (e) { updRes = `<div class="hint">Не удалось проверить: ${esc(e.message || String(e))}. Нужен интернет.</div>`; }
+    const b2 = g('updRes'); if (b2) b2.innerHTML = updRes;
   },
+  voiceTry: () => sayWith('The weather is lovely today.', pickEn(g('s_voice').value), rateOf(false, g('s_rate').value)),
   export: async () => {
     const json = JSON.stringify(db, null, 1), name = 'cards-backup-' + today() + '.json';
     const FS = plug('Filesystem'), SH = plug('Share');
@@ -1814,12 +1843,20 @@ document.addEventListener('keydown', e => {
   else if (!sess.fb && enter && e.target.id === 'ans') h = A.checkAns;
   if (h) { e.preventDefault(); h(); }
 });
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.classList || !d.classList.contains('grp')) return;
+  const set = new Set(openGroups()); d.open ? set.add(d.dataset.g) : set.delete(d.dataset.g);
+  try { localStorage.setItem(SOPEN, JSON.stringify([...set])); } catch (x) {}
+}, true);
 document.addEventListener('change', async e => {
   const t = e.target, cl = t.classList;
   if (cl.contains('sel_card')) { t.checked ? sel.add(t.dataset.id) : sel.delete(t.dataset.id); selSync(); return; }
   if (t.id === 'sel_all') { document.querySelectorAll('.sel_card').forEach(x => t.checked ? sel.add(x.dataset.id) : sel.delete(x.dataset.id)); selSync(); return; }
   if (t.id === 'x_kind') { kindHint(); return; }
-  if (t.id === 's_theme') { db.settings.theme = t.value; applyTheme(); save(); return; }
+  if (t.id === 's_theme') { db.settings.theme = t.value; applyTheme(); save(); setGrpVal('look'); toast('Сохранено'); return; }
+  if (t.id === 's_new' || t.id === 's_pace') { Object.assign(db.settings, { newPerDay: Math.min(100, Math.max(1, +g('s_new').value || 10)), pace: g('s_pace').value }); g('s_new').value = db.settings.newPerDay; save(); setGrpVal('learn'); toast('Сохранено'); return; }
+  if (t.id === 's_say' || t.id === 's_voice' || t.id === 's_rate') { db.settings.autoSay = g('s_say').checked; if (g('s_voice')) Object.assign(db.settings, { voice: g('s_voice').value, rate: g('s_rate').value }); save(); setGrpVal('voice'); toast('Сохранено'); return; }
+  if (cl.contains('s_rem')) { saveRems(); return; }
   if (t.id === 'impw' && t.files[0]) {
     const f = t.files[0];
     try {
