@@ -122,6 +122,17 @@ details.grp>.gb{padding:0 14px 14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .chip{width:auto;margin:0;padding:8px 12px;border-radius:10px;background:var(--card);color:var(--text);border:1px solid var(--line);font-size:16px}
 .chip.used{visibility:hidden}
+.pstep{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0}
+.pstep button{width:44px;height:44px;margin:0;padding:0;border-radius:50%;font-size:22px}
+.pstep b{min-width:70px;text-align:center;font-size:20px;color:var(--accent)}
+#m_pause{width:100%;margin:4px 0 0;accent-color:var(--accent)}
+.ptk{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:12px}
+.chip.sm{padding:5px 10px;font-size:14px;border-radius:16px}
+.chip.on{background:var(--hl);border-color:var(--accent)}
+.trv{border:1px solid var(--cline);border-radius:10px;padding:8px 10px;margin:-4px 0 12px}
+.tag[hidden]{display:none}
+.trv .pos{font-size:12px;color:var(--muted);margin-top:8px;text-transform:uppercase;letter-spacing:.4px}
+.tag{display:inline-block;background:var(--sec);color:var(--sec-text);border-radius:6px;padding:1px 6px;font-size:12px;font-weight:400;text-transform:none;letter-spacing:0}
 .built{min-height:52px;border:2px dashed var(--line);border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .built .chip{background:var(--sec)}
 .kn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:6px;background:var(--sec);color:var(--sec-text);font-size:12px;font-weight:700;flex:none}
@@ -323,12 +334,61 @@ const SRS = (() => {
   // ответ dictionaryapi.dev -> первая найденная транскрипция или null
   function parseIpa(d) {
     if (!Array.isArray(d)) return null;
+    const ph = d.flatMap(e => (e && e.phonetics) || []).filter(p => p && typeof p.text === 'string' && p.text.trim());
+    const by = re => ph.find(p => re.test(p.audio || ''));
+    const pref = by(/-us\.mp3$/) || by(/-uk\.mp3$/);
+    if (pref) return pref.text.trim();
     for (const e of d) {
       const list = [e && e.phonetic, ...((e && e.phonetics) || []).map(p => p && p.text)];
       const f = list.find(x => typeof x === 'string' && x.trim());
       if (f) return f.trim();
     }
     return null;
+  }
+  // ответ Google Translate (client=gtx, dt=t, dt=bd) -> { main, groups: [{ pos, words }] } или null
+  function parseGoogle(d, src) {
+    try {
+      if (!Array.isArray(d) || !Array.isArray(d[0])) return null;
+      let main = d[0].map(x => x && x[0] || '').join('').trim();
+      if (!main) return null;
+      const low = s => { const f = String(src || '').trim()[0]; return f && f === f.toLowerCase() && f !== f.toUpperCase() ? s[0].toLowerCase() + s.slice(1) : s; };
+      main = low(main);
+      const groups = (Array.isArray(d[1]) ? d[1] : []).filter(g => g && g[0] && Array.isArray(g[1]))
+        .map(g => ({ pos: String(g[0]), words: g[1].filter(w => typeof w === 'string' && w.trim()).slice(0, 8) })).filter(g => g.words.length);
+      return { main, groups };
+    } catch (e) { return null; }
+  }
+  // вики-текст статьи Викисловаря -> транскрипция из раздела English (американская, если есть) или null
+  function parseWikiIpa(s) {
+    const m = String(s || '').split(/(?:^|\n)==English==\n/)[1];
+    if (!m) return null;
+    const sec = m.split(/\n==[^=]/)[0];
+    const all = [...sec.matchAll(/\{\{IPA\|en\|([^}]*)\}\}/g)].map(x => x[1].split('|'));
+    const pick = all.find(p => p.some(x => /^a=.*\b(US|GA|GenAm)\b/.test(x))) || all[0];
+    const f = pick && pick.find(x => /^[\/\[]/.test(x));
+    return f ? f.replace(/<.*$/, '').trim() : null;
+  }
+  // транскрипция в привычном виде: r вместо ɹ, без точек между слогами
+  const ipaTidy = s => String(s || '').replace(/ɹ/g, 'r').replace(/[.ʷ]/g, '').trim();
+  // варианты слова для поиска транскрипции: без to/артиклей, нижний регистр, начальные формы
+  function ipaKeys(w) {
+    w = String(w || '').toLowerCase().replace(/[^a-z'\-]/g, '');
+    if (!w) return [];
+    const k = [w], add = s => { if (s && s.length > 1 && !k.includes(s)) k.push(s); };
+    if (/ies$/.test(w)) add(w.slice(0, -3) + 'y');
+    if (/(s|x|z|ch|sh)es$/.test(w)) add(w.slice(0, -2));
+    if (/s$/.test(w) && !/ss$/.test(w)) add(w.slice(0, -1));
+    if (/ied$/.test(w)) add(w.slice(0, -3) + 'y');
+    if (/ed$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); if (/(.)\1ed$/.test(w)) add(w.slice(0, -3)); }
+    if (/ing$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -3) + 'e'); if (/(.)\1ing$/.test(w)) add(w.slice(0, -4)); }
+    if (/ly$/.test(w)) add(w.slice(0, -2));
+    return k;
+  }
+  // слова для транскрипции: первый вариант, без «to»/артикля в начале (если дальше есть слово)
+  function ipaWords(en) {
+    const ws = String(en || '').split('/')[0].trim().split(/\s+/).filter(Boolean);
+    if (ws.length > 1 && /^(to|a|an|the)$/i.test(ws[0])) ws.shift();
+    return ws;
   }
   // список копий: новые первыми, не больше max
   function pushBackup(list, entry, max) { return [entry, ...list].slice(0, max); }
@@ -442,14 +502,14 @@ ${text}`;
     const decks = mergeDecks([...(a.decks || []), ...(b.decks || [])], []).filter(d => used.has(d.toLowerCase()) || !((delDecks[d] || 0) > (deckTs[d] || 0)));
     return Object.assign({}, a, { cards, texts, decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs });
   }
-  return { mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  return { mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '04.12-3';
+const VERSION = '05.12-1';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -515,15 +575,42 @@ function snap(reason) {
 }
 { const last = loadBk()[0]; if (db.cards.length && !(last && new Date(last.ts).toDateString() === new Date().toDateString())) snap('Авто'); }
 
-async function fetchIpa(en) {
-  const w = String(en).split('/')[0].trim();
-  if (!w || /\s/.test(w)) return null;
-  const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w));
-  return r.ok ? SRS.parseIpa(await r.json()) : null;
+// транскрипция одного слова: пробуем само слово и его начальные формы
+const ipaCache = new Map();
+async function ipaOne(w) {
+  for (const k of SRS.ipaKeys(w)) {
+    if (ipaCache.has(k)) { if (ipaCache.get(k)) return ipaCache.get(k); continue; }
+    let i = null;
+    try { const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(k)); if (r.ok) i = SRS.parseIpa(await r.json()); } catch (e) {}
+    // запасной источник — Викисловарь (знает больше слов и формы вроде went)
+    if (!i) try {
+      const r = await fetch('https://en.wiktionary.org/w/api.php?action=parse&prop=wikitext&format=json&origin=*&redirects=1&page=' + encodeURIComponent(k));
+      const j = r.ok ? await r.json() : null; i = j && j.parse ? SRS.parseWikiIpa(j.parse.wikitext['*']) : null;
+    } catch (e) {}
+    i = i && SRS.ipaTidy(i);
+    ipaCache.set(k, i);
+    if (i) return i;
+  }
+  return null;
 }
+// транскрипция слова или фразы (до 6 слов — собирается из слов)
+async function fetchIpa(en) {
+  const ws = SRS.ipaWords(en);
+  if (!ws.length || ws.length > 6) return null;
+  const parts = [];
+  for (const w of ws) { const i = await ipaOne(w); if (!i) return null; parts.push(i.replace(/^[\/\[]|[\/\]]$/g, '')); }
+  return '/' + parts.join(' ') + '/';
+}
+// перевод: сначала Google (с вариантами по частям речи), при ошибке — MyMemory
 async function fetchTr(text, toEn) {
+  try {
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&hl=ru&dt=t&dt=bd&sl=' + (toEn ? 'ru&tl=en' : 'en&tl=ru') + '&q=' + encodeURIComponent(text));
+    const g = r.ok ? SRS.parseGoogle(await r.json(), text) : null;
+    if (g) return Object.assign(g, { src: 'Google' });
+  } catch (e) {}
   const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + (toEn ? 'ru|en' : 'en|ru'));
-  return SRS.parseTranslation(await r.json(), text);
+  const s = SRS.parseTranslation(await r.json(), text);
+  return s ? { main: s, groups: [], src: 'MyMemory' } : null;
 }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $app = document.getElementById('app'), $nav = document.getElementById('nav'), $modal = document.getElementById('modal'), $toast = document.getElementById('toast');
@@ -646,11 +733,16 @@ const bestVoice = () => enVoices().slice().sort((a, b) => vScore(b) - vScore(a))
 const pickEn = id => { id = id === undefined ? db.settings.voice : id; return (id && enVoices().find(v => v.id === id)) || bestVoice(); };
 const RATES = { slow: 0.7, normal: 0.95, fast: 1.15 };
 const rateOf = (slow, r) => slow ? 0.6 : RATES[r || db.settings.rate] || 0.95;
-const ttsOpt = (t, v, rate) => Object.assign({ text: t, lang: v ? v.lang : 'en-US', rate }, v ? { voice: v.i } : {});
+const ttsOpt = (t, v, rate, lang) => Object.assign({ text: t, lang: v ? v.lang : lang || 'en-US', rate }, v ? { voice: v.i } : {});
+// русский голос: выбранный в настройках или лучший (Google, через интернет, «естественный»)
+const ruVoices = () => (vlist || []).filter(v => /^ru(-|$)/i.test(v.lang));
+const ruScore = v => (/^ru-ru/i.test(v.lang) ? 2 : 0) + (/natural|neural|online|enhanced|premium/i.test(v.name) ? 3 : 0) + (/network/i.test(v.name) ? 2 : 0) + (/google/i.test(v.name) ? 2 : 0) + (/svetlana|dariya|irina|milena/i.test(v.name) ? 1 : 0);
+const bestRu = () => ruVoices().slice().sort((a, b) => ruScore(b) - ruScore(a))[0] || null;
+const pickRu = id => { id = id === undefined ? db.settings.voiceRu : id; return (id && ruVoices().find(v => v.id === id)) || bestRu(); };
 function utter(t, v, rate, lang) { const u = new SpeechSynthesisUtterance(t); u.lang = v ? v.lang : lang || 'en-US'; if (v && v.v) u.voice = v.v; u.rate = rate; return u; }
-function sayWith(t, v, rate) {
-  if (TTS) { TTS.stop().catch(() => {}); TTS.speak(ttsOpt(t, v, rate)).catch(() => {}); return; }
-  speechSynthesis.cancel(); speechSynthesis.speak(utter(t, v, rate));
+function sayWith(t, v, rate, lang) {
+  if (TTS) { TTS.stop().catch(() => {}); TTS.speak(ttsOpt(t, v, rate, lang)).catch(() => {}); return; }
+  speechSynthesis.cancel(); speechSynthesis.speak(utter(t, v, rate, lang));
 }
 function say(text, slow) {
   const t = String(text || '').split('/')[0].trim();
@@ -952,6 +1044,7 @@ function doImport(rows) {
 function addView() {
   const c = R.v === 'edit' ? card(R.arg) : null;
   const want = c ? c.deck : (R.arg && db.decks.includes(R.arg)) ? R.arg : (lastDeck && db.decks.includes(lastDeck)) ? lastDeck : db.decks[0];
+  trv = null;
   const days = s => Math.round(SRS.interval(s, db.settings.pace) / SRS.DAY);
   $app.innerHTML = `<div class="hdr"><button class="icon back" data-act="back" data-f="topic" data-a="${esc(want)}" aria-label="Назад">${svg('back')}</button><h1>${c ? 'Слово' : 'Новое слово'}</h1>${c ? badge(c) : ''}</div>
     <div class="card">
@@ -960,7 +1053,8 @@ function addView() {
       <div id="dup" class="warn" hidden></div>
       <div class="lrow"><label for="f_ru">Русский</label><button class="mini" data-act="trRu">Перевести с английского</button></div>
       <input id="f_ru" value="${esc(c && c.ru)}" autocomplete="off">
-      <div class="lrow"><label for="f_ipa">Транскрипция</label><button class="mini" data-act="trIpa">Найти</button></div>
+      <div id="trv" class="trv" hidden></div>
+      <div class="lrow"><label for="f_ipa">Транскрипция <span id="ipaTag" class="tag" hidden>найдена сама</span></label><button class="mini" data-act="trIpa">Найти</button></div>
       <input id="f_ipa" value="${esc(c && c.ipa)}" placeholder="/ˈsʌmθɪŋ/" autocomplete="off">
       <label for="f_ex">Пример (предложение со словом — для этапа «Вставь в фразу»)</label><input id="f_ex" value="${esc(c && c.example)}" autocomplete="off">
       <label for="f_deck">Тема</label>
@@ -1172,9 +1266,18 @@ function voiceOpts(cur) {
   return `<option value="">Автоматически${b ? ' — ' + esc(b.name) : ''}</option>` +
     vs.map(v => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${/network/i.test(v.name) ? ' (через интернет)' : ''}</option>`).join('');
 }
+function ruOpts(cur) {
+  const b = bestRu(), vs = ruVoices().slice().sort((x, y) => ruScore(y) - ruScore(x) || x.name.localeCompare(y.name));
+  return `<option value="">Автоматически${b ? ' — ' + esc(b.name) : ''}</option>` +
+    vs.map(v => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${/network/i.test(v.name) ? ' (через интернет)' : ''}</option>`).join('');
+}
+const ruHint = () => !vlist ? '' : ruVoices().length
+  ? 'Если русский звучит плохо — попробуйте другой голос из списка (лучше «через интернет» или Google).'
+  : 'Русских голосов на устройстве нет. ' + (TTS ? 'Установите: Настройки телефона → Специальные возможности → Синтез речи → Google → Установить голосовые данные → Русский.' : 'Установите русский голос в настройках системы (Время и язык → Речь).');
 function settingsView() {
   const s = db.settings;
-  if (canSay && !vlist) loadVoices().then(() => { const el = document.getElementById('s_voice'); if (el && vlist) el.innerHTML = voiceOpts(s.voice); });
+  if (canSay && !vlist) loadVoices().then(() => { const el = document.getElementById('s_voice'), er = document.getElementById('s_voice_ru'), h = document.getElementById('ruHint');
+    if (el && vlist) el.innerHTML = voiceOpts(s.voice); if (er && vlist) er.innerHTML = ruOpts(s.voiceRu); if (h) h.textContent = ruHint(); });
   const st = syncState(), bk = loadBk();
   $app.innerHTML = `<div class="hdr"><h1>Настройки</h1></div>
     ${grp('look', '🎨', 'Оформление', grpVal('look'), `<label for="s_theme">Цветовая схема</label>
@@ -1193,6 +1296,10 @@ function settingsView() {
       ${canSay ? `<label for="s_voice">Голос для английского</label>
       <div class="row" style="gap:8px;align-items:center;margin-bottom:12px"><select id="s_voice" style="flex:1;margin:0">${voiceOpts(s.voice)}</select>
         <button class="icon fill" data-act="voiceTry" aria-label="Прослушать пример" title="Прослушать пример">${svg('say')}</button></div>
+      <label for="s_voice_ru">Голос для русского</label>
+      <div class="row" style="gap:8px;align-items:center;margin-bottom:6px"><select id="s_voice_ru" style="flex:1;margin:0">${ruOpts(s.voiceRu)}</select>
+        <button class="icon fill" data-act="voiceTryRu" aria-label="Прослушать пример" title="Прослушать пример">${svg('say')}</button></div>
+      <div id="ruHint" class="muted small" style="margin-bottom:12px">${ruHint()}</div>
       <label for="s_rate">Скорость речи</label>
       <select id="s_rate">${[['slow', 'Медленно'], ['normal', 'Обычно'], ['fast', 'Быстро']].map(([v, t]) => `<option value="${v}" ${(s.rate || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}`)}
     ${grp('rem', '🔔', 'Напоминания', grpVal('rem'), `<label>Время напоминаний (можно несколько)</label>
@@ -1250,11 +1357,10 @@ const sleepMs = ms => new Promise(r => setTimeout(r, ms));
 function sayP(text, lang) {
   const t = String(text || '').split('/')[0].trim();
   if (!canSay || !t) return Promise.resolve();
-  const en = lang === 'en-US', v = en ? pickEn() : null, rate = rateOf();
-  if (TTS) return TTS.speak(en ? ttsOpt(t, v, rate) : { text: t, lang, rate }).catch(() => {});
+  const en = lang === 'en-US', v = en ? pickEn() : pickRu(), rate = rateOf();
+  if (TTS) return TTS.speak(ttsOpt(t, v, rate, lang)).catch(() => {});
   return new Promise(res => {
     const u = utter(t, v, rate, lang);
-    if (!en) { const rv = speechSynthesis.getVoices().find(x => /^ru/i.test(x.lang)); if (rv) u.voice = rv; }
     u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 15000);
   });
 }
@@ -1272,10 +1378,19 @@ async function listenAsk(deck) {
     title: 'Слушать',
     html: `<div class="mtext">Слова и фразы звучат по кругу, после каждого — пауза, чтобы повторить вслух.</div>
       <div class="muted small">Темы</div>${ds.map(d => `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk m_ld" value="${esc(d)}" ${(on.length ? on.includes(d) : true) ? 'checked' : ''}>${esc(d)} <span class="muted small">· ${listenItems([d]).length}</span></label>`).join('')}
-      <label for="m_pause">Пауза для повтора</label><select id="m_pause">${[2, 4, 6, 8].map(s => opt(s, s + (s < 5 ? ' секунды' : ' секунд'), L.pause || 4)).join('')}</select>
+      <label for="m_pause">Пауза для повтора</label>
+      <div class="pstep"><button type="button" class="sec" data-d="-0.5" aria-label="Меньше">−</button><b id="m_pv"></b><button type="button" class="sec" data-d="0.5" aria-label="Больше">＋</button></div>
+      <input type="range" id="m_pause" min="1" max="8" step="0.5" value="${L.pause || 4}">
+      <div class="ptk"><span>1 с</span><span>4,5 с</span><span>8 с</span></div>
       <label for="m_after">После паузы</label><select id="m_after">${opt('ru', 'перевод голосом', L.after || 'ru')}${opt('en', 'ещё раз по-английски', L.after || 'ru')}${opt('no', 'ничего, сразу дальше', L.after || 'ru')}</select>`,
     read: m => ({ decks: [...m.querySelectorAll('.m_ld:checked')].map(x => x.value), pause: +m.querySelector('#m_pause').value, after: m.querySelector('#m_after').value }),
-    buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Слушать', v: 'ok' }]
+    buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Слушать', v: 'ok' }],
+    onOpen: m => {
+      const r = m.querySelector('#m_pause'), pv = m.querySelector('#m_pv');
+      const show = () => { pv.textContent = String(r.value).replace('.', ',') + ' с'; };
+      r.oninput = show; show();
+      m.querySelectorAll('.pstep [data-d]').forEach(b => b.onclick = e => { e.stopPropagation(); r.value = Math.min(8, Math.max(1, +r.value + +b.dataset.d)); show(); });
+    }
   });
   if (!r) return;
   if (!r.data.decks.length) return toast('Отметьте хотя бы одну тему');
@@ -1691,7 +1806,7 @@ const A = {
         buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: '＋ В слова темы', v: 'ok' }],
         onOpen: m => {
           const inp = m.querySelector('#m_ru');
-          fetchTr(phrase, false).then(tr => { if (tr && inp.isConnected && !inp.value) inp.value = tr; if (!tr && inp.isConnected) inp.placeholder = 'впишите перевод'; }).catch(() => { if (inp.isConnected) inp.placeholder = 'нет интернета — впишите перевод'; });
+          fetchTr(phrase, false).then(tr => { if (tr && inp.isConnected && !inp.value) inp.value = tr.main; if (!tr && inp.isConnected) inp.placeholder = 'впишите перевод'; }).catch(() => { if (inp.isConnected) inp.placeholder = 'нет интернета — впишите перевод'; });
           fetchIpa(phrase).then(i => { const e = m.querySelector('#m_ipa'); if (i && e) e.textContent = i; }).catch(() => {});
           autoSay(phrase);
         }
@@ -1752,13 +1867,22 @@ const A = {
   trIpa: () => {
     const en = g('f_en').value, msg = g('msg'), ipaEl = g('f_ipa');
     if (!en.trim()) { msg.textContent = 'Сначала заполните поле English.'; return; }
-    if (/\s/.test(en.split('/')[0].trim())) { msg.textContent = 'Для фраз транскрипция не подбирается, впишите вручную.'; return; }
     msg.textContent = 'Ищу транскрипцию…';
     fetchIpa(en).then(i => {
       if (!i) throw 0;
       if (ipaEl.isConnected) { ipaEl.value = i; msg.textContent = 'Транскрипция: ' + i + ' (dictionaryapi.dev).'; }
     }).catch(() => { if (msg.isConnected) msg.textContent = 'Транскрипция не найдена, впишите вручную.'; });
   },
+  trPick: el => {
+    if (!trv) return;
+    const dst = g(trv.toEn ? 'f_en' : 'f_ru'), w = el.dataset.w, k = w.toLowerCase();
+    const vals = fVals(dst), i = vals.findIndex(x => x.toLowerCase().replace(/^to /, '') === k);
+    if (i >= 0) vals.splice(i, 1); else vals.push(w);
+    dst.value = vals.join(' / ');
+    trvPaint(); dupCheck();
+    if (trv.toEn) autoIpa();
+  },
+  addTo: () => { const en = g('f_en'); en.value = fVals(en).map(x => /^to /i.test(x) ? x : 'to ' + x).join(' / '); trvPaint(); dupCheck(); },
   // Тренировка слов
   stageGo: () => { sess.intro = false; render(); },
   sayCur: el => say(card(sess.queue[sess.i]).en, !!el.dataset.slow),
@@ -1817,6 +1941,7 @@ const A = {
   delRem: el => { if (g('rems').children.length > 1) { el.parentElement.remove(); saveRems(); } },
   checkUpd: () => checkUpdate(true),
   voiceTry: () => sayWith('The weather is lovely today.', pickEn(g('s_voice').value), rateOf(false, g('s_rate').value)),
+  voiceTryRu: () => sayWith('Сегодня прекрасная погода.', pickRu(g('s_voice_ru').value), rateOf(false, g('s_rate').value), 'ru-RU'),
   export: async () => {
     const json = JSON.stringify(db, null, 1), name = 'cards-backup-' + today() + '.json';
     const FS = plug('Filesystem'), SH = plug('Share');
@@ -1850,14 +1975,41 @@ function translate(toEn) {
   fetchTr(src.value.trim(), toEn).then(s => {
     if (!s) throw 0;
     if (!dst.isConnected) return;
-    if (!dst.value.trim()) dst.value = s;
-    msg.textContent = 'Подсказка: ' + s + ' (MyMemory). Проверьте и поправьте при необходимости.';
+    if (!dst.value.trim()) dst.value = s.main;
+    msg.textContent = s.groups.length ? '' : 'Подсказка: ' + s.main + ' (' + s.src + '). Проверьте и поправьте при необходимости.';
+    trv = { toEn, groups: s.groups, src: s.src };
+    trvPaint();
     dupCheck();
-    const ipaEl = g('f_ipa');
-    if (ipaEl && !ipaEl.value.trim()) fetchIpa(toEn ? s : src.value).then(i => {
-      if (i && ipaEl.isConnected && !ipaEl.value.trim()) { ipaEl.value = i; msg.textContent += ' Транскрипция: ' + i; }
-    }).catch(() => {});
+    autoIpa();
   }).catch(() => { if (msg.isConnected) msg.textContent = 'Не удалось перевести (нет интернета или исчерпан лимит), введите вручную.'; });
+}
+// варианты перевода по частям речи: нажатие добавляет/убирает вариант в поле перевода
+let trv = null;
+const isVerb = pos => /^(глагол|verb)/i.test(pos);
+const fVals = el => el.value.split('/').map(x => x.trim()).filter(Boolean);
+function trvPaint() {
+  const box = g('trv');
+  if (!box) return;
+  if (!trv || !trv.groups.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const dst = g(trv.toEn ? 'f_en' : 'f_ru'), on = fVals(dst).map(x => x.toLowerCase().replace(/^to /, ''));
+  const en = fVals(g('f_en')), verb = trv.groups.some(x => isVerb(x.pos));
+  const needTo = verb && en.length && en.every(x => !/\s/.test(x)) ? en : null;
+  box.hidden = false;
+  box.innerHTML = `<div class="muted small">Варианты (${esc(trv.src)}) — нажмите, чтобы добавить или убрать:</div>` +
+    trv.groups.map(gr => `<div class="pos">${esc(gr.pos)}${isVerb(gr.pos) ? ` <span class="tag">в английском глагол пишут с to</span>` : ''}</div>
+      <div class="chips" style="margin:4px 0">${gr.words.map(w => `<button class="chip sm${on.includes(w.toLowerCase()) ? ' on' : ''}" data-act="trPick" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`).join('') +
+    (needTo ? `<button class="mini" data-act="addTo" style="margin-top:4px">Сделать «${esc(needTo.map(x => 'to ' + x).join(' / '))}»</button>` : '');
+}
+// транскрипция сама: если поле пустое или заполнено автоматически
+function autoIpa() {
+  const ipaEl = g('f_ipa'), en = g('f_en');
+  if (!ipaEl || !en || !en.value.trim() || (ipaEl.value.trim() && ipaEl.dataset.auto !== '1')) return;
+  const want = en.value;
+  fetchIpa(want).then(i => {
+    if (!ipaEl.isConnected || en.value !== want || (ipaEl.value.trim() && ipaEl.dataset.auto !== '1')) return;
+    ipaEl.value = i || ''; ipaEl.dataset.auto = i ? '1' : '';
+    const t = g('ipaTag'); if (t) t.hidden = !i;
+  }).catch(() => {});
 }
 
 document.addEventListener('click', e => {
@@ -1866,7 +2018,8 @@ document.addEventListener('click', e => {
   if (el && A[el.dataset.act] && !el.disabled) { e.preventDefault(); e.stopPropagation(); A[el.dataset.act](el); }
 });
 document.addEventListener('input', e => {
-  if (e.target.id === 'f_en') dupCheck();
+  if (e.target.id === 'f_en') { dupCheck(); if (trv) trvPaint(); }
+  if (e.target.id === 'f_ipa') { e.target.dataset.auto = ''; const tg = g('ipaTag'); if (tg) tg.hidden = true; }
 });
 document.addEventListener('keydown', e => {
   if (!$modal.hidden) {
@@ -1900,12 +2053,13 @@ document.addEventListener('toggle', e => {
 }, true);
 document.addEventListener('change', async e => {
   const t = e.target, cl = t.classList;
+  if (t.id === 'f_en') autoIpa();
   if (cl.contains('sel_card')) { t.checked ? sel.add(t.dataset.id) : sel.delete(t.dataset.id); selSync(); return; }
   if (t.id === 'sel_all') { document.querySelectorAll('.sel_card').forEach(x => t.checked ? sel.add(x.dataset.id) : sel.delete(x.dataset.id)); selSync(); return; }
   if (t.id === 'x_kind') { kindHint(); return; }
   if (t.id === 's_theme') { db.settings.theme = t.value; applyTheme(); save(); setGrpVal('look'); toast('Сохранено'); return; }
   if (t.id === 's_new' || t.id === 's_pace') { Object.assign(db.settings, { newPerDay: Math.min(100, Math.max(1, +g('s_new').value || 10)), pace: g('s_pace').value }); g('s_new').value = db.settings.newPerDay; save(); setGrpVal('learn'); toast('Сохранено'); return; }
-  if (t.id === 's_say' || t.id === 's_voice' || t.id === 's_rate') { db.settings.autoSay = g('s_say').checked; if (g('s_voice')) Object.assign(db.settings, { voice: g('s_voice').value, rate: g('s_rate').value }); save(); setGrpVal('voice'); toast('Сохранено'); return; }
+  if (t.id === 's_say' || t.id === 's_voice' || t.id === 's_voice_ru' || t.id === 's_rate') { db.settings.autoSay = g('s_say').checked; if (g('s_voice')) Object.assign(db.settings, { voice: g('s_voice').value, voiceRu: g('s_voice_ru').value, rate: g('s_rate').value }); save(); setGrpVal('voice'); toast('Сохранено'); return; }
   if (cl.contains('s_rem')) { saveRems(); return; }
   if (t.id === 'impw' && t.files[0]) {
     const f = t.files[0];
