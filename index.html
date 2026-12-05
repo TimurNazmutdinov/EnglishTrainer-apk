@@ -153,6 +153,12 @@ body:not(.kb) .kn,body:not(.kb) .kbhint{display:none}
 .mtext{color:var(--muted);margin-bottom:6px;overflow-wrap:anywhere}
 .mbtns{display:flex;gap:8px;margin-top:8px}.mbtns button{flex:1}
 .mbtns.col{flex-direction:column;gap:0}
+.segs{display:flex;gap:6px;margin:6px 0 12px}
+.seg{flex:1;width:auto;margin:0;padding:8px 4px;border-radius:10px;border:1px solid var(--cline);background:var(--card);color:var(--text);font-size:13px;line-height:1.2;display:flex;align-items:center;justify-content:center;text-align:center}
+.seg.on{background:var(--hl);border-color:var(--accent)}
+.trow{display:flex;align-items:stretch;border:1px solid var(--cline);border-radius:12px;margin:6px 0;background:var(--card);overflow:hidden}
+.trow .rt{flex:1;width:auto;margin:0;padding:10px 12px;background:none;color:var(--text);text-align:left;border-radius:0;display:flex;flex-direction:column;gap:2px;font-size:15px}
+.trow .ck{display:flex;align-items:center;padding:0 14px;margin:0;border-left:1px solid var(--cline);cursor:pointer}
 .merr{color:var(--badb);font-size:14px;min-height:0}
 .picks button{margin-top:6px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:calc(100% - 32px);text-align:center}
@@ -390,6 +396,18 @@ const SRS = (() => {
     if (ws.length > 1 && /^(to|a|an|the)$/i.test(ws[0])) ws.shift();
     return ws;
   }
+  // ответ Tatoeba -> до 6 коротких предложений со словом и русским переводом [{ en, ru }]
+  function pickExs(d, en) {
+    const out = [];
+    for (const s of (d && Array.isArray(d.data) ? d.data : [])) {
+      const t = String(s && s.text || '').trim(), n = t.split(/\s+/).length;
+      const tr = ((s && s.translations) || []).flat().find(x => x && x.lang === 'rus' && x.text);
+      if (!tr || n < 3 || n > 14 || !clozeIn(t, en) || out.some(o => o.en === t)) continue;
+      out.push({ en: t, ru: String(tr.text).trim() });
+      if (out.length >= 6) break;
+    }
+    return out;
+  }
   // список копий: новые первыми, не больше max
   function pushBackup(list, entry, max) { return [entry, ...list].slice(0, max); }
 
@@ -502,14 +520,14 @@ ${text}`;
     const decks = mergeDecks([...(a.decks || []), ...(b.decks || [])], []).filter(d => used.has(d.toLowerCase()) || !((delDecks[d] || 0) > (deckTs[d] || 0)));
     return Object.assign({}, a, { cards, texts, decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs });
   }
-  return { mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  return { mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '05.12-1';
+const VERSION = '05.12-2';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1056,7 +1074,7 @@ function addView() {
       <div id="trv" class="trv" hidden></div>
       <div class="lrow"><label for="f_ipa">Транскрипция <span id="ipaTag" class="tag" hidden>найдена сама</span></label><button class="mini" data-act="trIpa">Найти</button></div>
       <input id="f_ipa" value="${esc(c && c.ipa)}" placeholder="/ˈsʌmθɪŋ/" autocomplete="off">
-      <label for="f_ex">Пример (предложение со словом — для этапа «Вставь в фразу»)</label><input id="f_ex" value="${esc(c && c.example)}" autocomplete="off">
+      <label for="f_ex">Пример (предложение со словом — для этапа «Вставь слово в фразу»)</label><input id="f_ex" value="${esc(c && c.example)}" autocomplete="off">
       <label for="f_deck">Тема</label>
       <div class="frow"><select id="f_deck">${db.decks.map(d => `<option value="${esc(d)}" ${d === want ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select><button class="sec sm" data-act="newDeckField">＋ Новая</button></div>
       <label for="f_src">Источник (ссылка, по желанию)</label><input id="f_src" value="${esc(c && c.src)}" autocomplete="off">
@@ -1455,23 +1473,43 @@ function listenView() {
 
 // ---- Тренировка слов: 4 этапа по очереди ----
 const STAGES = {
-  1: ['Узнай', 'Слово звучит — выберите перевод'],
-  2: ['Вставь в фразу', 'Впишите слово в пропуск. Подсказка: перевод и первая буква'],
-  3: ['На слух', 'Слушайте и пишите слово по-английски'],
-  4: ['Напиши', 'Переведите на английский, без подсказок']
+  1: ['Узнай перевод', 'слово звучит — выбрать перевод'],
+  2: ['Вставь слово в фразу', 'вписать слово в пропуск'],
+  3: ['Напиши на слух', 'слушать и писать'],
+  4: ['Переведи сам', 'без подсказок']
 };
 // srs: true — повторение по графику (меняет даты), false — свободная тренировка
 // выбранные этапы запоминаются в настройках
 const myStages = () => { const s = (db.settings.stages || []).filter(x => STAGES[x]); return s.length ? s : [1, 2, 3, 4]; };
-const stageChecks = () => `<div class="mtext">Отметьте этапы — пройдут по очереди.</div>${[1, 2, 3, 4].map(s => `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk m_st" value="${s}" ${myStages().includes(s) ? 'checked' : ''}>${s} — ${stageName(s)}</label>`).join('')}`;
 const readStages = m => [...m.querySelectorAll('.m_st:checked')].map(x => +x.value);
-// спросить этапы и начать; btns: [{t, v, ids, srs}]
-async function trainAsk(title, btns) {
-  const r = await modal({ title, html: stageChecks(), read: readStages, buttons: [...btns.map(b => ({ t: b.t, v: b.v, cls: b.cls })), { t: 'Отмена', v: null, cls: 'sec' }] });
-  if (!r) return;
-  if (!r.data.length) return toast('Отметьте хотя бы один этап');
-  db.settings.stages = r.data; save();
-  const b = btns.find(x => x.v === r.v); if (b) beginWords(b.ids(), b.srs, r.data);
+// окно тренировки: какие слова (sets: [{t, v, ids, srs}] или {t, v: 'choose'}), строка — сразу эта тренировка, галочки — несколько подряд
+async function trainAsk(title, sets) {
+  let cur = sets.find(x => x.v !== 'choose');
+  const r = await modal({
+    title,
+    html: (sets.length > 1 ? `<div class="muted small">Какие слова</div><div class="segs">${sets.map(b => `<button type="button" class="seg${b === cur ? ' on' : ''}" data-v="${b.v}">${esc(b.t)}</button>`).join('')}</div>` : '') +
+      [1, 2, 3, 4].map(s => `<div class="trow"><button type="button" class="rt" data-pick="${s}"><b>${stageName(s)}</b><span class="muted small">${STAGES[s][1]}</span></button><label class="ck"><input type="checkbox" class="chk m_st" value="${s}" ${myStages().includes(s) ? 'checked' : ''} aria-label="${stageName(s)}"></label></div>`).join(''),
+    read: readStages,
+    buttons: [{ t: 'Отмеченные по очереди', v: 'ok' }, { t: 'Отмена', v: null, cls: 'sec' }],
+    onOpen: m => {
+      const ok = m.querySelector('[data-mv="0"]');
+      m.querySelector('.mbtns').classList.add('col');
+      const cnt = () => { const n = readStages(m).length; ok.textContent = `Отмеченные по очереди (${n})`; ok.disabled = !n; };
+      m.querySelectorAll('.m_st').forEach(x => x.onchange = cnt); cnt();
+      m.querySelectorAll('.seg').forEach(x => x.onclick = e => {
+        e.stopPropagation();
+        const b = sets.find(s => s.v === x.dataset.v);
+        if (b.v === 'choose') { modalEnd(null); topicTab = 'words'; selMode = true; sel.clear(); render(); return; }
+        cur = b; m.querySelectorAll('.seg').forEach(y => y.classList.toggle('on', y === x));
+      });
+      m._enter = () => ok.click();
+    }
+  });
+  if (!r || !cur) return;
+  const stages = r.v === 'pick' ? [+r.data] : r.data;
+  if (!stages.length) return;
+  if (r.v !== 'pick') { db.settings.stages = stages; save(); }
+  beginWords(cur.ids(), cur.srs, stages);
 }
 // stages: список этапов; по умолчанию — выбранные в последний раз
 function beginWords(ids, srs, want) {
@@ -1481,6 +1519,7 @@ function beginWords(ids, srs, want) {
   if (db.cards.length < 2) stages = stages.filter(s => s !== 1);
   if (!canSay) stages = stages.filter(s => s !== 3);
   if (!stages.length) stages = [4];
+  if (stages.includes(2)) fetchExs(ids);
   sess = { kind: 'words', ids, srs, stages, si: 0, queue: shuffle(ids), i: 0, fb: null, wrong: new Set(), answered: new Set(), intro: true };
   go('review');
 }
@@ -1512,12 +1551,33 @@ function beginText(t, type) {
 const TEX = { gap: ['Вставь слово', 'предложение из текста, слово пропущено — впишите его'], order: ['Собери фразу', 'слова перемешаны — нажимайте по порядку'], dict: ['Диктант', 'фраза звучит — напечатайте её'], trans: ['Переведи фразу', 'русский → напечатайте по-английски'] };
 const stageName = s => STAGES[s][0];
 const curStage = () => sess.stages[sess.si];
-// предложение с пропуском для слова: пример, иначе предложение из текстов темы
+// предложение с пропуском для слова — случайное из: примера карточки, примеров других карточек,
+// всех текстов и фраз (с переводом, если есть), готовых предложений Tatoeba (c.exs, сохраняются в карточке)
 function clozeFor(c) {
-  const m = SRS.clozeIn(c.example, c.en);
-  if (m) return m;
-  for (const t of deckTexts(c.deck)) for (const s of textSents(t)) { const r = SRS.clozeIn(s, c.en); if (r) return r; }
-  return null;
+  const pool = [{ en: c.example }, ...(c.exs || [])];
+  db.cards.forEach(x => { if (x.id !== c.id && x.example) pool.push({ en: x.example }); });
+  db.texts.forEach(t => {
+    if (t.kind === 'phrases') (t.items || []).forEach(p => pool.push({ en: p.en, ru: p.ru }));
+    else textSents(t).forEach(s => pool.push({ en: s }));
+  });
+  const ok = pool.map(p => { const m = p.en && SRS.clozeIn(p.en, c.en); return m && Object.assign(m, { ru: p.ru || '' }); }).filter(Boolean);
+  return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
+}
+// примеры из Tatoeba (с русским переводом) для слов без них; один раз на карточку, в фоне
+async function fetchExs(ids) {
+  let n = 0;
+  for (const id of ids) {
+    const c = card(id);
+    if (!c || c.exs) continue;
+    const w = String(c.en).split('/')[0].trim().replace(/^to\s+/i, '');
+    try {
+      const r = await fetch('https://api.tatoeba.org/unstable/sentences?lang=eng&sort=random&limit=30&trans:lang=rus&q=' + encodeURIComponent(w));
+      if (!r.ok) continue;
+      const j = await r.json(), live = card(id);
+      if (live) { live.exs = SRS.pickExs(j, c.en); n++; }
+    } catch (e) { break; }
+  }
+  if (n) save();
 }
 const diffHtml = (typed, right) => `<span class="diff">${SRS.diff(typed, right).map(x => x.ok ? esc(x.c) : `<b>${esc(x.c)}</b>`).join('')}</span>`;
 const wdiffHtml = (typed, right) => `<span class="diff">${SRS.wordDiff(typed, right).marks.map(x => x.ok ? esc(x.w) : `<b>${esc(x.w)}</b>`).join(' ')}</span>`;
@@ -1529,8 +1589,7 @@ function reviewView() {
   const st = curStage(), total = sess.stages.length;
   const top = `<div class="rtop"><button class="icon" data-act="leave" aria-label="Закончить" title="Закончить">${svg('close')}</button><div class="steps">${sess.stages.map((s, j) => `<i class="${j < sess.si ? 'done' : j === sess.si ? 'cur' : ''}"></i>`).join('')}</div></div>`;
   if (sess.intro) {
-    $app.innerHTML = top + `<div class="card center" style="margin-top:20px"><div class="muted">Этап ${sess.si + 1} из ${total}</div><div class="big"><b>${stageName(st)}</b></div><div class="muted">${STAGES[st][1]}</div>
-      <div class="muted small" style="margin-top:10px">${words(sess.ids.length)} · результат записывается, даже если выйти раньше</div>
+    $app.innerHTML = top + `<div class="card center" style="margin-top:20px"><div class="muted">Тренировка · этап ${sess.si + 1} из ${total}</div><div class="big"><b>${stageName(st)}</b></div>
       <button data-act="stageGo" style="margin-top:16px">Начать<span class="kbhint"> (Enter)</span></button></div>`;
     return;
   }
@@ -1552,7 +1611,7 @@ function reviewView() {
     if (st === 2) {
       sess.cz = sess.cz || clozeFor(c) || { text: null, word: String(c.en).split('/')[0].trim() };
       const w = sess.cz.word, hint = esc(c.ru) + ' · ' + esc(w[0]) + ' ' + '_ '.repeat(Math.max(0, w.length - 1)).trim() + ` (${w.length} ${plural(w.length, ['буква', 'буквы', 'букв'])})`;
-      q = sess.cz.text ? `<div class="big" style="font-size:21px">${esc(sess.cz.text).replace('____', '<span class="gap">&nbsp;</span>')}</div><div class="muted center">${hint}</div>`
+      q = sess.cz.text ? `<div class="big" style="font-size:21px">${esc(sess.cz.text).replace('____', '<span class="gap">&nbsp;</span>')}</div>${sess.cz.ru ? `<div class="muted center" style="font-style:italic">${esc(sess.cz.ru)}</div>` : ''}<div class="muted center">${hint}</div>`
         : `<div class="big"><b>${esc(c.ru)}</b></div><div class="muted center">${esc(w[0])} ${'_ '.repeat(Math.max(0, w.length - 1))}(${w.length} ${plural(w.length, ['буква', 'буквы', 'букв'])})</div>`;
     } else if (st === 3) {
       q = `<div class="center" style="margin:14px 0"><button class="sm" data-act="sayCur" style="font-size:18px;padding:14px 22px">🔊 Ещё раз</button> <button class="sec sm" data-act="sayCur" data-slow="1">🐢 Медленно</button></div>`;
@@ -1702,12 +1761,13 @@ const A = {
     const q = SRS.buildQueue(cs, now, newLeft()).slice(0, 20);
     const rank = { hard: 0, learning: 1, new: 2, learned: 3 };
     const btns = [];
-    if (q.length) btns.push({ t: 'Повторить и выучить новые (' + q.length + ')', v: 'srs', srs: true, ids: () => q });
-    btns.push({ t: cs.length > 20 ? 'Любые 20 слов темы' : 'Все слова темы (' + cs.length + ')', v: 'all', cls: q.length ? 'sec' : '', srs: false,
+    if (q.length) btns.push({ t: 'Повторить и новые (' + q.length + ')', v: 'srs', srs: true, ids: () => q });
+    btns.push({ t: cs.length > 20 ? 'Любые 20' : 'Все (' + cs.length + ')', v: 'all', srs: false,
       ids: () => shuffle(cs).sort((a, b) => rank[SRS.status(a)] - rank[SRS.status(b)]).slice(0, 20).map(c => c.id) });
+    if (cs.length > 1) btns.push({ t: 'Выбрать…', v: 'choose' });
     trainAsk('Тренировка: ' + d, btns);
   },
-  selTrain: () => { const ids = [...sel]; if (ids.length) trainAsk('Тренировка: выбранные слова', [{ t: 'Тренировать (' + ids.length + ')', v: 'sel', srs: false, ids: () => ids }]); },
+  selTrain: () => { const ids = [...sel]; if (ids.length) trainAsk('Тренировка: выбранные слова (' + ids.length + ')', [{ t: '', v: 'sel', srs: false, ids: () => ids }]); },
   selListen: () => { const ids = [...sel]; if (ids.length) beginListen(ids.map(card).filter(Boolean).map(c => ({ en: c.en, ru: c.ru })), 'Выбранные слова'); },
   listenAsk: () => listenAsk(R.v === 'topic' ? R.arg : null),
   lsToggle: () => lsToggle(),
@@ -1841,6 +1901,7 @@ const A = {
     if (dup && !await confirmM('Такое слово уже есть', `<b>${esc(dup.en)}</b> — ${esc(dup.ru)} (тема «${esc(dup.deck)}»). Сохранить ещё одно?`, 'Сохранить', '')) return;
     const data = { ru, en, ipa: g('f_ipa').value.trim(), example: g('f_ex').value.trim(), deck: g('f_deck').value || createDeck('Мои'), src: g('f_src').value.trim() };
     if (c) {
+      if (c.en !== en) delete c.exs;
       Object.assign(c, data);
       const st = +g('f_stage').value, du = g('f_due').value;
       if (st !== c.stage) { c.stage = st; if (st > 0) c.seen = true; }
