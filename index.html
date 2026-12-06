@@ -58,6 +58,9 @@ label{font-size:14px;color:var(--muted)}
 .frow{display:flex;gap:8px;align-items:center;margin:4px 0 12px}.frow select{margin:0;flex:1}.frow button{flex:none}
 .fb{margin-top:12px;padding:12px;border-radius:10px}
 .fb.good{background:var(--good)}.fb.err{background:var(--bad)}
+.fb{display:flow-root}.fb.good::before,.fb.err::before{float:left;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;margin:0 10px 2px 0;color:#fff;font-weight:700;font-size:18px}
+.fb.good::before{content:'✓';background:var(--okbtn)}.fb.err::before{content:'✕';background:var(--badbtn)}
+.mk{flex:none;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;color:#fff;font-weight:700;font-size:14px;align-self:center}.mk.yes{background:var(--okbtn)}.mk.no{background:var(--badbtn)}
 .fbrow{display:flex;align-items:flex-start;gap:8px}.fbrow>div{flex:1;min-width:0}
 .warn{background:var(--bad);border:1px solid var(--badb);border-radius:10px;padding:8px 10px;font-size:14px;margin:-6px 0 12px}
 .chk{width:22px;height:22px;margin:0;flex:none;accent-color:var(--accent)}
@@ -80,6 +83,9 @@ details.grp>.gb{padding:0 14px 14px}
 .rest{background:var(--card);border:1px solid var(--cline);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px;color:var(--muted)}
 .tcard{background:var(--card);border-radius:12px;padding:9px 12px 10px;margin-bottom:8px;border:1px solid var(--cline);box-shadow:var(--shadow);cursor:pointer;display:flex;align-items:center;gap:10px}
 .tcard .tm{flex:1;min-width:0}
+.tcard.off{opacity:.6}.tcard.off .tmeta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sect{color:var(--muted);font-size:13px;font-weight:600;margin:16px 2px 6px}
+.prog.pbar{margin:5px 0 0}.prog.pbar.ph i{opacity:.55}
 .tname{font-weight:600;font-size:16px;overflow-wrap:anywhere}
 .tmeta{color:var(--muted);font-size:13px;margin-top:1px}
 .pill{background:var(--btn,var(--accent));color:var(--on-btn,var(--on-accent));border-radius:999px;font-size:13px;font-weight:700;padding:2px 9px;flex:none}
@@ -596,7 +602,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '06.12-7';
+const VERSION = '06.12-8';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -618,7 +624,21 @@ function normDb(d) {
   d.decks = list.length ? list : ['Мои'];
   d.stats = d.stats || def().stats;
   ['del', 'delDecks', 'deckTs'].forEach(k => { if (!d[k] || typeof d[k] !== 'object') d[k] = {}; });
+  b1Migrate(d);
   return d;
+}
+// курс B1: темы «B1 · …»; фразы — обычные карточки с постоянным id (одинаковым на всех устройствах)
+const B1P = 'B1 · ';
+const isB1 = name => String(name).startsWith(B1P);
+const b1Id = (deck, i) => 'b1_' + String(deck).toLowerCase().replace(/[^a-zа-яё0-9]+/g, '_') + '_' + i;
+// прежняя версия клала фразы курса блоком «фразы» среди текстов → переносим в карточки
+function b1Migrate(d) {
+  const ids = new Set(d.cards.map(c => c.id));
+  d.texts = d.texts.filter(t => {
+    if (!(isB1(t.deck) && t.kind === 'phrases' && t.title === t.deck.slice(B1P.length))) return true;
+    (t.items || []).forEach((p, i) => { const id = b1Id(t.deck, i); if (p.en && !ids.has(id)) { ids.add(id); d.cards.push({ id, stage: 0, due: 0, seen: false, lapses: 0, en: p.en, ru: p.ru || '', ipa: '', example: '', deck: t.deck }); } });
+    d.del[t.id] = Date.now(); return false;
+  });
 }
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)) || def(); } catch (e) { db = def(); }
@@ -974,12 +994,13 @@ function home() {
     : `<div class="rest">На сегодня всё повторено.${isFinite(next) ? ' Следующее повторение: ' + fmtDue(next) + '.' : ''}</div>`;
   $app.innerHTML = `<div class="hdr"><h1>Темы</h1>${canSay && db.cards.length ? `<button class="icon fill" data-act="listenAsk" aria-label="Слушать слова" title="Слушать слова">${svg('say')}</button>` : ''}<button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
     ${top}
-    ${db.decks.map(d => {
+    ${(ld => db.decks.filter(d => !isB1(d)).map(d => {
       const cs = deckCards(d), tk = SRS.counts(cs, now), tn = deckTexts(d).length;
-      const meta = (cs.length ? words(cs.length) + (tk.learned ? ' · выучено ' + tk.learned : '') : 'нет слов') + (tn ? ' · ' + textsN(tn) : '');
+      const tp = tn ? textsProg(d, ld) : { n: 0, all: 0 };
+      const meta = (cs.length ? words(cs.length) + (tk.learned ? ' · выучено ' + tk.learned : '') : tn ? '' : 'нет слов') + (tn ? (cs.length ? ' · ' : '') + textsN(tn) + (tp.all ? ' · фразы ' + tp.n + ' из ' + tp.all : '') : '');
       const pill = tk.due ? `<span class="pill" title="Пора повторить">${tk.due}</span>` : cs.length && tk.learned === cs.length ? '<span class="pill done">✓</span>' : '';
-      return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${esc(d)}</div><div class="tmeta">${meta}</div>${cs.length ? bar(tk) : ''}</div>${pill}</div>`;
-    }).join('')}
+      return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${esc(d)}</div><div class="tmeta">${meta}</div>${cs.length ? bar(tk) : ''}${tp.all ? pbar(tp.n, tp.all, cs.length ? 'ph' : '') : ''}</div>${pill}</div>`;
+    }).join(''))(lessonDone())}${b1Block(now)}
     ${db.cards.length ? `<div class="legend2">${STS.map(s => `<span><i class="dot" style="background:var(--s-${s})"></i>${ST[s].toLowerCase()}</span>`).join('')}<span><span class="pill" style="font-size:11px;padding:0 6px">5</span> повторить</span></div>` : ''}`;
 }
 
@@ -1479,23 +1500,34 @@ const listenItems = ds => ds.flatMap(d => [...deckCards(d).map(c => ({ en: c.en,
   ...deckTexts(d).filter(t => t.kind === 'phrases').flatMap(t => (t.items || []).map(p => ({ en: p.en, ru: p.ru || '' })))]).filter(x => x.en);
 // курс B1: готовые темы с цепочками фраз от простого к сложному (данные — docs/course_b1.md)
 const COURSE_B1 = [{"t":"Путешествия","g":"Present Perfect и Past Simple: ever, never, already, yet, just","p":[["я бывал","I've been"],["я бывал в Италии","I've been to Italy"],["я никогда не был в Италии","I've never been to Italy"],["ты когда-нибудь был в Италии?","Have you ever been to Italy?"],["да, я ездил туда в прошлом году","Yes, I went there last year"],["я ездил туда с друзьями","I went there with my friends"],["мы жили в маленькой гостинице","We stayed in a small hotel"],["мы пробыли там неделю","We stayed there for a week"],["где вы останавливались?","Where did you stay?"],["сколько вы там пробыли?","How long did you stay there?"],["я уже забронировал билет","I've already booked a ticket"],["я ещё не забронировал гостиницу","I haven't booked a hotel yet"],["ты уже забронировал гостиницу?","Have you booked a hotel yet?"],["я только что нашёл дешёвый рейс","I've just found a cheap flight"],["рейс задержали","The flight was delayed"],["рейс задержали на два часа","The flight was delayed for two hours"],["мы опоздали на пересадку","We missed our connection"],["мы опоздали на пересадку, потому что рейс задержали","We missed our connection because the flight was delayed"],["это была лучшая поездка в моей жизни","It was the best trip I've ever had"],["это самый красивый город, который я видел","It's the most beautiful city I've ever seen"],["я давно хотел туда поехать","I've wanted to go there for years"],["я ждал эту поездку несколько месяцев","I've been waiting for this trip for months"],["я много путешествовал с тех пор, как окончил школу","I've travelled a lot since I left school"],["с тех пор как я вернулся, я думаю о следующей поездке","Since I came back, I've been thinking about my next trip"]]},{"t":"Работа","g":"Present Perfect Continuous, for и since","p":[["я работаю","I work"],["я работаю в банке","I work in a bank"],["я работаю в банке три года","I've worked in a bank for three years"],["я работаю здесь с 2020 года","I've worked here since 2020"],["сколько ты здесь работаешь?","How long have you worked here?"],["я весь день отвечаю на письма","I've been answering emails all day"],["я с утра пишу этот отчёт","I've been writing this report since the morning"],["я ещё не закончил отчёт","I haven't finished the report yet"],["ты выглядишь уставшим","You look tired"],["ты много работал?","Have you been working a lot?"],["да, я всю неделю работаю допоздна","Yes, I've been working late all week"],["начальник попросил меня остаться","My boss asked me to stay"],["мне предложили новую работу","I've been offered a new job"],["я уже два месяца ищу новую работу","I've been looking for a new job for two months"],["я отправил резюме в пять компаний","I've sent my CV to five companies"],["вчера у меня было собеседование","I had an interview yesterday"],["оно прошло хорошо","It went well"],["они ещё не перезвонили","They haven't called back yet"],["я жду их ответа с понедельника","I've been waiting for their answer since Monday"],["надеюсь, они скоро позвонят","I hope they'll call soon"]]},{"t":"Дом и переезд","g":"used to и would для привычек в прошлом; be used to","p":[["я жил в деревне","I lived in a village"],["раньше я жил в деревне","I used to live in a village"],["раньше мы жили в маленьком доме","We used to live in a small house"],["раньше у нас был большой сад","We used to have a big garden"],["по выходным отец работал в саду","At weekends my father would work in the garden"],["раньше мы не жили в городе","We didn't use to live in the city"],["ты раньше жил в квартире?","Did you use to live in a flat?"],["мы переехали пять лет назад","We moved five years ago"],["мы переехали, потому что папа нашёл работу в городе","We moved because my dad found a job in the city"],["сначала мне не нравился город","At first I didn't like the city"],["я не привык к шуму","I wasn't used to the noise"],["теперь я привык к шуму","Now I'm used to the noise"],["я привык жить в городе","I'm used to living in the city"],["я привыкаю к новой квартире","I'm getting used to the new flat"],["наша квартира на пятом этаже","Our flat is on the fifth floor"],["в ней две спальни и балкон","It has two bedrooms and a balcony"],["мы снимаем её у пожилой пары","We rent it from an elderly couple"],["мы собираемся купить свой дом","We're going to buy our own house"],["я скучаю по дому, где я вырос","I miss the house where I grew up"]]},{"t":"Еда и рестораны","g":"some, any, much, many, a few, a little; should","p":[["у нас есть хлеб","We've got some bread"],["у нас нет молока","We haven't got any milk"],["у нас осталось немного сыра","We've got a little cheese left"],["у нас осталось несколько яиц","We've got a few eggs left"],["сколько нужно сахара?","How much sugar do we need?"],["сколько нужно яиц?","How many eggs do we need?"],["в этом супе слишком много соли","There's too much salt in this soup"],["ты ешь слишком много сладкого","You eat too many sweets"],["тебе стоит есть больше овощей","You should eat more vegetables"],["тебе не стоит пить столько кофе","You shouldn't drink so much coffee"],["давай поужинаем где-нибудь","Let's have dinner somewhere"],["я забронировал столик на двоих","I've booked a table for two"],["можно посмотреть меню?","Can we see the menu, please?"],["что вы посоветуете?","What would you recommend?"],["мы ещё не готовы заказать","We're not ready to order yet"],["я буду рыбу с салатом","I'll have the fish with a salad"],["можно без лука?","Can I have it without onions?"],["можно счёт, пожалуйста?","Can we have the bill, please?"],["стоит оставить чаевые?","Should we leave a tip?"],["обслуживание было отличным","The service was excellent"]]},{"t":"Здоровье и спорт","g":"must, mustn't, have to, don't have to, should","p":[["я плохо себя чувствую","I don't feel well"],["у меня болит голова","I've got a headache"],["у меня болит голова со вчерашнего дня","I've had a headache since yesterday"],["тебе стоит сходить к врачу","You should see a doctor"],["мне нужно записаться к врачу","I have to make an appointment with the doctor"],["врач сказал, что мне нужно больше отдыхать","The doctor said I need to rest more"],["вы должны принимать эти таблетки два раза в день","You must take these pills twice a day"],["их нельзя принимать на пустой желудок","You mustn't take them on an empty stomach"],["вам не обязательно сидеть дома","You don't have to stay at home"],["я начал бегать","I've started running"],["я бегаю три раза в неделю","I go running three times a week"],["мне приходится вставать в шесть, чтобы побегать","I have to get up at six to go running"],["мне не обязательно ходить в зал каждый день","I don't have to go to the gym every day"],["я подвернул ногу","I've twisted my ankle"],["мне пришлось пропустить тренировку","I had to miss training"],["мне придётся отдыхать неделю","I'll have to rest for a week"],["мне нельзя бегать, пока нога не заживёт","I mustn't run until my ankle heals"],["я чувствую себя гораздо лучше","I feel much better"],["мне стоило начать раньше","I should have started earlier"]]},{"t":"Планы и выходные","g":"going to, Present Continuous для планов, will","p":[["что ты делаешь в выходные?","What are you doing at the weekend?"],["в субботу я встречаюсь с друзьями","I'm meeting my friends on Saturday"],["мы идём в кино","We're going to the cinema"],["я собираюсь отдохнуть","I'm going to relax"],["я наконец собираюсь убраться в квартире","I'm finally going to clean my flat"],["ты собираешься куда-нибудь поехать летом?","Are you going to go anywhere in the summer?"],["мы ещё не решили","We haven't decided yet"],["наверное, мы поедем на море","We'll probably go to the seaside"],["думаю, будет жарко","I think it'll be hot"],["я позвоню тебе завтра","I'll call you tomorrow"],["я помогу тебе с переездом","I'll help you with the move"],["подожди, я открою дверь","Wait, I'll open the door"],["поезд отправляется в восемь","The train leaves at eight"],["во сколько начинается фильм?","What time does the film start?"],["посмотри на небо, сейчас пойдёт дождь","Look at the sky, it's going to rain"],["не волнуйся, я не опоздаю","Don't worry, I won't be late"],["в следующем месяце я выхожу на новую работу","I'm starting a new job next month"],["надеюсь, у меня будет больше свободного времени","I hope I'll have more free time"],["давай встретимся, когда я вернусь","Let's meet when I get back"],["я дам тебе знать, как только узнаю","I'll let you know as soon as I find out"]]},{"t":"Покупки и деньги","g":"сравнения: -er, more, the most, as … as; too и enough","p":[["эта куртка дорогая","This jacket is expensive"],["эта куртка дороже той","This jacket is more expensive than that one"],["это самая дорогая куртка в магазине","It's the most expensive jacket in the shop"],["эта куртка слишком дорогая","This jacket is too expensive"],["у меня недостаточно денег","I don't have enough money"],["она недостаточно тёплая для зимы","It isn't warm enough for winter"],["есть что-нибудь подешевле?","Have you got anything cheaper?"],["есть такая же, но на размер больше?","Have you got the same one in a bigger size?"],["можно примерить?","Can I try it on?"],["она мне мала","It's too small for me"],["эта сидит лучше","This one fits better"],["это лучшая цена, которую я видел","It's the best price I've seen"],["чем дольше я на неё смотрю, тем больше она мне нравится","The longer I look at it, the more I like it"],["я заплачу картой","I'll pay by card"],["можно будет вернуть, если не подойдёт?","Can I return it if it doesn't fit?"],["я трачу слишком много на одежду","I spend too much on clothes"],["я стараюсь откладывать деньги","I'm trying to save money"],["в интернете дешевле, чем в магазине","It's cheaper online than in the shop"],["это не так дорого, как я думал","It isn't as expensive as I thought"]]},{"t":"Город и транспорт","g":"страдательный залог: is made, was built, is being repaired, has been cancelled","p":[["этот мост старый","This bridge is old"],["этот мост построили в 1890 году","This bridge was built in 1890"],["его построил известный инженер","It was built by a famous engineer"],["город был основан в двенадцатом веке","The city was founded in the twelfth century"],["улицы убирают каждое утро","The streets are cleaned every morning"],["этот район называют старым городом","This area is called the old town"],["музей закрыт на ремонт","The museum is closed for repairs"],["станцию сейчас ремонтируют","The station is being repaired"],["здесь нельзя парковаться","Parking isn't allowed here"],["мою машину эвакуировали","My car has been towed away"],["как добраться до центра?","How do I get to the city centre?"],["вам нужно сесть на пятый автобус","You need to take the number five bus"],["выходите на третьей остановке","Get off at the third stop"],["сколько ехать до вокзала?","How long does it take to get to the station?"],["на метро около двадцати минут","About twenty minutes by underground"],["билеты продаются в автомате","Tickets are sold at the machine"],["мой поезд отменили","My train has been cancelled"],["нам сказали ждать следующего","We were told to wait for the next one"],["новую линию метро откроют в следующем году","The new metro line will be opened next year"]]},{"t":"Люди и отношения","g":"who, which, that, where, whose в описаниях","p":[["это мой друг","This is my friend"],["это друг, который живёт по соседству","This is the friend who lives next door"],["это друг, с которым я работаю","This is the friend I work with"],["у меня есть сестра, которая живёт в Лондоне","I have a sister who lives in London"],["это кафе, где мы познакомились","This is the café where we met"],["это книга, которую ты мне подарил","This is the book that you gave me"],["мне нравятся люди, которые говорят правду","I like people who tell the truth"],["он из тех, кто всегда помогает","He's the kind of person who always helps"],["мы знаем друг друга со школы","We've known each other since school"],["мы хорошо ладим с соседями","We get on well with our neighbours"],["мы поссорились из-за денег","We had an argument about money"],["мы помирились на следующий день","We made up the next day"],["я познакомился с ней на свадьбе друга","I met her at a friend's wedding"],["мужчина, который сидел рядом со мной, оказался её братом","The man who was sitting next to me turned out to be her brother"],["человек, чей телефон я нашёл, позвонил мне","The man whose phone I found called me"],["я могу на него положиться","I can rely on him"],["он единственный, кому я доверяю","He's the only person I trust"],["я скучаю по друзьям, с которыми учился","I miss the friends I studied with"]]},{"t":"Технологии","g":"первое условное: if, when, as soon as, until + will","p":[["у меня сел телефон","My phone battery has died"],["если телефон сядет, я не смогу тебе позвонить","If my phone dies, I won't be able to call you"],["если перезагрузишь компьютер, он заработает","If you restart the computer, it'll work"],["если не сохранишь файл, ты его потеряешь","If you don't save the file, you'll lose it"],["я пришлю тебе ссылку, когда загружу видео","I'll send you the link when I upload the video"],["я напишу тебе, как только приеду","I'll text you as soon as I arrive"],["не скачивай приложение, пока не прочитаешь отзывы","Don't download the app until you've read the reviews"],["я забыл пароль","I've forgotten my password"],["мне нужно сменить пароль","I need to change my password"],["если нажмёшь сюда, откроется меню","If you click here, a menu will open"],["у меня не работает интернет","My internet isn't working"],["ты пробовал выключить и включить роутер?","Have you tried turning the router off and on again?"],["я обновил приложение, и теперь оно не открывается","I updated the app and now it won't open"],["я провожу слишком много времени в телефоне","I spend too much time on my phone"],["если я выключу уведомления, мне будет проще сосредоточиться","If I turn off notifications, it'll be easier to concentrate"],["я сделаю резервную копию, прежде чем удалять фото","I'll make a backup before I delete the photos"],["можешь переслать мне это письмо?","Can you forward me that email?"],["я выложу фото, как только вернусь домой","I'll post the photos as soon as I get home"],["если что-то пойдёт не так, позвони в поддержку","If anything goes wrong, call customer support"]]},{"t":"Мечты и выбор","g":"второе условное: if + past, would; I wish","p":[["если бы у меня было больше денег","If I had more money"],["если бы у меня было больше денег, я бы путешествовал","If I had more money, I'd travel"],["если бы у меня было больше времени, я бы выучил испанский","If I had more time, I'd learn Spanish"],["что бы ты сделал, если бы выиграл миллион?","What would you do if you won a million?"],["я бы купил дом у моря","I'd buy a house by the sea"],["я бы не бросил работу","I wouldn't quit my job"],["на твоём месте я бы согласился","If I were you, I'd accept"],["на твоём месте я бы подождал","If I were you, I'd wait"],["я бы на твоём месте не волновался","I wouldn't worry if I were you"],["жаль, что у меня нет машины","I wish I had a car"],["жаль, что я не умею плавать","I wish I could swim"],["жаль, что я живу так далеко от работы","I wish I didn't live so far from work"],["хотел бы я свободно говорить по-английски","I wish I spoke English fluently"],["где бы ты жил, если бы мог выбирать?","Where would you live if you could choose?"],["я бы жил в маленьком городе в горах","I'd live in a small town in the mountains"],["было бы здорово, если бы ты приехал","It would be great if you came"],["я бы позвонил ему, если бы знал его номер","I'd call him if I knew his number"],["если бы я мог изменить что-то одно в жизни, я бы больше времени проводил с семьёй","If I could change one thing in my life, I'd spend more time with my family"]]},{"t":"Истории и новости","g":"Past Continuous, Past Perfect, косвенная речь","p":[["я шёл домой","I was walking home"],["я шёл домой, когда начался дождь","I was walking home when it started to rain"],["пока я ждал автобус, я встретил старого друга","While I was waiting for the bus, I met an old friend"],["мы разговаривали, когда зазвонил телефон","We were talking when the phone rang"],["когда я пришёл, фильм уже начался","When I arrived, the film had already started"],["я понял, что оставил ключи дома","I realised I had left my keys at home"],["я никогда раньше такого не видел","I had never seen anything like that before"],["он сказал, что устал","He said that he was tired"],["она сказала, что позвонит позже","She said that she would call later"],["он сказал мне, что потерял работу","He told me that he had lost his job"],["они спросили, где я живу","They asked me where I lived"],["она спросила, видел ли я новости","She asked if I had seen the news"],["ты слышал новость?","Have you heard the news?"],["в новостях сказали, что завтра будет шторм","They said on the news that there would be a storm tomorrow"],["на главной дороге произошла авария","There was an accident on the main road"],["никто не пострадал","Nobody was hurt"],["полиция сказала, что водитель ехал слишком быстро","The police said that the driver had been driving too fast"],["когда приехала скорая, всё уже закончилось","By the time the ambulance arrived, it was all over"],["я до сих пор не могу в это поверить","I still can't believe it"]]},{"t":"Учёба и языки","g":"-ing или to: enjoy doing, decide to do, look forward to doing","p":[["я учу английский","I'm learning English"],["я решил учить английский","I decided to learn English"],["мне нравится учить языки","I enjoy learning languages"],["я хочу научиться свободно говорить","I want to learn to speak fluently"],["я стараюсь заниматься каждый день","I try to study every day"],["я бросил учить французский","I gave up learning French"],["я избегаю говорить по-английски по телефону","I avoid speaking English on the phone"],["я боюсь делать ошибки","I'm afraid of making mistakes"],["не бойся делать ошибки","Don't be afraid of making mistakes"],["мне интересно, как устроен язык","I'm interested in how the language works"],["я с нетерпением жду поездки в Англию","I'm looking forward to going to England"],["я надеюсь сдать экзамен","I hope to pass the exam"],["мне нужно больше практиковаться в разговоре","I need to practise speaking more"],["я предлагаю смотреть фильмы с субтитрами","I suggest watching films with subtitles"],["не забудь повторить слова","Don't forget to review the words"],["я помню, как учил первые слова","I remember learning my first words"],["я забыл сделать домашнее задание","I forgot to do my homework"],["учитель заставил нас переписать текст","The teacher made us rewrite the text"],["она посоветовала мне больше читать","She advised me to read more"],["стоит потратить время на произношение","It's worth spending time on pronunciation"]]},{"t":"Природа и погода","g":"might, may, could — возможность","p":[["может пойти дождь","It might rain"],["вечером может пойти дождь","It might rain this evening"],["возьми зонт, может пойти дождь","Take an umbrella, it might rain"],["завтра, может быть, будет солнечно","It may be sunny tomorrow"],["на дорогах может быть скользко","The roads could be icy"],["мы, возможно, не поедем в горы","We might not go to the mountains"],["по прогнозу будет снег","The forecast says it's going to snow"],["похоже, будет гроза","It looks like there's going to be a storm"],["становится холоднее","It's getting colder"],["в этом году зима теплее, чем обычно","This winter is warmer than usual"],["вчера было так жарко, что мы не выходили из дома","It was so hot yesterday that we stayed indoors"],["давай пойдём в поход, если будет хорошая погода","Let's go hiking if the weather is good"],["в лесу мы можем увидеть оленей","We might see some deer in the forest"],["вода может быть слишком холодной для купания","The water could be too cold for swimming"],["я никогда не видел столько звёзд","I've never seen so many stars"],["нам нужно беречь природу","We need to protect nature"],["людям стоит выбрасывать меньше пластика","People should throw away less plastic"],["изменение климата может коснуться всех нас","Climate change could affect all of us"],["это может быть самое жаркое лето за много лет","This might be the hottest summer for years"],["я бы хотел жить ближе к природе","I'd like to live closer to nature"]]}];
-const b1Deck = c => 'B1 · ' + c.t;
-const b1Has = c => db.texts.some(x => x.deck === b1Deck(c) && x.kind === 'phrases' && x.title === c.t);
-async function courseAsk() {
-  const r = await modal({
-    title: 'Курс B1',
-    html: `<div class="mtext">Темы с фразами от простого к сложному. Учить — во вкладке «Урок».</div>` + COURSE_B1.map((c, i) => b1Has(c)
-      ? `<label class="word"><input type="checkbox" class="chk" checked disabled>${esc(c.t)} <span class="muted small">· добавлена</span></label>`
-      : `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk m_c" value="${i}">${esc(c.t)} <span class="muted small">· ${c.p.length} фраз · ${esc(c.g)}</span></label>`).join(''),
-    read: m => [...m.querySelectorAll('.m_c:checked')].map(x => COURSE_B1[+x.value]),
-    buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Добавить', v: 'ok' }]
-  });
-  if (!r || !r.data.length) return;
-  r.data.forEach(c => {
-    const d = createDeck(b1Deck(c));
-    db.texts.push({ id: newId('t'), deck: d, kind: 'phrases', title: c.t, body: '', src: '', items: c.p.map(([ru, en]) => ({ en, ru })), created: Date.now() });
-  });
-  save(); toast('Добавлено тем: ' + r.data.length); render();
+const b1Deck = c => B1P + c.t;
+const b1Has = c => db.decks.includes(b1Deck(c));
+// добавить тему курса: тема + фразы карточками по порядку (от простого к сложному)
+function b1Add(i) {
+  const c = COURSE_B1[i], d = createDeck(b1Deck(c)), ids = new Set(db.cards.map(x => x.id));
+  c.p.forEach(([ru, en], j) => { const id = b1Id(d, j); if (!ids.has(id)) db.cards.push(newCard({ id, en, ru, ipa: '', example: '', deck: d })); });
+  save(); toast('Добавлена тема: ' + c.t); render();
+}
+// выучено: слово выучено по повторениям или фраза пройдена в уроке
+const lessonDone = () => new Set((db.settings.lesson || {}).done || []);
+const uk = s => String(s).trim().toLowerCase();
+// прогресс текстов темы: фраза/предложение выучено, если верно отвечено в упражнении или пройдено в уроке
+function textsProg(d, ld) {
+  let n = 0, all = 0;
+  deckTexts(d).forEach(t => { const ok = new Set(t.ok || []); textSents(t).forEach(x => { all++; const k = uk(x); if (ok.has(k) || ld.has(k)) n++; }); });
+  return { n, all };
+}
+const doneOf = (cs, now, ld) => cs.filter(c => SRS.status(c, now) === 'learned' || ld.has(lkey(c))).length;
+const pbar = (n, all, cls) => `<div class="prog pbar${cls ? ' ' + cls : ''}"><i style="width:${all ? Math.round(n / all * 100) : 0}%"></i></div>`;
+function b1Block(now) {
+  const ld = lessonDone(), on = COURSE_B1.filter(b1Has).length;
+  return `<div class="sect">Курс B1 · ${on} из ${COURSE_B1.length} тем</div>` + COURSE_B1.map((c, i) => {
+    const d = b1Deck(c);
+    if (!b1Has(c)) return `<div class="tcard off" data-act="b1Add" data-i="${i}"><div class="tm"><div class="tname">${i + 1}. ${esc(c.t)}</div><div class="tmeta">${c.p.length} фраз · ${esc(c.g)}</div></div><span class="pill">+</span></div>`;
+    const cs = deckCards(d), tk = SRS.counts(cs, now), n = doneOf(cs, now, ld);
+    const pill = tk.due ? `<span class="pill" title="Пора повторить">${tk.due}</span>` : cs.length && n === cs.length ? '<span class="pill done">✓</span>' : '';
+    return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${i + 1}. ${esc(c.t)}</div><div class="tmeta">выучено ${n} из ${cs.length}</div>${pbar(n, cs.length)}</div>${pill}</div>`;
+  }).join('');
 }
 // ---- Урок: новое → «что значит?» → «как сказать?», повторы через растущие промежутки ----
 const lessonPool = ds => listenItems(ds).filter(x => x.ru);
@@ -1833,8 +1865,8 @@ function wordsDone() {
   const n = sess.ids.length, okN = n - sess.wrong.size;
   $app.innerHTML = `<div class="card center" style="margin-top:20px"><div class="big">Готово!</div>
       <div class="huge">${okN}/${n}</div><div class="muted">${plural(n, ['слово', 'слова', 'слов'])} без ошибок · результат записан</div></div>
-    ${wr.length ? `<div class="card"><b>Были ошибки (${wr.length})</b>${wr.map(c => `<div class="mist row"><div style="flex:1;min-width:0"><b>${esc(c.en)}</b>${c.ipa ? `<span class="ipa">${esc(c.ipa)}</span>` : ''}<div class="muted">${esc(c.ru)}</div></div>${sayBtn(c.en)}</div>`).join('')}
-      <button class="sec" data-act="redoWrong">Потренировать ошибки</button></div>` : ''}
+    <div class="card">${[...wr, ...sess.ids.map(card).filter(c => c && !sess.wrong.has(c.id))].map(c => { const bad = sess.wrong.has(c.id); return `<div class="mist row"><span class="mk ${bad ? 'no' : 'yes'}">${bad ? '✕' : '✓'}</span><div style="flex:1;min-width:0"><b>${esc(c.en)}</b>${c.ipa ? `<span class="ipa">${esc(c.ipa)}</span>` : ''}<div class="muted">${esc(c.ru)}</div></div>${sayBtn(c.en)}</div>`; }).join('')}
+      ${wr.length ? `<button class="sec" data-act="redoWrong">Потренировать ошибки (${wr.length})</button>` : ''}</div>
     <button data-act="leave">Готово<span class="kbhint"> (Enter)</span></button>`;
 }
 function answer(ok, typed) {
@@ -1908,9 +1940,17 @@ function textReview() {
   if (a) a.focus(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   if (sess.type === 'dict' && !fb && !sess.spoken) { sess.spoken = true; setTimeout(() => say(it.sent), 200); }
 }
+// фраза текста отвечена верно → в прогресс текста (t.ok — ключи предложений)
+function exMark(it) {
+  const t = textById(sess.tid), s = it.sent || (it.q ? it.q.replace('____', it.ans) : '');
+  if (!t || !s) return;
+  const k = uk(s), ok = new Set(t.ok || []);
+  if (!ok.has(k)) { ok.add(k); t.ok = [...ok]; save(); }
+}
 function exAnswer(ok, typed) {
   const it = sess.items[sess.i];
   sess.fb = { ok, typed };
+  if (ok) exMark(it);
   if (!ok) sess.wrong++;
   if (ok || sess.type !== 'dict') autoSay(sess.type === 'gap' ? it.q.replace('____', it.ans) : it.sent);
   render();
@@ -1924,12 +1964,13 @@ const A = {
   say: el => say(el.dataset.field ? g(el.dataset.field).value : el.dataset.t),
   edit: el => go('edit', el.dataset.id),
   openDeck: el => go('topic', el.dataset.d),
+  b1Add: el => b1Add(+el.dataset.i),
   goHome: () => { impRes = null; replace('home'); },
   impAgain: () => { impRes = null; render(); window.scrollTo(0, 0); },
   goImport: () => { impRes = null; go('import', R.v === 'topic' ? R.arg : ''); },
   homePlus: async () => {
-    const v = await menuM('Добавить', [['deck', 'Новая тема'], ['import', 'Импорт из Excel или таблицы'], ['b1', 'Курс B1: готовые фразы по темам']]);
-    if (v === 'deck') A.newDeck(); else if (v === 'import') A.goImport(); else if (v === 'b1') courseAsk();
+    const v = await menuM('Добавить', [['deck', 'Новая тема'], ['import', 'Импорт из Excel или таблицы']]);
+    if (v === 'deck') A.newDeck(); else if (v === 'import') A.goImport();
   },
   start: () => beginWords(SRS.buildQueue(db.cards, Date.now(), newLeft()).slice(0, 20), true),
   // Тема
@@ -2187,7 +2228,7 @@ const A = {
   build: el => { if (sess.fb) return; sess.built.push(+el.dataset.k); render(); },
   unbuild: el => { if (sess.fb) return; sess.built.splice(+el.dataset.j, 1); render(); },
   checkOrder: () => { const it = sess.items[sess.i]; exAnswer(SRS.norm(sess.built.map(k => it.ws[k].w).join(' ')) === SRS.norm(it.sent), ''); },
-  exOk: () => { sess.wrong--; sess.fb.ok = true; render(); },
+  exOk: () => { sess.wrong--; sess.fb.ok = true; exMark(sess.items[sess.i]); render(); },
   exNext: () => { sess.i++; sess.fb = null; sess.built = []; sess.spoken = false; render(); },
   exAgain: () => { const t = textById(sess.tid); if (t) beginText(t, sess.type); },
   impPaste: () => { const v = g('imp_txt').value; if (!v.trim()) { g('imp_txt').focus(); return; } doImport(SRS.parseCSV(v)); },
