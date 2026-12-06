@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f1e2c3">
 <title>English Trainer</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'%3E%3Cdefs%3E%3ClinearGradient id='o' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFB04A'/%3E%3Cstop offset='1' stop-color='%23F26A00'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='.5' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='%23F3EFE8'/%3E%3Cg transform='translate(256 256)'%3E%3Crect x='-112' y='-132' width='224' height='264' rx='30' fill='url(%23o)' opacity='.55' transform='rotate(-12) translate(-14 -6)'/%3E%3Cg transform='rotate(5) translate(8 4)'%3E%3Crect x='-112' y='-132' width='224' height='264' rx='30' fill='url(%23o)'/%3E%3Crect x='-112' y='-132' width='224' height='264' rx='30' fill='url(%23g)'/%3E%3Cpath d='M-52 6 L-14 46 L56 -38' fill='none' stroke='%23fff' stroke-width='30' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'%3E%3Cdefs%3E%3CradialGradient id='bg' cx='.5' cy='.45' r='.75'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='.55' stop-color='%23FFFCF6'/%3E%3Cstop offset='1' stop-color='%23FFF3E0'/%3E%3C/radialGradient%3E%3CradialGradient id='sh' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%23B07A3A' stop-opacity='.25'/%3E%3Cstop offset='1' stop-color='%23B07A3A' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='f' x1='0' y1='0' x2='.3' y2='1'%3E%3Cstop offset='0' stop-color='%23FFC768'/%3E%3Cstop offset='1' stop-color='%23F28A1E'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='.3' y2='1'%3E%3Cstop offset='0' stop-color='%23FFE6B8'/%3E%3Cstop offset='1' stop-color='%23FFC77E'/%3E%3C/linearGradient%3E%3ClinearGradient id='gl' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Cellipse cx='256' cy='420' rx='150' ry='22' fill='url(%23sh)'/%3E%3Cg transform='translate(256 248)'%3E%3Cg transform='rotate(-17) translate(-46 -4)'%3E%3Crect x='-100' y='-122' width='200' height='244' rx='28' fill='url(%23b)' stroke='%23F0A64A' stroke-width='6'/%3E%3C/g%3E%3Cg transform='rotate(10) translate(44 10)'%3E%3Crect x='-100' y='-122' width='200' height='244' rx='28' fill='%23B9651A' opacity='.22' transform='translate(-12 8)'/%3E%3Crect x='-100' y='-118' width='200' height='244' rx='28' fill='%23C85C0A'/%3E%3Crect x='-100' y='-122' width='200' height='244' rx='28' fill='url(%23f)'/%3E%3Crect x='-100' y='-122' width='200' height='244' rx='28' fill='url(%23gl)'/%3E%3Cpath d='M-46 6 L-12 42 L50 -34' fill='none' stroke='%23fff' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root,[data-theme="amber"]{--bg:#f1e2c3;--card:#fffdf8;--text:#2a1c0a;--muted:#6b5535;--accent:#b86a00;--on-accent:#fff;--sec:#e3cfa5;--sec-text:#2a1c0a;--line:#a88f63;--cline:#cdb68a;--nav:#fffaf0;--good:#dcefd0;--goodb:#5f9a3a;--bad:#f6d9cf;--badb:#c4522f;--okbtn:#5f9a3a;--badbtn:#c4522f;--shadow:0 1px 4px #0002;--hl:#f5d48a;
 --s-new:#4f6d8f;--s-new-bg:#dfe7ef;--s-new-t:#36506e;--s-learning:#d08a1a;--s-learning-bg:#f6e3c0;--s-learning-t:#7f4800;--s-hard:#c4522f;--s-hard-bg:#f6d9cf;--s-hard-t:#9a3a1c;--s-learned:#5f9a3a;--s-learned-bg:#dcefd0;--s-learned-t:#3b6f1f}
@@ -564,7 +564,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '06.12-2';
+const VERSION = '06.12-3';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1055,7 +1055,7 @@ function textEditView() {
       <label for="x_kind">Что это</label>
       <select id="x_kind">${Object.entries(KINDS).map(([k, n]) => `<option value="${k}" ${k === kind ? 'selected' : ''}>${n}${k === 'text' ? ' (статья, рассказ)' : k === 'video' ? ' (скрипт, субтитры)' : ' (список, с переводом)'}</option>`).join('')}</select>
       <label for="x_title">Название</label><input id="x_title" value="${esc(t && t.title)}" placeholder="Например: 6 Minute English — Procrastination" autocomplete="off">
-      <label for="x_src">Ссылка (на видео или статью, по желанию)</label><input id="x_src" value="${esc(t && t.src)}" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" autocapitalize="off">
+      <label for="x_src">Ссылка, справочно</label><input id="x_src" value="${esc(t && t.src)}" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" autocapitalize="off">
       <label for="x_body" id="x_lbl"></label><textarea id="x_body" spellcheck="false">${esc(body)}</textarea>
       <div class="hint" id="x_hint"></div>
       <div id="msg" class="merr"></div>
@@ -1458,13 +1458,16 @@ async function listenAsk(deck) {
       <div class="pstep"><button type="button" class="sec" data-d="-0.5" aria-label="Меньше">−</button><b id="m_pv"></b><button type="button" class="sec" data-d="0.5" aria-label="Больше">＋</button></div>
       <input type="range" id="m_pause" min="1" max="8" step="0.5" value="${L.pause || 4}">
       <div class="ptk"><span>1 с</span><span>4,5 с</span><span>8 с</span></div>
-      <label for="m_after">После паузы</label><select id="m_after">${opt('ru', 'перевод голосом', L.after || 'ru')}${opt('en', 'ещё раз по-английски', L.after || 'ru')}${opt('no', 'ничего, сразу дальше', L.after || 'ru')}</select>`,
-    read: m => ({ decks: [...m.querySelectorAll('.m_ld:checked')].map(x => x.value), pause: +m.querySelector('#m_pause').value, after: m.querySelector('#m_after').value }),
+      <label for="m_ord">Порядок</label><select id="m_ord">${opt('en', 'английский → русский', L.ord || 'en')}${opt('ru', 'русский → английский', L.ord || 'en')}</select>
+      <div id="m_afw"><label for="m_after">После паузы</label><select id="m_after">${opt('ru', 'перевод голосом', L.after || 'ru')}${opt('en', 'ещё раз по-английски', L.after || 'ru')}${opt('no', 'ничего, сразу дальше', L.after || 'ru')}</select></div>`,
+    read: m => ({ decks: [...m.querySelectorAll('.m_ld:checked')].map(x => x.value), pause: +m.querySelector('#m_pause').value, after: m.querySelector('#m_after').value, ord: m.querySelector('#m_ord').value }),
     buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Слушать', v: 'ok' }],
     onOpen: m => {
       const r = m.querySelector('#m_pause'), pv = m.querySelector('#m_pv');
       const show = () => { pv.textContent = String(r.value).replace('.', ',') + ' с'; };
       r.oninput = show; show();
+      const o = m.querySelector('#m_ord'), aw = m.querySelector('#m_afw'), ow = () => { aw.style.display = o.value === 'ru' ? 'none' : ''; };
+      o.onchange = ow; ow();
       m.querySelectorAll('.pstep [data-d]').forEach(b => b.onclick = e => { e.stopPropagation(); r.value = Math.min(8, Math.max(1, +r.value + +b.dataset.d)); show(); });
     }
   });
@@ -1478,7 +1481,7 @@ function beginListen(items, title) {
   if (!canSay) return alertM('Озвучка недоступна', 'В этом браузере нет голоса для чтения слов.');
   const L = db.settings.listen || {};
   if (lis) lsStop();
-  lis = { items: shuffle(items), i: 0, round: 1, title, playing: true, gen: 0, pause: L.pause || 4, after: L.after || 'ru', ph: '' };
+  lis = { items: shuffle(items), i: 0, round: 1, title, playing: true, gen: 0, pause: L.pause || 4, after: L.after || 'ru', ord: L.ord || 'en', ph: '' };
   keepAwake(true);
   go('listen');
   lsRun();
@@ -1494,6 +1497,13 @@ async function lsRun() {
   const g = ++lis.gen, L = lis, ok = () => lis === L && L.gen === g && L.playing;
   while (ok()) {
     const it = L.items[L.i];
+    if (L.ord === 'ru' && it.ru) { // русский → пауза → английский
+      lsPaint('sayru'); await sayP(it.ru, 'ru-RU'); if (!ok()) return;
+      lsPaint('recall'); await sleepMs(L.pause * 1000); if (!ok()) return;
+      lsPaint('en'); await sayP(it.en, 'en-US'); if (!ok()) return;
+      await sleepMs(700); if (!ok()) return;
+      lsAdvance(1); continue;
+    }
     lsPaint('say'); await sayP(it.en, 'en-US'); if (!ok()) return;
     lsPaint('rep'); await sleepMs(L.pause * 1000); if (!ok()) return;
     if (L.after === 'ru' && it.ru) { lsPaint('ru'); await sayP(it.ru, 'ru-RU'); }
@@ -1511,14 +1521,15 @@ function lsToggle() {
 function lsJump(d) { if (!lis) return; lis.gen++; lsHush(); lsAdvance(d); lis.playing = true; lsRun(); }
 function listenView() {
   const L = lis, it = L.items[L.i], ph = L.ph;
-  const PH = { say: 'Слушайте', rep: 'Повторите вслух…', ru: 'Перевод', pause: 'Пауза' };
+  const PH = { say: 'Слушайте', rep: 'Повторите вслух…', ru: 'Перевод', pause: 'Пауза', sayru: 'Слушайте', recall: 'Вспомните по-английски…', en: 'По-английски' };
+  const ruF = L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en, sub = ruF ? (ph === 'en' || ph === 'pause' ? it.en : '') : it.ru;
   $app.innerHTML = `<div class="rtop"><button class="icon" data-act="lsQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
       <div class="muted small" style="flex:1;text-align:right">${esc(L.title)} · ${L.i + 1} / ${L.items.length}${L.round > 1 ? ' · круг ' + L.round : ''}</div></div>
     <div class="card center" style="margin-top:40px;padding:28px 14px">
-      <div class="big"><b style="font-size:30px">${esc(it.en)}</b></div>
-      <div class="muted" style="font-size:18px;margin-top:8px">${esc(it.ru)}</div>
+      <div class="big"><b style="font-size:30px">${esc(top)}</b></div>
+      <div class="muted" style="font-size:18px;margin-top:8px;min-height:1.4em">${esc(sub)}</div>
       <div class="muted" style="margin-top:22px">${PH[ph] || ''}</div>
-      <div class="prog" style="margin:10px auto 0;max-width:220px"><i id="ls_bar" style="width:${ph === 'rep' ? 0 : ph === 'say' ? 0 : 100}%"></i></div>
+      <div class="prog" style="margin:10px auto 0;max-width:220px"><i id="ls_bar" style="width:${['rep', 'say', 'recall', 'sayru'].includes(ph) ? 0 : 100}%"></i></div>
     </div>
     <div class="btnrow" style="margin-top:24px">
       <button class="sec" data-act="lsStep" data-d="-1" aria-label="Предыдущее">⏮</button>
@@ -1526,7 +1537,7 @@ function listenView() {
       <button class="sec" data-act="lsStep" data-d="1" aria-label="Следующее">⏭</button>
     </div>
     <div class="hint center">Экран не гаснет, пока идёт прослушивание.</div>`;
-  if (ph === 'rep') { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${L.pause}s linear`; b.style.width = '100%'; }
+  if (ph === 'rep' || ph === 'recall') { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${L.pause}s linear`; b.style.width = '100%'; }
 }
 
 // ---- Тренировка слов: 4 этапа по очереди ----
@@ -1534,11 +1545,13 @@ const STAGES = {
   1: ['Узнай перевод', 'слово звучит — выбрать перевод'],
   2: ['Вставь слово в фразу', 'вписать слово в пропуск'],
   3: ['Напиши на слух', 'слушать и писать'],
-  4: ['Переведи сам', 'без подсказок']
+  4: ['Переведи сам', 'без подсказок'],
+  5: ['Узнай слово', 'русское слово — выбрать английское']
 };
+const ORDER = [1, 5, 2, 3, 4]; // порядок этапов в окне и в тренировке
 // srs: true — повторение по графику (меняет даты), false — свободная тренировка
 // выбранные этапы запоминаются в настройках
-const myStages = () => { const s = (db.settings.stages || []).filter(x => STAGES[x]); return s.length ? s : [1, 2, 3, 4]; };
+const myStages = () => { const s = (db.settings.stages || []).filter(x => STAGES[x]); return s.length ? s : ORDER; };
 const readStages = m => [...m.querySelectorAll('.m_st:checked')].map(x => +x.value);
 // окно тренировки: какие слова (sets: [{t, v, ids, srs}] или {t, v: 'choose'}), строка — сразу эта тренировка, галочки — несколько подряд
 async function trainAsk(title, sets) {
@@ -1546,7 +1559,7 @@ async function trainAsk(title, sets) {
   const r = await modal({
     title,
     html: (sets.length > 1 ? `<div class="muted small">Какие слова</div><div class="segs">${sets.map(b => `<button type="button" class="seg${b === cur ? ' on' : ''}" data-v="${b.v}">${esc(b.t)}</button>`).join('')}</div>` : '') +
-      [1, 2, 3, 4].map(s => `<div class="trow"><button type="button" class="rt" data-pick="${s}"><b>${stageName(s)}</b><span class="muted small">${STAGES[s][1]}</span></button><label class="ck"><input type="checkbox" class="chk m_st" value="${s}" ${myStages().includes(s) ? 'checked' : ''} aria-label="${stageName(s)}"></label></div>`).join(''),
+      ORDER.map(s => `<div class="trow"><button type="button" class="rt" data-pick="${s}"><b>${stageName(s)}</b><span class="muted small">${STAGES[s][1]}</span></button><label class="ck"><input type="checkbox" class="chk m_st" value="${s}" ${myStages().includes(s) ? 'checked' : ''} aria-label="${stageName(s)}"></label></div>`).join(''),
     read: readStages,
     buttons: [{ t: 'Отмеченные по очереди', v: 'ok' }, { t: 'Отмена', v: null, cls: 'sec' }],
     onOpen: m => {
@@ -1573,8 +1586,8 @@ async function trainAsk(title, sets) {
 function beginWords(ids, srs, want) {
   ids = ids.filter(card);
   if (!ids.length) return toast('Нет слов для тренировки');
-  let stages = (want || myStages()).slice().sort();
-  if (db.cards.length < 2) stages = stages.filter(s => s !== 1);
+  let stages = (want || myStages()).slice().sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  if (db.cards.length < 2) stages = stages.filter(s => s !== 1 && s !== 5);
   if (!canSay) stages = stages.filter(s => s !== 3);
   if (!stages.length) stages = [4];
   if (stages.includes(2)) fetchExs(ids);
@@ -1657,13 +1670,14 @@ function reviewView() {
   const ans = `<div class="fbrow"><div><b>${esc(c.en)}</b>${ipa}<div class="muted">${esc(c.ru)}</div>${c.example ? `<div class="muted small">${esc(c.example)}</div>` : ''}</div>${sayBtn(c.en)}</div>`;
   let body = '';
   const fb = sess.fb;
-  if (st === 1) {
-    sess.opts = sess.opts || SRS.options(c, db.cards, 'ru');
-    body = `<div class="big"><b>${esc(c.en)}</b> ${sayBtn(c.en, 'mini')}</div>${c.ipa ? `<div class="muted center" style="margin:-6px 0 10px">${esc(c.ipa)}</div>` : ''}` + sess.opts.map((o, k) => {
-      const cls = fb ? (key(o) === key(c.ru) ? ' right' : k === sess.picked ? ' wrong' : '') : '';
+  if (st === 1 || st === 5) {
+    const f = st === 1 ? 'ru' : 'en'; // что выбираем
+    sess.opts = sess.opts || SRS.options(c, db.cards, f);
+    body = (st === 1 ? `<div class="big"><b>${esc(c.en)}</b> ${sayBtn(c.en, 'mini')}</div>${c.ipa ? `<div class="muted center" style="margin:-6px 0 10px">${esc(c.ipa)}</div>` : ''}` : `<div class="big"><b>${esc(c.ru)}</b></div>`) + sess.opts.map((o, k) => {
+      const cls = fb ? (key(o) === key(c[f]) ? ' right' : k === sess.picked ? ' wrong' : '') : '';
       return `<button class="opt${cls}" data-act="pick" data-k="${k}"><span class="kn">${k + 1}</span><span>${esc(o)}</span></button>`;
     }).join('');
-    if (fb) body += `<div class="fb ${fb.ok ? 'good' : 'err'}" style="margin-top:10px"><div style="margin-bottom:4px">${fb.ok ? 'Верно!' : 'Неверно. Правильно: <b>' + esc(c.ru) + '</b>'}</div>${ans}</div><button data-act="next">Дальше<span class="kbhint"> (Enter)</span></button>`;
+    if (fb) body += `<div class="fb ${fb.ok ? 'good' : 'err'}" style="margin-top:10px"><div style="margin-bottom:4px">${fb.ok ? 'Верно!' : 'Неверно. Правильно: <b>' + esc(c[f]) + '</b>'}</div>${ans}</div><button data-act="next">Дальше<span class="kbhint"> (Enter)</span></button>`;
   } else {
     let q = '';
     if (st === 2) {
@@ -1687,7 +1701,7 @@ function reviewView() {
   const pct = Math.round(sess.i / sess.queue.length * 100);
   $app.innerHTML = top + `<div class="muted small center" style="margin:4px 0">Этап ${sess.si + 1} из ${total} · ${stageName(st)} · ${sess.i + 1} / ${sess.queue.length}</div><div class="prog"><i style="width:${pct}%"></i></div>
     <div class="card">${body}</div>
-    <div class="hint center kbhint">${st === 1 && !fb ? 'Клавиши 1–4 — выбор ответа' : ''}</div>`;
+    <div class="hint center kbhint">${(st === 1 || st === 5) && !fb ? 'Клавиши 1–4 — выбор ответа' : ''}</div>`;
   const a = document.getElementById('ans') || document.getElementById('fix');
   if (a) a.focus(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   if (!fb && !sess.spoken && (st === 1 || st === 3)) { sess.spoken = true; st === 3 ? setTimeout(() => say(c.en), 200) : autoSay(c.en); }
@@ -2011,7 +2025,7 @@ const A = {
     if (sess.fb) return;
     const c = card(sess.queue[sess.i]);
     sess.picked = +el.dataset.k;
-    answer(key(sess.opts[sess.picked]) === key(c.ru)); render();
+    answer(key(sess.opts[sess.picked]) === key(curStage() === 5 ? c.en : c.ru)); render();
   },
   checkAns: () => {
     const v = g('ans').value; if (!v.trim()) { g('ans').focus(); return; }
@@ -2182,7 +2196,7 @@ document.addEventListener('keydown', e => {
   else if (sess.intro) { if (enter) h = A.stageGo; }
   else if (enter && e.target.id === 'fix') h = A.fixCheck;
   else if (sess.fb && enter) h = A.next;
-  else if (curStage() === 1 && !sess.fb && /^[1-4]$/.test(e.key) && +e.key <= (sess.opts || []).length) h = () => A.pick({ dataset: { k: +e.key - 1 } });
+  else if ((curStage() === 1 || curStage() === 5) && !sess.fb && /^[1-4]$/.test(e.key) && +e.key <= (sess.opts || []).length) h = () => A.pick({ dataset: { k: +e.key - 1 } });
   else if (!sess.fb && enter && e.target.id === 'ans') h = A.checkAns;
   if (h) { e.preventDefault(); h(); }
 });
