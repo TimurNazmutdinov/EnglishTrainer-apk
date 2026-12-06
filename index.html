@@ -131,6 +131,7 @@ details.grp>.gb{padding:0 14px 14px}
 .chip.on{background:var(--hl);border-color:var(--accent)}
 .trv{border:1px solid var(--cline);border-radius:10px;padding:8px 10px;margin:-4px 0 12px}
 .tag[hidden]{display:none}
+.trv .chip.more{border-style:dashed;color:var(--muted)}
 .trv .pos{font-size:12px;color:var(--muted);margin-top:8px;text-transform:uppercase;letter-spacing:.4px}
 .tag{display:inline-block;background:var(--sec);color:var(--sec-text);border-radius:6px;padding:1px 6px;font-size:12px;font-weight:400;text-transform:none;letter-spacing:0}
 .built{min-height:52px;border:2px dashed var(--line);border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -359,10 +360,43 @@ const SRS = (() => {
       if (!main) return null;
       const low = s => { const f = String(src || '').trim()[0]; return f && f === f.toLowerCase() && f !== f.toUpperCase() ? s[0].toLowerCase() + s.slice(1) : s; };
       main = low(main);
-      const groups = (Array.isArray(d[1]) ? d[1] : []).filter(g => g && g[0] && Array.isArray(g[1]))
-        .map(g => ({ pos: String(g[0]), words: g[1].filter(w => typeof w === 'string' && w.trim()).slice(0, 8) })).filter(g => g.words.length);
-      return { main, groups };
+      // все варианты по частоте; top — сколько частых показать сразу (остальные под «ещё»)
+      const groups = (Array.isArray(d[1]) ? d[1] : []).filter(g => g && g[0] && Array.isArray(g[1])).map(g => {
+        const sc = Array.isArray(g[2]) ? g[2].filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[0].trim()).map(e => [e[0], +e[3] || 0]) : [];
+        const words = sc.length ? sc.sort((a, b) => b[1] - a[1]).map(e => e[0]) : g[1].filter(w => typeof w === 'string' && w.trim());
+        const top = sc.length ? Math.min(8, Math.max(5, sc.filter(e => e[1] >= 0.005).length)) : 8;
+        return { pos: String(g[0]), words, top };
+      }).filter(g => g.words.length);
+      // альтернативные переводы (dt=at): «макияж, мириться» -> два слова
+      const alt = [];
+      (Array.isArray(d[5]) ? d[5] : []).forEach(x => (x && Array.isArray(x[2]) ? x[2] : []).forEach(a => typeof a[0] === 'string' && a[0].split(',').forEach(s => { s = s.trim(); if (s) alt.push(s); })));
+      // исправление написания (dt=qca)
+      const f = Array.isArray(d[7]) && typeof d[7][1] === 'string' ? d[7][1].trim() : '';
+      const fix = f && f.toLowerCase() !== String(src || '').trim().toLowerCase() ? f : '';
+      return { main, groups, alt, fix };
     } catch (e) { return null; }
+  }
+  // переводы на русский из вики-текста английского Викисловаря ({{t+|ru|выру́чка}})
+  function parseWikiTr(s) {
+    const out = [];
+    for (const m of String(s || '').matchAll(/\{\{tt?\+?\|ru\|([^|}]+)/g)) { const w = m[1].replace(/́/g, '').trim(); if (w && !out.includes(w)) out.push(w); }
+    return out;
+  }
+  // строка «также»: новые слова, которых нет среди вариантов (и не их формы), до 5
+  function alsoWords(main, groups, cands, src) {
+    const have = [main, ...groups.flatMap(g => g.words)].map(x => String(x).toLowerCase());
+    const lowSrc = /^[a-z]/.test(String(src || '').trim());
+    const pre = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+    const same = (a, b) => a === b || pre(a, b) >= Math.max(4, Math.min(a.length, b.length) - 2);
+    const out = [];
+    for (const c of cands) {
+      const w = String(c).trim(), k = w.toLowerCase();
+      if (!w || (lowSrc && w[0] !== w[0].toLowerCase())) continue;
+      if (have.some(h => same(h, k)) || out.some(o => same(o.toLowerCase(), k))) continue;
+      out.push(w);
+      if (out.length >= 5) break;
+    }
+    return out;
   }
   // вики-текст статьи Викисловаря -> транскрипция из раздела English (американская, если есть) или null
   function parseWikiIpa(s) {
@@ -520,14 +554,14 @@ ${text}`;
     const decks = mergeDecks([...(a.decks || []), ...(b.decks || [])], []).filter(d => used.has(d.toLowerCase()) || !((delDecks[d] || 0) > (deckTs[d] || 0)));
     return Object.assign({}, a, { cards, texts, decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs });
   }
-  return { mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  return { mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '05.12-2';
+const VERSION = '06.12-1';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -620,15 +654,30 @@ async function fetchIpa(en) {
   return '/' + parts.join(' ') + '/';
 }
 // перевод: сначала Google (с вариантами по частям речи), при ошибке — MyMemory
-async function fetchTr(text, toEn) {
+async function fetchTr(text, toEn, fixed) {
   try {
-    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&hl=ru&dt=t&dt=bd&sl=' + (toEn ? 'ru&tl=en' : 'en&tl=ru') + '&q=' + encodeURIComponent(text));
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&hl=ru&dt=t&dt=bd&dt=at&dt=qca&sl=' + (toEn ? 'ru&tl=en' : 'en&tl=ru') + '&q=' + encodeURIComponent(text));
     const g = r.ok ? SRS.parseGoogle(await r.json(), text) : null;
+    // написание исправлено — варианты берём для исправленного слова
+    if (g && g.fix && !toEn && !fixed) { const g2 = await fetchTr(g.fix, toEn, true).catch(() => null); if (g2 && g2.src === 'Google') return Object.assign(g2, { fix: g.fix }); }
     if (g) return Object.assign(g, { src: 'Google' });
   } catch (e) {}
   const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + (toEn ? 'ru|en' : 'en|ru'));
   const s = SRS.parseTranslation(await r.json(), text);
-  return s ? { main: s, groups: [], src: 'MyMemory' } : null;
+  return s ? { main: s, groups: [], alt: [], fix: '', src: 'MyMemory' } : null;
+}
+// переводы на русский из английского Викисловаря (для слов и коротких фраз); бывают на подстранице /translations
+async function fetchWikiTr(en) {
+  const w = String(en || '').split('/')[0].trim().replace(/^to /i, '').toLowerCase();
+  if (!w || w.split(/\s+/).length > 3) return [];
+  const get = async p => {
+    const r = await fetch('https://en.wiktionary.org/w/api.php?action=parse&prop=wikitext&format=json&origin=*&redirects=1&page=' + encodeURIComponent(p));
+    const j = r.ok ? await r.json() : null; return j && j.parse ? j.parse.wikitext['*'] : '';
+  };
+  const t = await get(w);
+  let out = SRS.parseWikiTr(t);
+  if (!out.length && /translation subpage/i.test(t)) out = SRS.parseWikiTr(await get(w + '/translations'));
+  return out;
 }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $app = document.getElementById('app'), $nav = document.getElementById('nav'), $modal = document.getElementById('modal'), $toast = document.getElementById('toast');
@@ -1069,6 +1118,7 @@ function addView() {
       <div class="lrow"><label for="f_en">English</label><span>${sayBtn('x', 'mini').replace('data-t="x"', 'data-t="" data-field="f_en"')}<button class="mini" data-act="trEn">Перевести с русского</button></span></div>
       <input id="f_en" value="${esc(c && c.en)}" placeholder="варианты через /, например big / large" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div id="dup" class="warn" hidden></div>
+      <div id="fixl" class="muted small" hidden></div>
       <div class="lrow"><label for="f_ru">Русский</label><button class="mini" data-act="trRu">Перевести с английского</button></div>
       <input id="f_ru" value="${esc(c && c.ru)}" autocomplete="off">
       <div id="trv" class="trv" hidden></div>
@@ -1934,6 +1984,8 @@ const A = {
       if (ipaEl.isConnected) { ipaEl.value = i; msg.textContent = 'Транскрипция: ' + i + ' (dictionaryapi.dev).'; }
     }).catch(() => { if (msg.isConnected) msg.textContent = 'Транскрипция не найдена, впишите вручную.'; });
   },
+  trMore: el => { if (trv) { trv.open[el.dataset.i] = 1; trvPaint(); } },
+  fixBack: el => { const en = g('f_en'); en.value = el.dataset.w; g('fixl').hidden = true; dupCheck(); },
   trPick: el => {
     if (!trv) return;
     const dst = g(trv.toEn ? 'f_en' : 'f_ru'), w = el.dataset.w, k = w.toLowerCase();
@@ -2033,12 +2085,25 @@ function translate(toEn) {
   if (!src.value.trim()) { msg.textContent = 'Сначала заполните поле «' + (toEn ? 'Русский' : 'English') + '».'; return; }
   if (dst.value.trim()) { msg.textContent = 'Поле перевода уже заполнено, очистите его, чтобы получить подсказку.'; return; }
   msg.textContent = 'Перевожу…';
-  fetchTr(src.value.trim(), toEn).then(s => {
+  const typed = src.value.trim();
+  fetchTr(typed, toEn).then(s => {
     if (!s) throw 0;
     if (!dst.isConnected) return;
+    // английское написание исправлено Google: слово в поле заменяется, своё можно вернуть
+    const fixl = g('fixl');
+    if (!toEn && s.fix && src.value.trim() === typed) {
+      src.value = s.fix;
+      fixl.innerHTML = `Исправлено: ${esc(typed)} → ${esc(s.fix)} <button class="mini" data-act="fixBack" data-w="${esc(typed)}">Вернуть</button>`;
+      fixl.hidden = false;
+    } else if (fixl) fixl.hidden = true;
     if (!dst.value.trim()) dst.value = s.main;
     msg.textContent = s.groups.length ? '' : 'Подсказка: ' + s.main + ' (' + s.src + '). Проверьте и поправьте при необходимости.';
-    trv = { toEn, groups: s.groups, src: s.src };
+    trv = { toEn, groups: s.groups, src: s.src, open: {}, also: toEn ? [] : SRS.alsoWords(s.main, s.groups, s.alt, typed) };
+    const cur = trv;
+    if (!toEn) fetchWikiTr(src.value).then(w => {
+      if (trv !== cur) return;
+      cur.also = SRS.alsoWords(s.main, s.groups, [...s.alt, ...w], typed); trvPaint();
+    }).catch(() => {});
     trvPaint();
     dupCheck();
     autoIpa();
@@ -2051,14 +2116,20 @@ const fVals = el => el.value.split('/').map(x => x.trim()).filter(Boolean);
 function trvPaint() {
   const box = g('trv');
   if (!box) return;
-  if (!trv || !trv.groups.length) { box.hidden = true; box.innerHTML = ''; return; }
+  if (!trv || !(trv.groups.length || (trv.also && trv.also.length))) { box.hidden = true; box.innerHTML = ''; return; }
   const dst = g(trv.toEn ? 'f_en' : 'f_ru'), on = fVals(dst).map(x => x.toLowerCase().replace(/^to /, ''));
   const en = fVals(g('f_en')), verb = trv.groups.some(x => isVerb(x.pos));
   const needTo = verb && en.length && en.every(x => !/\s/.test(x)) ? en : null;
+  const chip = w => `<button class="chip sm${on.includes(w.toLowerCase()) ? ' on' : ''}" data-act="trPick" data-w="${esc(w)}">${esc(w)}</button>`;
   box.hidden = false;
   box.innerHTML = `<div class="muted small">Варианты (${esc(trv.src)}) — нажмите, чтобы добавить или убрать:</div>` +
-    trv.groups.map(gr => `<div class="pos">${esc(gr.pos)}${isVerb(gr.pos) ? ` <span class="tag">в английском глагол пишут с to</span>` : ''}</div>
-      <div class="chips" style="margin:4px 0">${gr.words.map(w => `<button class="chip sm${on.includes(w.toLowerCase()) ? ' on' : ''}" data-act="trPick" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`).join('') +
+    trv.groups.map((gr, gi) => {
+      const top = trv.open[gi] ? gr.words.length : gr.top || 8;
+      const shown = gr.words.filter((w, i) => i < top || on.includes(w.toLowerCase())), more = gr.words.length - shown.length;
+      return `<div class="pos">${esc(gr.pos)}${isVerb(gr.pos) ? ` <span class="tag">в английском глагол пишут с to</span>` : ''}</div>
+      <div class="chips" style="margin:4px 0">${shown.map(chip).join('')}${more > 0 ? `<button class="chip sm more" data-act="trMore" data-i="${gi}">ещё ${more}</button>` : ''}</div>`;
+    }).join('') +
+    (trv.also && trv.also.length ? `<div class="pos">также</div><div class="chips" style="margin:4px 0">${trv.also.map(chip).join('')}</div>` : '') +
     (needTo ? `<button class="mini" data-act="addTo" style="margin-top:4px">Сделать «${esc(needTo.map(x => 'to ' + x).join(' / '))}»</button>` : '');
 }
 // транскрипция сама: если поле пустое или заполнено автоматически
