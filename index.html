@@ -557,14 +557,46 @@ ${text}`;
     const decks = mergeDecks([...(a.decks || []), ...(b.decks || [])], []).filter(d => used.has(d.toLowerCase()) || !((delDecks[d] || 0) > (deckTs[d] || 0)));
     return Object.assign({}, a, { cards, texts, decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs });
   }
-  return { mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  // урок: новое вводится по одному и спрашивается снова через растущие промежутки (в шагах)
+  // шаги: chunk — кусок длинной фразы с конца, intro — новое (англ, перевод, повтор), en2ru — «что значит?», ru2en — «как сказать?»
+  const GAPS = [[1, 'en2ru'], [3, 'en2ru'], [7, 'ru2en'], [15, 'ru2en'], [30, 'ru2en']];
+  function chunks(en) {
+    const w = String(en || '').split('/')[0].trim().split(/\s+/), out = [];
+    if (w.length < 4) return out;
+    for (let n = 2; n < w.length; n += 2) out.push(w.slice(-n).join(' '));
+    return out;
+  }
+  function lesson(fresh, prev, old, rnd) {
+    rnd = rnd || Math.random;
+    const steps = [], due = [], fr = fresh.slice(), ol = old.slice();
+    const put = (k, it) => steps.push({ k, en: it.en, ru: it.ru || '' });
+    prev.forEach(it => put('ru2en', it)); // разминка: новое прошлого урока
+    let last = -99;
+    while (fr.length || due.length) {
+      const t = steps.length;
+      due.sort((a, b) => a.at - b.at);
+      if (due.length && due[0].at <= t) { const d = due.shift(); put(d.k, d.it); continue; }
+      if (fr.length && t - last >= 3) {
+        const it = fr.shift();
+        chunks(it.en).forEach(c => steps.push({ k: 'chunk', en: c, ru: '' }));
+        put('intro', it); last = steps.length - 1;
+        GAPS.forEach(([gp, k]) => due.push({ at: last + gp, k, it }));
+        continue;
+      }
+      if (ol.length) { put('ru2en', ol.shift()); continue; }
+      const d = due.shift(); put(d.k, d.it); // нечем заполнить — следующий повтор раньше срока
+    }
+    fresh.slice().sort(() => rnd() - 0.5).forEach(it => put('ru2en', it)); // итог урока
+    return steps;
+  }
+  return { lesson, chunks, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '06.12-4';
+const VERSION = '06.12-5';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -770,6 +802,7 @@ const newCard = data => Object.assign({ id: newId(), stage: 0, due: 0, seen: fal
 const newLeft = () => { rollDay(); return Math.max(0, db.settings.newPerDay - db.stats.newDone); };
 
 const I = {
+  lesson: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/>',
   topics: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -903,7 +936,7 @@ window.addEventListener('hashchange', () => {
 { const App = plug('App'); if (App) App.addListener('backButton', () => { if (!$modal.hidden && modalEnd) modalEnd(null); else if (stack.length > 1) history.back(); else App.exitApp(); }); }
 
 let sess = null, impRes = null, selMode = false, sel = new Set(), lastDeck = null, scrollTo = null, topicTab = 'words', topicFor = null, rd = null;
-const TABS = [['home', 'Темы', 'topics'], ['settings', 'Настройки', 'settings']];
+const TABS = [['home', 'Темы', 'topics'], ['lesson', 'Урок', 'lesson'], ['settings', 'Настройки', 'settings']];
 $nav.innerHTML = `<div class="nav-in">${TABS.map(t => `<button class="tab" data-act="tab" data-v="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')}</div>`;
 
 function render() {
@@ -917,13 +950,13 @@ function render() {
   if (R.v === 'topic' && !db.decks.includes(R.arg)) return replace('home');
   if ((R.v === 'text' || R.v === 'textedit') && !textById(R.arg)) return replace('home');
   if (R.v !== 'topic') selMode = false;
-  const views = { home, topic, add: addView, edit: addView, review: reviewView, listen: listenView, settings: settingsView, text: textView, textnew: textEditView, textedit: textEditView, import: importView };
+  const views = { home, topic, add: addView, edit: addView, review: reviewView, listen: listenView, lesson: lessonView, settings: settingsView, text: textView, textnew: textEditView, textedit: textEditView, import: importView };
   (views[R.v] || home)();
-  const tabbed = ['home', 'topic', 'settings', 'text', 'import'].includes(R.v);
+  const tabbed = ['home', 'topic', 'lesson', 'settings', 'text', 'import'].includes(R.v);
   $nav.hidden = !tabbed;
   document.body.classList.toggle('tabbed', tabbed);
   document.body.classList.toggle('selecting', selMode);
-  const cur = R.v === 'settings' ? 'settings' : 'home';
+  const cur = R.v === 'settings' || R.v === 'lesson' ? R.v : 'home';
   $nav.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
   if (location.hash !== lastHash) { lastHash = location.hash; window.scrollTo(0, 0); }
   if (scrollTo) { const el = document.getElementById(scrollTo); scrollTo = null; if (el) el.scrollIntoView({ block: 'start' }); }
@@ -1444,6 +1477,34 @@ const lsHush = () => { if (TTS) TTS.stop().catch(() => {}); else if (canSay) spe
 // слова тем и фразы из списков фраз этих тем
 const listenItems = ds => ds.flatMap(d => [...deckCards(d).map(c => ({ en: c.en, ru: c.ru })),
   ...deckTexts(d).filter(t => t.kind === 'phrases').flatMap(t => (t.items || []).map(p => ({ en: p.en, ru: p.ru || '' })))]).filter(x => x.en);
+// ---- Урок: новое → «что значит?» → «как сказать?», повторы через растущие промежутки ----
+const lessonPool = ds => listenItems(ds).filter(x => x.ru);
+const lkey = x => String(x.en).trim().toLowerCase();
+function lessonView() {
+  const S = db.settings.lesson || {}, ds = db.decks.filter(d => lessonPool([d]).length), done = new Set(S.done || []);
+  const on = (S.decks || []).filter(d => ds.includes(d));
+  $app.innerHTML = `<div class="hdr"><h1>Урок</h1></div>` + (!canSay ? `<div class="card">В этом браузере нет голоса для чтения слов.</div>`
+    : !ds.length ? `<div class="card"><div class="hint">Добавьте в тему слова с переводом — из них составится урок.</div></div>`
+    : `<div class="card"><div class="muted small">Темы</div>${ds.map(d => { const p = lessonPool([d]), nn = p.filter(x => !done.has(lkey(x))).length;
+        return `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk l_d" value="${esc(d)}" ${(on.length ? on.includes(d) : true) ? 'checked' : ''}>${esc(d)} <span class="muted small">· новых ${nn} из ${p.length}</span></label>`; }).join('')}
+      <label for="l_n" style="margin-top:10px;display:block">Новых в уроке</label><select id="l_n">${[5, 8, 10, 15].map(n => `<option ${n === (S.n || 8) ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label for="l_p">Пауза для ответа</label><select id="l_p">${[2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${n === (S.pause || 4) ? 'selected' : ''}>${n} с</option>`).join('')}</select>
+      <button data-act="lessonGo">Начать урок</button></div>`);
+}
+function beginLesson(S) {
+  const pool = [], seen = new Set();
+  lessonPool(S.decks).forEach(x => { const k = lkey(x); if (!seen.has(k)) { seen.add(k); pool.push(x); } });
+  let done = new Set(S.done || []), fresh = shuffle(pool.filter(x => !done.has(lkey(x))));
+  if (!fresh.length) { done = new Set(); fresh = shuffle(pool); } // всё пройдено — по новой
+  fresh = fresh.slice(0, S.n || 8);
+  const fk = new Set(fresh.map(lkey)), pk = new Set(S.prev || []);
+  const prev = pool.filter(x => pk.has(lkey(x)) && !fk.has(lkey(x)));
+  const old = shuffle(pool.filter(x => done.has(lkey(x)) && !pk.has(lkey(x)) && !fk.has(lkey(x)))).slice(0, 15);
+  const steps = SRS.lesson(fresh, prev, old);
+  fresh.forEach(x => done.add(lkey(x)));
+  S.done = [...done]; S.prev = [...fk]; save();
+  beginListen(steps, 'Урок', { script: true, pause: S.pause || 4 });
+}
 async function listenAsk(deck) {
   if (!canSay) return alertM('Озвучка недоступна', 'В этом браузере нет голоса для чтения слов.');
   const L = db.settings.listen || {}, ds = db.decks.filter(d => listenItems([d]).length);
@@ -1476,18 +1537,19 @@ async function listenAsk(deck) {
   db.settings.listen = r.data; save();
   beginListen(listenItems(r.data.decks), r.data.decks.join(', '));
 }
-function beginListen(items, title) {
+// o.script — урок: готовый список шагов, по порядку, без круга
+function beginListen(items, title, o) {
   if (!items.length) return toast('Нет слов для прослушивания');
   if (!canSay) return alertM('Озвучка недоступна', 'В этом браузере нет голоса для чтения слов.');
-  const L = db.settings.listen || {};
+  const L = db.settings.listen || {}, script = !!(o && o.script);
   if (lis) lsStop();
-  lis = { items: shuffle(items), i: 0, round: 1, title, playing: true, gen: 0, pause: L.pause || 4, after: L.after || 'ru', ord: L.ord || 'en', ph: '', bg: !!BGL };
+  lis = { items: script ? items : shuffle(items), i: 0, round: 1, title, playing: true, gen: 0, pause: (o && o.pause) || L.pause || 4, after: L.after || 'ru', ord: L.ord || 'en', ph: '', bg: !!BGL, script };
   if (lis.bg) { // в APK слова читает фоновая служба: экран можно выключить
     lsHush();
     const LN = plug('LocalNotifications'); // уведомление с кнопками управления
     if (LN) LN.checkPermissions().then(p => p.display !== 'granted' && LN.requestPermissions()).catch(() => {});
     const ve = pickEn(), vr = pickRu();
-    BGL.start({ items: lis.items, title, pause: lis.pause, after: lis.after, ord: lis.ord, rate: rateOf(), voiceEn: ve ? ve.name : '', voiceRu: vr ? vr.name : '' })
+    BGL.start({ items: lis.items, title, script, pause: lis.pause, after: lis.after, ord: lis.ord, rate: rateOf(), voiceEn: ve ? ve.name : '', voiceRu: vr ? vr.name : '' })
       .catch(e => { toast('Не удалось начать: ' + (e && e.message || e)); lis = null; back('home'); });
     go('listen');
     return;
@@ -1501,13 +1563,14 @@ const BGL = plug('BgListen');
 if (BGL) BGL.addListener('state', s => {
   if (!lis || !lis.bg) return;
   if (s.stopped) { lis = null; if (R.v === 'listen') back('home'); return; }
-  Object.assign(lis, { i: s.i, round: s.round, ph: s.ph, playing: s.playing, cur: { en: s.en, ru: s.ru } });
+  Object.assign(lis, { i: s.i, round: s.round, ph: s.ph, playing: s.playing, cur: { en: s.en, ru: s.ru, k: s.k } });
   if (R.v === 'listen') listenView();
 });
 function lsStop() { if (!lis) return; if (lis.bg) { lis = null; BGL.stop().catch(() => {}); return; } lis.gen++; lis = null; lsHush(); keepAwake(false); }
 function lsPaint(ph) { if (!lis) return; lis.ph = ph; if (R.v === 'listen') listenView(); }
 function lsAdvance(d) {
   lis.i += d;
+  if (lis.script && lis.i >= lis.items.length) { lis.i = lis.items.length - 1; lis.playing = false; lsPaint('done'); return; }
   if (lis.i >= lis.items.length) { lis.i = 0; lis.round++; lis.items = shuffle(lis.items); }
   if (lis.i < 0) lis.i = 0;
 }
@@ -1515,6 +1578,15 @@ async function lsRun() {
   const g = ++lis.gen, L = lis, ok = () => lis === L && L.gen === g && L.playing;
   while (ok()) {
     const it = L.items[L.i];
+    if (L.script) { // шаг урока
+      const say = async (ph, t, lang) => { lsPaint(ph); await sayP(t, lang); return ok(); }, wait = async ph => { lsPaint(ph); await sleepMs(L.pause * 1000); return ok(); };
+      if (it.k === 'chunk') { if (!await say('say', it.en, 'en-US') || !await wait('rep')) return; }
+      else if (it.k === 'intro') { if (!await say('say', it.en, 'en-US') || !await say('ru', it.ru, 'ru-RU') || !await wait('rep') || !await say('en', it.en, 'en-US')) return; }
+      else if (it.k === 'en2ru') { if (!await say('ask', it.en, 'en-US') || !await wait('think') || !await say('ru', it.ru, 'ru-RU')) return; }
+      else if (!await say('sayru', it.ru, 'ru-RU') || !await wait('recall') || !await say('en', it.en, 'en-US')) return;
+      await sleepMs(700); if (!ok()) return;
+      lsAdvance(1); continue;
+    }
     if (L.ord === 'ru' && it.ru) { // русский → пауза → английский
       lsPaint('sayru'); await sayP(it.ru, 'ru-RU'); if (!ok()) return;
       lsPaint('recall'); await sleepMs(L.pause * 1000); if (!ok()) return;
@@ -1537,26 +1609,36 @@ function lsToggle() {
   lis.playing = !lis.playing;
   if (lis.playing) lsRun(); else { lis.gen++; lsHush(); lsPaint('pause'); }
 }
-function lsJump(d) { if (!lis) return; if (lis.bg) return void BGL.jump({ d }).catch(() => {}); lis.gen++; lsHush(); lsAdvance(d); lis.playing = true; lsRun(); }
+function lsJump(d) { if (!lis) return; if (lis.bg) return void BGL.jump({ d }).catch(() => {}); lis.gen++; lsHush(); lsAdvance(d); if (lis.ph === 'done' && d > 0) return; lis.playing = true; lsRun(); }
 function listenView() {
   const L = lis, it = L.cur || L.items[L.i], ph = L.ph;
-  const PH = { say: 'Слушайте', rep: 'Повторите вслух…', ru: 'Перевод', pause: 'Пауза', sayru: 'Слушайте', recall: 'Вспомните по-английски…', en: 'По-английски' };
-  const ruF = L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en, sub = ruF ? (ph === 'en' || ph === 'pause' ? it.en : '') : it.ru;
+  const PH = { say: 'Слушайте', rep: 'Повторите вслух…', ru: 'Перевод', pause: 'Пауза', sayru: 'Слушайте', recall: 'Вспомните по-английски…', en: 'По-английски', ask: 'Слушайте', think: 'Вспомните перевод…' };
+  if (L.script && ph === 'done') {
+    $app.innerHTML = `<div class="card center" style="margin-top:40px;padding:28px 14px"><div class="big"><b>Урок окончен</b></div><div class="muted">${L.items.length} шагов</div></div>
+      <button data-act="lsQuit">Готово</button>`;
+    return;
+  }
+  const k = L.script ? it.k : null, KL = { intro: 'Новое', chunk: 'Повторите', en2ru: 'Что значит?', ru2en: 'Как сказать?' };
+  const ruF = k ? k === 'ru2en' : L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en;
+  const sub = k === 'chunk' ? '' : k === 'en2ru' ? (ph === 'ru' || ph === 'pause' ? it.ru : '') : k === 'intro' ? (ph === 'say' ? '' : it.ru)
+    : ruF ? (ph === 'en' || ph === 'pause' ? it.en : '') : it.ru;
   $app.innerHTML = `<div class="rtop"><button class="icon" data-act="lsQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
       <div class="muted small" style="flex:1;text-align:right">${esc(L.title)} · ${L.i + 1} / ${L.items.length}${L.round > 1 ? ' · круг ' + L.round : ''}</div></div>
+    ${L.script ? `<div class="prog" style="margin-top:6px"><i style="width:${Math.round(L.i / L.items.length * 100)}%"></i></div>` : ''}
     <div class="card center" style="margin-top:40px;padding:28px 14px">
+      ${k ? `<div class="muted">${KL[k] || ''}</div>` : ''}
       <div class="big"><b style="font-size:30px">${esc(top)}</b></div>
       <div class="muted" style="font-size:18px;margin-top:8px;min-height:1.4em">${esc(sub)}</div>
       <div class="muted" style="margin-top:22px">${PH[ph] || ''}</div>
-      <div class="prog" style="margin:10px auto 0;max-width:220px"><i id="ls_bar" style="width:${['rep', 'say', 'recall', 'sayru'].includes(ph) ? 0 : 100}%"></i></div>
+      <div class="prog" style="margin:10px auto 0;max-width:220px"><i id="ls_bar" style="width:${['rep', 'say', 'recall', 'sayru', 'think', 'ask'].includes(ph) ? 0 : 100}%"></i></div>
     </div>
     <div class="btnrow" style="margin-top:24px">
       <button class="sec" data-act="lsStep" data-d="-1" aria-label="Предыдущее">⏮</button>
       <button data-act="lsToggle">${L.playing ? '⏸ Пауза' : '▶ Дальше'}</button>
       <button class="sec" data-act="lsStep" data-d="1" aria-label="Следующее">⏭</button>
     </div>
-    <div class="hint center">${L.bg ? 'Можно выключить экран — слова звучат дальше.' : 'Экран не гаснет, пока идёт прослушивание.'}</div>`;
-  if (ph === 'rep' || ph === 'recall') { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${L.pause}s linear`; b.style.width = '100%'; }
+    <div class="hint center">${L.bg ? 'Можно выключить экран — звук идёт дальше.' : 'Экран не гаснет, пока идёт прослушивание.'}</div>`;
+  if (ph === 'rep' || ph === 'recall' || ph === 'think') { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${L.pause}s linear`; b.style.width = '100%'; }
 }
 
 // ---- Тренировка слов: 4 этапа по очереди ----
@@ -1863,6 +1945,11 @@ const A = {
   listenAsk: () => listenAsk(R.v === 'topic' ? R.arg : null),
   lsToggle: () => lsToggle(),
   lsStep: el => lsJump(+el.dataset.d),
+  lessonGo: () => {
+    const ds = [...document.querySelectorAll('.l_d:checked')].map(x => x.value);
+    if (!ds.length) return toast('Отметьте хотя бы одну тему');
+    beginLesson(db.settings.lesson = Object.assign(db.settings.lesson || {}, { decks: ds, n: +g('l_n').value, pause: +g('l_p').value }));
+  },
   lsQuit: () => back('home'),
   renameDeck: async () => {
     const d = R.arg, n = await promptM('Переименовать тему', d);
