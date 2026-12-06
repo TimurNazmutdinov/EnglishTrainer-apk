@@ -11,6 +11,9 @@
 --s-new:#4f6d8f;--s-new-bg:#dfe7ef;--s-new-t:#36506e;--s-learning:#d08a1a;--s-learning-bg:#f6e3c0;--s-learning-t:#7f4800;--s-hard:#c4522f;--s-hard-bg:#f6d9cf;--s-hard-t:#9a3a1c;--s-learned:#5f9a3a;--s-learned-bg:#dcefd0;--s-learned-t:#3b6f1f}
 [data-theme="cocoa"]{--bg:#1f1611;--card:#34271d;--text:#fbf1e0;--muted:#cdb99e;--accent:#f0b040;--on-accent:#1f1611;--sec:#4f3d2e;--sec-text:#fbf1e0;--line:#8a7058;--cline:#5a4636;--nav:#2a1f17;--good:#3c4a2c;--goodb:#8bbf5e;--bad:#55302a;--badb:#e07a5a;--okbtn:#6ea04a;--badbtn:#c4522f;--shadow:0 1px 4px #0006;--hl:#6b5320;
 --s-new:#8fb0d6;--s-new-bg:#2f3a47;--s-new-t:#b9d1ec;--s-learning:#f0b040;--s-learning-bg:#4a3a1c;--s-learning-t:#f6cf7f;--s-hard:#e07a5a;--s-hard-bg:#55302a;--s-hard-t:#f3a68c;--s-learned:#8bbf5e;--s-learned-bg:#3c4a2c;--s-learned-t:#b5dc90}
+[data-theme="sky"]{--bg:#f5f8fc;--card:#fff;--text:#1c2733;--muted:#5c6b7a;--accent:#2a6db0;--on-accent:#fff;--btn:#cfe3f8;--on-btn:#173f66;--sec:#eef1f5;--sec-text:#1c2733;--line:#9fb0c2;--cline:#dbe3ec;--nav:#fff;--hl:#d6e8fa}
+[data-theme="honey"]{--bg:#fbf9f5;--card:#fff;--text:#2a1c0a;--muted:#6b5a45;--accent:#a86200;--on-accent:#fff;--btn:#f8dca0;--on-btn:#5a3a00;--sec:#f3efe7;--sec-text:#2a1c0a;--line:#c4b293;--cline:#ece3d3;--nav:#fff;--hl:#fbe6b4}
+[data-theme="lemon"]{--bg:#fbfbf6;--card:#fff;--text:#26240f;--muted:#66634a;--accent:#8a7600;--on-accent:#fff;--btn:#fbec9c;--on-btn:#4d4300;--sec:#f2f1ea;--sec-text:#26240f;--line:#bdb98f;--cline:#e8e6d6;--nav:#fff;--hl:#fdf0b0}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent}
@@ -27,7 +30,7 @@ a{color:var(--accent)}
 .huge{font-size:48px;font-weight:700;text-align:center;margin:4px 0;color:var(--accent)}
 .muted{color:var(--muted);font-size:14px}
 .small{font-size:13px}.center{text-align:center}
-button{font:inherit;border:0;border-radius:10px;padding:12px 14px;background:var(--accent);color:var(--on-accent);width:100%;margin-top:8px;cursor:pointer}
+button{font:inherit;border:0;border-radius:10px;padding:12px 14px;background:var(--btn,var(--accent));color:var(--on-btn,var(--on-accent));width:100%;margin-top:8px;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
 button.sec{background:var(--sec);color:var(--sec-text)}
 button.ok{background:var(--okbtn);color:#fff}button.bad{background:var(--badbtn);color:#fff}
@@ -70,7 +73,7 @@ details.grp[open]>summary::after{transform:rotate(90deg)}
 details.grp[open]>summary .v{display:none}
 details.grp>.gb{padding:0 14px 14px}
 /* главная: темы */
-.due{background:var(--accent);color:var(--on-accent);border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.due{background:var(--btn,var(--accent));color:var(--on-btn,var(--on-accent));border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
 .due b{font-size:24px}
 .due span{flex:1;line-height:1.2}
 .due button{width:auto;margin:0;background:var(--card);color:var(--accent);font-weight:700;padding:8px 14px}
@@ -79,7 +82,7 @@ details.grp>.gb{padding:0 14px 14px}
 .tcard .tm{flex:1;min-width:0}
 .tname{font-weight:600;font-size:16px;overflow-wrap:anywhere}
 .tmeta{color:var(--muted);font-size:13px;margin-top:1px}
-.pill{background:var(--accent);color:var(--on-accent);border-radius:999px;font-size:13px;font-weight:700;padding:2px 9px;flex:none}
+.pill{background:var(--btn,var(--accent));color:var(--on-btn,var(--on-accent));border-radius:999px;font-size:13px;font-weight:700;padding:2px 9px;flex:none}
 .pill.done{background:var(--s-learned-bg);color:var(--s-learned-t)}
 .legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 2px 0}
 .legend2 span{display:flex;align-items:center;gap:5px}
@@ -106,7 +109,7 @@ details.grp>.gb{padding:0 14px 14px}
 .reader p{margin:0 0 10px}
 .tk{cursor:pointer;border-radius:4px}
 .tk.hl{background:var(--hl)}
-.tk.sel{background:var(--accent);color:var(--on-accent)}
+.tk.sel{background:var(--btn,var(--accent));color:var(--on-btn,var(--on-accent))}
 .seghead{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-weight:600}
 .seghead a{font-weight:400;font-size:14px}
 /* тренировка */
@@ -561,7 +564,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '06.12-1';
+const VERSION = '06.12-2';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -588,8 +591,10 @@ function normDb(d) {
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)) || def(); } catch (e) { db = def(); }
 normDb(db);
-const THEMES = ['amber', 'cocoa'];
-const applyTheme = () => { if (!THEMES.includes(db.settings.theme)) db.settings.theme = 'amber'; document.documentElement.dataset.theme = db.settings.theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = db.settings.theme === 'cocoa' ? '#1f1611' : '#f1e2c3'; };
+const THEMES = ['amber', 'honey', 'lemon', 'sky', 'cocoa'];
+const THEME_NAMES = { amber: 'Янтарь', honey: 'Мёд', lemon: 'Лимон', sky: 'Небо', cocoa: 'Какао' };
+const THEME_BG = { amber: '#f1e2c3', honey: '#fbf9f5', lemon: '#fbfbf6', sky: '#f5f8fc', cocoa: '#1f1611' };
+const applyTheme = () => { if (!THEMES.includes(db.settings.theme)) db.settings.theme = 'amber'; document.documentElement.dataset.theme = db.settings.theme; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEME_BG[db.settings.theme]; };
 applyTheme();
 // Учёт изменений для синхронизации: при сохранении у изменённых слов/текстов ставится upd,
 // у исчезнувших — отметка удаления; у тем — время создания/удаления.
@@ -1258,7 +1263,7 @@ function grp(id, icon, title, val, body) {
 const PACE = { calm: 'спокойный', normal: 'обычный', dense: 'плотный' }, RATE = { slow: 'медленно', normal: 'обычно', fast: 'быстро' };
 function grpVal(id) {
   const s = db.settings;
-  if (id === 'look') return s.theme === 'cocoa' ? 'Какао' : 'Янтарь';
+  if (id === 'look') return THEME_NAMES[s.theme] || 'Янтарь';
   if (id === 'learn') return `${s.newPerDay} в день · ${PACE[s.pace] || ''}`;
   if (id === 'voice') return s.autoSay === false ? 'выключена' : `${s.voice ? 'свой голос' : 'авто'} · ${RATE[s.rate || 'normal']}`;
   if (id === 'rem') return esc(s.reminds.join(', '));
@@ -1351,6 +1356,9 @@ function settingsView() {
     ${grp('look', '🎨', 'Оформление', grpVal('look'), `<label for="s_theme">Цветовая схема</label>
       <select id="s_theme">
         <option value="amber" ${s.theme === 'amber' ? 'selected' : ''}>Янтарь (светлая)</option>
+        <option value="honey" ${s.theme === 'honey' ? 'selected' : ''}>Мёд (светлая)</option>
+        <option value="lemon" ${s.theme === 'lemon' ? 'selected' : ''}>Лимон (светлая)</option>
+        <option value="sky" ${s.theme === 'sky' ? 'selected' : ''}>Небо (светлая)</option>
         <option value="cocoa" ${s.theme === 'cocoa' ? 'selected' : ''}>Какао (тёмная)</option>
       </select>`)}
     ${grp('learn', '📚', 'Обучение', grpVal('learn'), `<label for="s_new">Новых слов в день</label><input id="s_new" type="number" min="1" max="100" value="${s.newPerDay}">
@@ -2083,9 +2091,8 @@ const A = {
 function translate(toEn) {
   const src = g(toEn ? 'f_ru' : 'f_en'), dst = g(toEn ? 'f_en' : 'f_ru'), msg = g('msg');
   if (!src.value.trim()) { msg.textContent = 'Сначала заполните поле «' + (toEn ? 'Русский' : 'English') + '».'; return; }
-  if (dst.value.trim()) { msg.textContent = 'Поле перевода уже заполнено, очистите его, чтобы получить подсказку.'; return; }
-  msg.textContent = 'Перевожу…';
   const typed = src.value.trim();
+  msg.textContent = 'Перевожу…';
   fetchTr(typed, toEn).then(s => {
     if (!s) throw 0;
     if (!dst.isConnected) return;
@@ -2096,7 +2103,8 @@ function translate(toEn) {
       fixl.innerHTML = `Исправлено: ${esc(typed)} → ${esc(s.fix)} <button class="mini" data-act="fixBack" data-w="${esc(typed)}">Вернуть</button>`;
       fixl.hidden = false;
     } else if (fixl) fixl.hidden = true;
-    if (!dst.value.trim()) dst.value = s.main;
+    // кнопка нажата — перевод всегда заменяет содержимое поля
+    dst.value = s.main;
     msg.textContent = s.groups.length ? '' : 'Подсказка: ' + s.main + ' (' + s.src + '). Проверьте и поправьте при необходимости.';
     trv = { toEn, groups: s.groups, src: s.src, open: {}, also: toEn ? [] : SRS.alsoWords(s.main, s.groups, s.alt, typed) };
     const cur = trv;
