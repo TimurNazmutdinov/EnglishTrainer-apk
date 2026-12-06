@@ -602,7 +602,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '06.12-8';
+const VERSION = '06.12-9';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -956,7 +956,7 @@ window.addEventListener('hashchange', () => {
 { const App = plug('App'); if (App) App.addListener('backButton', () => { if (!$modal.hidden && modalEnd) modalEnd(null); else if (stack.length > 1) history.back(); else App.exitApp(); }); }
 
 let sess = null, impRes = null, selMode = false, sel = new Set(), lastDeck = null, scrollTo = null, topicTab = 'words', topicFor = null, rd = null;
-const TABS = [['home', 'Темы', 'topics'], ['lesson', 'Урок', 'lesson'], ['settings', 'Настройки', 'settings']];
+const TABS = [['home', 'Главная', 'topics'], ['lesson', 'Урок', 'lesson'], ['settings', 'Настройки', 'settings']];
 $nav.innerHTML = `<div class="nav-in">${TABS.map(t => `<button class="tab" data-act="tab" data-v="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')}</div>`;
 
 function render() {
@@ -992,7 +992,7 @@ function home() {
         <div class="btnrow"><button class="sec" data-act="newDeck">Новая тема</button><button class="sec" data-act="goImport">Импорт из Excel</button></div></div>`
     : n ? `<div class="due"><b>${n}</b><span>${plural(n, ['слово', 'слова', 'слов'])} пора повторить${k.due && n - k.due ? `<br><small>новых: ${n - k.due}</small>` : ''}</span><button data-act="start">Начать</button></div>`
     : `<div class="rest">На сегодня всё повторено.${isFinite(next) ? ' Следующее повторение: ' + fmtDue(next) + '.' : ''}</div>`;
-  $app.innerHTML = `<div class="hdr"><h1>Темы</h1>${canSay && db.cards.length ? `<button class="icon fill" data-act="listenAsk" aria-label="Слушать слова" title="Слушать слова">${svg('say')}</button>` : ''}<button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
+  $app.innerHTML = `<div class="hdr"><h1>Главная</h1>${canSay && db.cards.length ? `<button class="icon fill" data-act="listenAsk" aria-label="Слушать слова" title="Слушать слова">${svg('say')}</button>` : ''}<button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
     ${top}
     ${(ld => db.decks.filter(d => !isB1(d)).map(d => {
       const cs = deckCards(d), tk = SRS.counts(cs, now), tn = deckTexts(d).length;
