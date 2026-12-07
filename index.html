@@ -134,7 +134,7 @@ details.grp>.gb{padding:0 14px 14px}
 .pstep{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0}
 .pstep button{width:44px;height:44px;margin:0;padding:0;border-radius:50%;font-size:22px}
 .pstep b{min-width:70px;text-align:center;font-size:20px;color:var(--accent)}
-#m_pause{width:100%;margin:4px 0 0;accent-color:var(--accent)}
+#m_pause,#l_p{width:100%;margin:4px 0 0;accent-color:var(--accent)}
 .ptk{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:12px}
 .chip.sm{padding:5px 10px;font-size:14px;border-radius:16px}
 .chip.on{background:var(--hl);border-color:var(--accent)}
@@ -622,7 +622,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '07.12-2';
+const VERSION = '07.12-3';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1555,6 +1555,21 @@ function b1Block(now) {
 // ---- Урок: новое → «что значит?» → «как сказать?», повторы через растущие промежутки ----
 const lessonPool = ds => listenItems(ds).filter(x => x.ru);
 const lkey = x => String(x.en).trim().toLowerCase();
+const lOpt = (v, t, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`;
+const lessonCtl = S => `<label for="l_n" style="margin-top:10px;display:block">Новых в уроке</label><select id="l_n">${[5, 8, 10, 15].map(n => lOpt(n, n, S.n || 8)).join('')}</select>
+      <label for="l_dir">Порядок</label><select id="l_dir">${lOpt('ru', 'русский → английский', S.dir || 'ru')}${lOpt('en', 'английский → русский', S.dir || 'ru')}</select>
+      <label for="l_p">Пауза для повтора</label>
+      <div class="pstep"><button type="button" class="sec" data-d="-0.5" aria-label="Меньше">−</button><b id="l_pv"></b><button type="button" class="sec" data-d="0.5" aria-label="Больше">＋</button></div>
+      <input type="range" id="l_p" min="1" max="8" step="0.5" value="${S.pause || 4}">
+      <div class="ptk"><span>1 с</span><span>4,5 с</span><span>8 с</span></div>`;
+function lessonWire(m) {
+  const r = m.querySelector('#l_p'), pv = m.querySelector('#l_pv');
+  if (!r) return;
+  const show = () => { pv.textContent = String(r.value).replace('.', ',') + ' с'; };
+  r.oninput = show; show();
+  m.querySelectorAll('.pstep [data-d]').forEach(b => b.onclick = e => { e.stopPropagation(); r.value = Math.min(8, Math.max(1, +r.value + +b.dataset.d)); show(); });
+}
+const lessonRead = m => ({ n: +m.querySelector('#l_n').value, dir: m.querySelector('#l_dir').value, pause: +m.querySelector('#l_p').value });
 function lessonView() {
   const S = db.settings.lesson || {}, ds = db.decks.filter(d => lessonPool([d]).length), done = new Set(S.done || []);
   const on = (S.decks || []).filter(d => ds.includes(d));
@@ -1562,10 +1577,9 @@ function lessonView() {
     : !ds.length ? `<div class="card"><div class="hint">Добавьте в тему слова с переводом — из них составится урок.</div></div>`
     : `<div class="card"><div class="muted small">Темы</div>${ds.map(d => { const p = lessonPool([d]), nn = p.filter(x => !done.has(lkey(x))).length;
         return `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk l_d" value="${esc(d)}" ${(on.length ? on.includes(d) : true) ? 'checked' : ''}>${esc(d)} <span class="muted small">· новых ${nn} из ${p.length}</span></label>`; }).join('')}
-      <label for="l_n" style="margin-top:10px;display:block">Новых в уроке</label><select id="l_n">${[5, 8, 10, 15].map(n => `<option ${n === (S.n || 8) ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <label for="l_dir">Порядок</label><select id="l_dir"><option value="ru" ${(S.dir || 'ru') === 'ru' ? 'selected' : ''}>Рус → Англ</option><option value="en" ${S.dir === 'en' ? 'selected' : ''}>Англ → Рус</option></select>
-      <label for="l_p">Пауза для ответа</label><select id="l_p">${[2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${n === (S.pause || 4) ? 'selected' : ''}>${n} с</option>`).join('')}</select>
+      ${lessonCtl(S)}
       <button data-act="lessonGo">Начать урок</button></div>`);
+  lessonWire($app);
 }
 function beginLesson(S, decks) {
   decks = decks || S.decks;
@@ -2038,11 +2052,18 @@ const A = {
   listenAsk: () => listenAsk(R.v === 'topic' ? R.arg : null),
   lsToggle: () => lsToggle(),
   lsStep: el => lsJump(+el.dataset.d),
-  deckLesson: () => beginLesson(db.settings.lesson = db.settings.lesson || {}, [R.arg]),
+  deckLesson: async () => {
+    const d = R.arg, S = db.settings.lesson = db.settings.lesson || {};
+    const r = await modal({ title: 'Урок · ' + d, html: lessonCtl(S), read: lessonRead,
+      buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Начать', v: 'ok' }], onOpen: lessonWire });
+    if (!r) return;
+    Object.assign(S, r.data); save();
+    beginLesson(S, [d]);
+  },
   lessonGo: () => {
     const ds = [...document.querySelectorAll('.l_d:checked')].map(x => x.value);
     if (!ds.length) return toast('Отметьте хотя бы одну тему');
-    beginLesson(db.settings.lesson = Object.assign(db.settings.lesson || {}, { decks: ds, n: +g('l_n').value, pause: +g('l_p').value, dir: g('l_dir').value }));
+    beginLesson(db.settings.lesson = Object.assign(db.settings.lesson || {}, Object.assign({ decks: ds }, lessonRead($app))));
   },
   lsQuit: () => back('home'),
   renameDeck: async () => {
