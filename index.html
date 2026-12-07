@@ -563,46 +563,50 @@ ${text}`;
     const decks = mergeDecks([...(a.decks || []), ...(b.decks || [])], []).filter(d => used.has(d.toLowerCase()) || !((delDecks[d] || 0) > (deckTs[d] || 0)));
     return Object.assign({}, a, { cards, texts, decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs });
   }
-  // урок: новое вводится по одному и спрашивается снова через растущие промежутки (в шагах)
-  // шаги: chunk — кусок длинной фразы с конца, intro — новое (англ, перевод, повтор), en2ru — «что значит?», ru2en — «как сказать?»
-  const GAPS = [[1, 'en2ru'], [3, 'en2ru'], [7, 'ru2en'], [15, 'ru2en'], [30, 'ru2en']];
-  function chunks(en) {
-    const w = String(en || '').split('/')[0].trim().split(/\s+/), out = [];
-    if (w.length < 4) return out;
-    for (let n = 2; n < w.length; n += 2) out.push(w.slice(-n).join(' '));
-    return out;
-  }
+  // урок: новое вводится по одному и звучит снова через растущие промежутки (в шагах)
+  // каждый шаг звучит одинаково: русский → английский → пауза → английский; intro — первый раз, ru2en — повтор
+  const GAPS = [2, 4, 8, 16, 30];
   function lesson(fresh, prev, old, rnd) {
     rnd = rnd || Math.random;
     const steps = [], due = [], fr = fresh.slice(), ol = old.slice();
     const put = (k, it) => steps.push({ k, en: it.en, ru: it.ru || '' });
+    const lastEn = () => steps.length ? steps[steps.length - 1].en : null;
     prev.forEach(it => put('ru2en', it)); // разминка: новое прошлого урока
     let last = -99;
+    const seen = []; // уже введённые — запас, чтобы одна фраза не звучала подряд
+    const ready = t => due.findIndex(d => d.at <= t && d.it.en !== lastEn());
     while (fr.length || due.length) {
       const t = steps.length;
       due.sort((a, b) => a.at - b.at);
-      if (due.length && due[0].at <= t) { const d = due.shift(); put(d.k, d.it); continue; }
-      if (fr.length && t - last >= 3) {
+      let j = ready(t);
+      if (j >= 0) { put('ru2en', due.splice(j, 1)[0].it); continue; }
+      if (fr.length && t - last >= 3 || fr.length && !due.some(d => d.it.en !== lastEn()) && !ol.length) {
         const it = fr.shift();
-        chunks(it.en).forEach(c => steps.push({ k: 'chunk', en: c, ru: '' }));
-        put('intro', it); last = steps.length - 1;
-        GAPS.forEach(([gp, k]) => due.push({ at: last + gp, k, it }));
+        put('intro', it); last = steps.length - 1; seen.push(it);
+        GAPS.forEach(gp => due.push({ at: last + gp, it }));
         continue;
       }
       if (ol.length) { put('ru2en', ol.shift()); continue; }
-      const d = due.shift(); put(d.k, d.it); // нечем заполнить — следующий повтор раньше срока
+      // нечем заполнить — ближайший повтор раньше срока, но не та же фраза подряд
+      j = due.findIndex(d => d.it.en !== lastEn());
+      if (j >= 0) { put('ru2en', due.splice(j, 1)[0].it); continue; }
+      const f = seen.concat(prev).find(x => x.en !== lastEn()); // осталась одна фраза — вставить другую
+      if (f) { put('ru2en', f); continue; }
+      put('ru2en', due.shift().it);
     }
-    fresh.slice().sort(() => rnd() - 0.5).forEach(it => put('ru2en', it)); // итог урока
+    const fin = fresh.slice().sort(() => rnd() - 0.5);
+    if (fin.length > 1 && fin[0].en === lastEn()) fin.push(fin.shift());
+    fin.forEach(it => put('ru2en', it)); // итог урока
     return steps;
   }
-  return { lesson, chunks, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  return { lesson, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '06.12-9';
+const VERSION = '07.12-1';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1633,11 +1637,11 @@ async function lsRun() {
     const it = L.items[L.i];
     if (L.script) { // шаг урока
       const say = async (ph, t, lang) => { lsPaint(ph); await sayP(t, lang); return ok(); }, wait = async ph => { lsPaint(ph); await sleepMs(L.pause * 1000); return ok(); };
-      if (it.k === 'chunk') { if (!await say('say', it.en, 'en-US') || !await wait('rep')) return; }
-      else if (it.k === 'intro') { if (!await say('say', it.en, 'en-US') || !await say('ru', it.ru, 'ru-RU') || !await wait('rep') || !await say('en', it.en, 'en-US')) return; }
-      else if (it.k === 'en2ru') { if (!await say('ask', it.en, 'en-US') || !await wait('think') || !await say('ru', it.ru, 'ru-RU')) return; }
-      else if (!await say('sayru', it.ru, 'ru-RU') || !await wait('recall') || !await say('en', it.en, 'en-US')) return;
-      await sleepMs(700); if (!ok()) return;
+      // всегда одинаково: русский → 1 с → английский → пауза (повторите) → английский → 1,5 с
+      if (!await say('sayru', it.ru, 'ru-RU')) return;
+      await sleepMs(1000); if (!ok()) return;
+      if (!await say('en', it.en, 'en-US') || !await wait('rep') || !await say('en', it.en, 'en-US')) return;
+      await sleepMs(1500); if (!ok()) return;
       lsAdvance(1); continue;
     }
     if (L.ord === 'ru' && it.ru) { // русский → пауза → английский
@@ -1671,9 +1675,9 @@ function listenView() {
       <button data-act="lsQuit">Готово</button>`;
     return;
   }
-  const k = L.script ? it.k : null, KL = { intro: 'Новое', chunk: 'Повторите', en2ru: 'Что значит?', ru2en: 'Как сказать?' };
-  const ruF = k ? k === 'ru2en' : L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en;
-  const sub = k === 'chunk' ? '' : k === 'en2ru' ? (ph === 'ru' || ph === 'pause' ? it.ru : '') : k === 'intro' ? (ph === 'say' ? '' : it.ru)
+  const k = L.script ? it.k : null, KL = { intro: 'Новое', ru2en: 'Повтор' };
+  const ruF = k ? true : L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en;
+  const sub = k ? (ph === 'sayru' ? '' : it.en)
     : ruF ? (ph === 'en' || ph === 'pause' ? it.en : '') : it.ru;
   $app.innerHTML = `<div class="rtop"><button class="icon" data-act="lsQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
       <div class="muted small" style="flex:1;text-align:right">${esc(L.title)} · ${L.i + 1} / ${L.items.length}${L.round > 1 ? ' · круг ' + L.round : ''}</div></div>
