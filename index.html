@@ -599,14 +599,30 @@ ${text}`;
     fin.forEach(it => put('ru2en', it)); // итог урока
     return steps;
   }
-  return { lesson, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  // урок курса: строка о грамматике, фразы строго по цепочке, каждые 4 шага — возврат к прежней фразе
+  function build(gram, fresh, old, rnd) {
+    rnd = rnd || Math.random;
+    const steps = [], back = old.slice();
+    if (!fresh.length) return steps;
+    if (gram) steps.push({ k: 'gram', en: 'Grammar', ru: gram }); // en не пустой: служба APK пропускает шаги без англ
+    fresh.forEach((it, i) => {
+      steps.push({ k: 'build', en: it.en, ru: it.ru || '' });
+      back.push(it);
+      if ((i + 1) % 4 === 0 && i + 1 < fresh.length) {
+        const c = back.filter(x => x.en !== it.en);
+        if (c.length) { const r = c[Math.floor(rnd() * c.length)]; steps.push({ k: 'build', en: r.en, ru: r.ru || '' }); }
+      }
+    });
+    return steps;
+  }
+  return { lesson, build, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '07.12-1';
+const VERSION = '07.12-2';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1033,8 +1049,10 @@ function topic() {
   }
   $app.innerHTML = `<div class="hdr"><button class="icon back" data-act="back" data-f="home" aria-label="Назад">${svg('back')}</button><h1>${esc(d)}</h1><button class="icon fill" data-act="deckMenu" aria-label="Меню темы" title="Меню темы">${svg('more', 3)}</button></div>
     <div class="muted small">${meta}</div>
+    ${b1Of(d) ? `<div class="muted small" style="margin:2px 0 6px">${esc(b1Of(d).g)}</div>` : ''}
     ${cs.length ? bar(k, true) : ''}
-    ${selMode ? '' : `<button data-act="deckTrain" ${cs.length ? '' : 'disabled'} style="margin-top:${cs.length ? 0 : 10}px">${trainLbl}</button>`}
+    ${selMode || !canSay || !lessonPool([d]).length ? '' : `<button class="withic" data-act="deckLesson">${svg('lesson')}Урок</button>`}
+    ${selMode ? '' : `<button ${canSay && lessonPool([d]).length ? 'class="sec" ' : ''}data-act="deckTrain" ${cs.length ? '' : 'disabled'} style="margin-top:${cs.length ? 0 : 10}px">${trainLbl}</button>`}
     ${selMode || !canSay || !listenItems([d]).length ? '' : `<button class="sec withic" data-act="listenAsk">${svg('say')}Слушать по кругу</button>`}
     <div class="seg"><button class="${topicTab === 'words' ? 'on' : ''}" data-act="tTab" data-t="words">Слова ${cs.length}</button><button class="${topicTab === 'texts' ? 'on' : ''}" data-act="tTab" data-t="texts">Тексты ${ts.length}</button></div>
     ${body}${selMode ? '<div id="selbar"></div>' : ''}`;
@@ -1510,8 +1528,9 @@ const b1Has = c => db.decks.includes(b1Deck(c));
 function b1Add(i) {
   const c = COURSE_B1[i], d = createDeck(b1Deck(c)), ids = new Set(db.cards.map(x => x.id));
   c.p.forEach(([ru, en], j) => { const id = b1Id(d, j); if (!ids.has(id)) db.cards.push(newCard({ id, en, ru, ipa: '', example: '', deck: d })); });
-  save(); toast('Добавлена тема: ' + c.t); render();
+  save(); go('topic', d);
 }
+const b1Of = d => COURSE_B1.find(c => b1Deck(c) === d);
 // выучено: слово выучено по повторениям или фраза пройдена в уроке
 const lessonDone = () => new Set((db.settings.lesson || {}).done || []);
 const uk = s => String(s).trim().toLowerCase();
@@ -1527,7 +1546,7 @@ function b1Block(now) {
   const ld = lessonDone(), on = COURSE_B1.filter(b1Has).length;
   return `<div class="sect">Курс B1 · ${on} из ${COURSE_B1.length} тем</div>` + COURSE_B1.map((c, i) => {
     const d = b1Deck(c);
-    if (!b1Has(c)) return `<div class="tcard off" data-act="b1Add" data-i="${i}"><div class="tm"><div class="tname">${i + 1}. ${esc(c.t)}</div><div class="tmeta">${c.p.length} фраз · ${esc(c.g)}</div></div><span class="pill">+</span></div>`;
+    if (!b1Has(c)) return `<div class="tcard" data-act="b1Add" data-i="${i}"><div class="tm"><div class="tname">${i + 1}. ${esc(c.t)}</div><div class="tmeta">0 из ${c.p.length} · ${esc(c.g)}</div>${pbar(0, c.p.length)}</div></div>`;
     const cs = deckCards(d), tk = SRS.counts(cs, now), n = doneOf(cs, now, ld);
     const pill = tk.due ? `<span class="pill" title="Пора повторить">${tk.due}</span>` : cs.length && n === cs.length ? '<span class="pill done">✓</span>' : '';
     return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${i + 1}. ${esc(c.t)}</div><div class="tmeta">выучено ${n} из ${cs.length}</div>${pbar(n, cs.length)}</div>${pill}</div>`;
@@ -1544,12 +1563,14 @@ function lessonView() {
     : `<div class="card"><div class="muted small">Темы</div>${ds.map(d => { const p = lessonPool([d]), nn = p.filter(x => !done.has(lkey(x))).length;
         return `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk l_d" value="${esc(d)}" ${(on.length ? on.includes(d) : true) ? 'checked' : ''}>${esc(d)} <span class="muted small">· новых ${nn} из ${p.length}</span></label>`; }).join('')}
       <label for="l_n" style="margin-top:10px;display:block">Новых в уроке</label><select id="l_n">${[5, 8, 10, 15].map(n => `<option ${n === (S.n || 8) ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label for="l_dir">Порядок</label><select id="l_dir"><option value="ru" ${(S.dir || 'ru') === 'ru' ? 'selected' : ''}>Рус → Англ</option><option value="en" ${S.dir === 'en' ? 'selected' : ''}>Англ → Рус</option></select>
       <label for="l_p">Пауза для ответа</label><select id="l_p">${[2, 3, 4, 5, 6, 8].map(n => `<option value="${n}" ${n === (S.pause || 4) ? 'selected' : ''}>${n} с</option>`).join('')}</select>
       <button data-act="lessonGo">Начать урок</button></div>`);
 }
-function beginLesson(S) {
+function beginLesson(S, decks) {
+  decks = decks || S.decks;
   const pool = [], seen = new Set();
-  lessonPool(S.decks).forEach(x => { const k = lkey(x); if (!seen.has(k)) { seen.add(k); pool.push(x); } });
+  lessonPool(decks).forEach(x => { const k = lkey(x); if (!seen.has(k)) { seen.add(k); pool.push(x); } });
   // новое — по порядку темы: цепочки фраз идут от простого к сложному
   let done = new Set(S.done || []), fresh = pool.filter(x => !done.has(lkey(x)));
   if (!fresh.length) { done = new Set(); fresh = pool; } // всё пройдено — по новой
@@ -1557,10 +1578,11 @@ function beginLesson(S) {
   const fk = new Set(fresh.map(lkey)), pk = new Set(S.prev || []);
   const prev = pool.filter(x => pk.has(lkey(x)) && !fk.has(lkey(x)));
   const old = shuffle(pool.filter(x => done.has(lkey(x)) && !pk.has(lkey(x)) && !fk.has(lkey(x)))).slice(0, 15);
-  const steps = SRS.lesson(fresh, prev, old);
+  const c = decks.length === 1 && b1Of(decks[0]);
+  const steps = c ? SRS.build(c.g, fresh, pool.filter(x => done.has(lkey(x)) && !fk.has(lkey(x)))) : SRS.lesson(fresh, prev, old);
   fresh.forEach(x => done.add(lkey(x)));
-  S.done = [...done]; S.prev = [...fk]; save();
-  beginListen(steps, 'Урок', { script: true, pause: S.pause || 4 });
+  S.done = [...done]; if (!c) S.prev = [...fk]; save();
+  beginListen(steps, c ? decks[0] : 'Урок', { script: true, pause: S.pause || 4, dir: S.dir || 'ru' });
 }
 async function listenAsk(deck) {
   if (!canSay) return alertM('Озвучка недоступна', 'В этом браузере нет голоса для чтения слов.');
@@ -1600,7 +1622,7 @@ function beginListen(items, title, o) {
   if (!canSay) return alertM('Озвучка недоступна', 'В этом браузере нет голоса для чтения слов.');
   const L = db.settings.listen || {}, script = !!(o && o.script);
   if (lis) lsStop();
-  lis = { items: script ? items : shuffle(items), i: 0, round: 1, title, playing: true, gen: 0, pause: (o && o.pause) || L.pause || 4, after: L.after || 'ru', ord: L.ord || 'en', ph: '', bg: !!BGL, script };
+  lis = { items: script ? items : shuffle(items), i: 0, round: 1, title, playing: true, gen: 0, pause: (o && o.pause) || L.pause || 4, after: L.after || 'ru', ord: script ? (o.dir || 'ru') : L.ord || 'en', ph: '', bg: !!BGL, script };
   if (lis.bg) { // в APK слова читает фоновая служба: экран можно выключить
     lsHush();
     const LN = plug('LocalNotifications'); // уведомление с кнопками управления
@@ -1637,10 +1659,15 @@ async function lsRun() {
     const it = L.items[L.i];
     if (L.script) { // шаг урока
       const say = async (ph, t, lang) => { lsPaint(ph); await sayP(t, lang); return ok(); }, wait = async ph => { lsPaint(ph); await sleepMs(L.pause * 1000); return ok(); };
-      // всегда одинаково: русский → 1 с → английский → пауза (повторите) → английский → 1,5 с
-      if (!await say('sayru', it.ru, 'ru-RU')) return;
-      await sleepMs(1000); if (!ok()) return;
-      if (!await say('en', it.en, 'en-US') || !await wait('rep') || !await say('en', it.en, 'en-US')) return;
+      if (it.k === 'gram') { if (!await say('sayru', it.ru, 'ru-RU')) return; } // строка о грамматике темы
+      else if (it.k === 'build') { // курс: русский → пауза (соберите сами) → англ → пауза (повторите) → англ
+        if (!await say('sayru', it.ru, 'ru-RU') || !await wait('recall') || !await say('en', it.en, 'en-US') || !await wait('rep') || !await say('en', it.en, 'en-US')) return;
+      } else { // всегда одинаково: первый язык → 1 с → второй → пауза (повторите) → английский
+        const en1 = L.ord === 'en';
+        if (!await (en1 ? say('say', it.en, 'en-US') : say('sayru', it.ru, 'ru-RU'))) return;
+        await sleepMs(1000); if (!ok()) return;
+        if (!await (en1 ? say('ru', it.ru, 'ru-RU') : say('en', it.en, 'en-US')) || !await wait('rep') || !await say('en', it.en, 'en-US')) return;
+      }
       await sleepMs(1500); if (!ok()) return;
       lsAdvance(1); continue;
     }
@@ -1675,9 +1702,9 @@ function listenView() {
       <button data-act="lsQuit">Готово</button>`;
     return;
   }
-  const k = L.script ? it.k : null, KL = { intro: 'Новое', ru2en: 'Повтор' };
-  const ruF = k ? true : L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en;
-  const sub = k ? (ph === 'sayru' ? '' : it.en)
+  const k = L.script ? it.k : null, KL = { intro: 'Новое', ru2en: 'Повтор', build: 'Соберите фразу', gram: 'Грамматика' };
+  const ruF = k ? k === 'gram' || k === 'build' || L.ord !== 'en' : L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en;
+  const sub = k === 'gram' ? '' : k ? (ph === 'sayru' || ph === 'recall' || ph === 'say' ? '' : ruF ? it.en : it.ru)
     : ruF ? (ph === 'en' || ph === 'pause' ? it.en : '') : it.ru;
   $app.innerHTML = `<div class="rtop"><button class="icon" data-act="lsQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
       <div class="muted small" style="flex:1;text-align:right">${esc(L.title)} · ${L.i + 1} / ${L.items.length}${L.round > 1 ? ' · круг ' + L.round : ''}</div></div>
@@ -2011,10 +2038,11 @@ const A = {
   listenAsk: () => listenAsk(R.v === 'topic' ? R.arg : null),
   lsToggle: () => lsToggle(),
   lsStep: el => lsJump(+el.dataset.d),
+  deckLesson: () => beginLesson(db.settings.lesson = db.settings.lesson || {}, [R.arg]),
   lessonGo: () => {
     const ds = [...document.querySelectorAll('.l_d:checked')].map(x => x.value);
     if (!ds.length) return toast('Отметьте хотя бы одну тему');
-    beginLesson(db.settings.lesson = Object.assign(db.settings.lesson || {}, { decks: ds, n: +g('l_n').value, pause: +g('l_p').value }));
+    beginLesson(db.settings.lesson = Object.assign(db.settings.lesson || {}, { decks: ds, n: +g('l_n').value, pause: +g('l_p').value, dir: g('l_dir').value }));
   },
   lsQuit: () => back('home'),
   renameDeck: async () => {
