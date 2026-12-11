@@ -564,9 +564,14 @@ ${text}`;
     return Object.assign({}, a, { cards, texts, decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs });
   }
   // урок: новое вводится по одному и звучит снова через растущие промежутки (в шагах)
-  // intro — первый раз: русский и английский → повтор вслух; ru2en — повтор: русский → вспомнить → английский
-  const GAPS = [2, 5, 10, 20], GAPS_B1 = [3, 7, 15];
-  function lesson(fresh, prev, old, rnd) { return plan(fresh, prev, old, rnd, { gaps: GAPS, every: 3, kind: 'intro' }); }
+  // урок (свои темы и курс B1): фразы по порядку, каждая возвращается через 3, 7, 15 шагов, в конце — все новые;
+  // n — номер встречи с фразой; встречи 1–3 — meet (оба языка → гудок → говорите → англ → повтор), дальше — recall (вспомнить самому)
+  const GAPS_B1 = [3, 7, 15];
+  function lesson(fresh, gram, rnd) {
+    const st = plan(fresh, [], [], rnd, { gaps: GAPS_B1, every: 1, kind: 'new', gram }), cnt = {};
+    st.forEach(s => { if (s.k === 'gram') return; s.n = cnt[s.en] = (cnt[s.en] || 0) + 1; s.k = s.n <= 3 ? 'meet' : 'recall'; });
+    return st;
+  }
   // o.gaps — когда новое звучит снова; o.every — новое не чаще, чем раз в столько шагов; o.kind — вид шага знакомства
   function plan(fresh, prev, old, rnd, o) {
     rnd = rnd || Math.random;
@@ -604,16 +609,14 @@ ${text}`;
     fin.forEach(it => put('ru2en', it)); // итог урока
     return steps;
   }
-  // урок курса: строка о грамматике, фразы строго по цепочке, каждая возвращается через 3, 7, 15 шагов, в конце — все новые
-  function build(gram, fresh, rnd) { return plan(fresh, [], [], rnd, { gaps: GAPS_B1, every: 1, kind: 'build', gram }); }
-  return { lesson, build, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  return { lesson, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '11.12-2';
+const VERSION = '11.12-3';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1668,13 +1671,15 @@ function lessonView() {
     body = `<div class="card"><div class="muted small">Тема</div>${ds.map(d => { const p = lessonPool([d]), n = p.filter(x => done.has(lkey(x))).length;
         return `<label class="word" style="cursor:pointer"><input type="radio" name="l_b" class="chk l_b" value="${esc(d)}" ${d === cur ? 'checked' : ''}>${esc(d.slice(B1P.length))} <span class="muted small">· пройдено ${n} из ${p.length}</span></label>`; }).join('')}
       ${lessonCtl(B)}
-      <button data-act="lessonGo">Начать урок</button></div>`;
+      <button data-act="lessonGo">Начать урок</button>
+      <button class="sec" data-act="lessonReset">Пройти заново…</button></div>`;
   } else {
     const on = (S.decks || []).filter(d => ds.includes(d));
-    body = `<div class="card"><div class="muted small">Темы</div>${ds.map(d => { const p = lessonPool([d]), nn = p.filter(x => !done.has(lkey(x))).length;
-        return `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk l_d" value="${esc(d)}" ${(on.length ? on.includes(d) : true) ? 'checked' : ''}>${esc(d)} <span class="muted small">· новых ${nn} из ${p.length}</span></label>`; }).join('')}
+    body = `<div class="card"><div class="muted small">Темы</div>${ds.map(d => { const p = lessonPool([d]), nn = p.filter(x => done.has(lkey(x))).length;
+        return `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk l_d" value="${esc(d)}" ${(on.length ? on.includes(d) : true) ? 'checked' : ''}>${esc(d)} <span class="muted small">· пройдено ${nn} из ${p.length}</span></label>`; }).join('')}
       ${lessonCtl(S)}
-      <button data-act="lessonGo">Начать урок</button></div>`;
+      <button data-act="lessonGo">Начать урок</button>
+      <button class="sec" data-act="lessonReset">Пройти заново…</button></div>`;
   }
   $app.innerHTML = `<div class="hdr"><h1>Урок</h1></div>` + tabs + body;
   lessonWire($app);
@@ -1691,11 +1696,9 @@ function beginLesson(C, decks) {
     S.done = [...done]; save();
   }
   fresh = fresh.slice(0, C.n || 8);
-  const fk = new Set(fresh.map(lkey)), pk = new Set(S.prev || []);
   const c = decks.length === 1 && b1Of(decks[0]);
-  const prev = c ? [] : pool.filter(x => pk.has(lkey(x)) && !fk.has(lkey(x)));
-  const old = shuffle(pool.filter(x => done.has(lkey(x)) && !pk.has(lkey(x)) && !fk.has(lkey(x)))).slice(0, 15);
-  const steps = c ? SRS.build(c.g, fresh) : SRS.lesson(fresh, prev, old);
+  // свои темы — как курс B1, только без строки о грамматике
+  const steps = SRS.lesson(fresh, c ? c.g : '');
   // пройденным новое становится, только когда его знакомство прозвучало (lessonMark)
   lesM = { steps, at: 0, b1: !!c, intro: [] };
   beginListen(steps, c ? decks[0] : 'Урок', { script: true, pz: C.pz || 1, mic: !!C.mic, dir: C.dir || 'ru', rep2: !!C.rep2, click: C.click !== false });
@@ -1709,7 +1712,7 @@ function lessonMark(i, all) {
   const S = db.settings.lesson = db.settings.lesson || {}, done = new Set(S.done || []);
   for (let j = M.at; j < to; j++) {
     const s = M.steps[j];
-    if (s.k === 'intro' || s.k === 'build') { done.add(lkey(s)); M.intro.push(lkey(s)); }
+    if (s.n === 1) { done.add(lkey(s)); M.intro.push(lkey(s)); }
   }
   M.at = to;
   S.done = [...done];
@@ -1781,7 +1784,7 @@ if (BGL) BGL.addListener('state', s => {
 });
 function lsStop() { if (!lis) return; if (lis.bg) { lis = null; BGL.stop().catch(() => {}); return; } lis.gen++; lis = null; lsHush(); Mic.close(); keepAwake(false); }
 // время на повтор (с) по числу слов английской фразы; recall — вспомнить самому, поэтому дольше. Та же формула в ListenService
-const pzS = (en, ph, k) => { const w = String(en || '').trim().split(/\s+/).length; return Math.min(25, (k || 1) * (ph === 'rep' || ph === 'rep2' ?1.5 + 0.6 * w : 2.5 + 0.8 * w)); };
+const pzS = (en, ph, k) => { const w = String(en || '').trim().split(/\s+/).length; return Math.min(25, (k || 1) * (ph === 'rep' || ph === 'rep2' || ph === 'speak' ? 1.5 + 0.6 * w : 2.5 + 0.8 * w)); };
 const canMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 // микрофон: ждём, пока человек заговорит и замолчит (громкость, без распознавания слов)
 const Mic = {
@@ -1834,16 +1837,16 @@ async function lsRun() {
       const say = async (ph, t, lang) => { lsPaint(ph); await sayP(t, lang); return ok(); }, wait = ph => lsWait(ph, it.en, ok);
       const en1 = L.ord === 'en', rep = () => lsRep(it.en, ok);
       if (it.k === 'gram') { if (!await say('sayru', it.ru, 'ru-RU')) return; } // строка о грамматике темы
-      else if (it.k === 'build') { // курс: рус → пауза (соберите сами) → англ → повтор; англ→рус: англ → повтор → рус
-        if (en1 ? !await say('say', it.en, 'en-US') || !await rep() || !await say('ru', it.ru, 'ru-RU')
-          : !await say('sayru', it.ru, 'ru-RU') || !await wait('recall') || !await say('en', it.en, 'en-US') || !await rep()) return;
-      } else if (it.k === 'intro') { // новое: первый язык → 1 с → второй → повтор
+      else if (it.k === 'meet') { // встречи 1–3: первый язык → второй → гудок → «Говорите» → англ → повтор
         if (!await (en1 ? say('say', it.en, 'en-US') : say('sayru', it.ru, 'ru-RU'))) return;
-        await sleepMs(1000); if (!ok()) return;
-        if (!await (en1 ? say('ru', it.ru, 'ru-RU') : say('en', it.en, 'en-US')) || !await rep()) return;
-      } else { // повтор: русский → вспомнить → английский; англ→рус: английский → вспомнить перевод → русский
-        if (en1 ? !await say('say', it.en, 'en-US') || !await wait('think') || !await say('ru', it.ru, 'ru-RU')
-          : !await say('sayru', it.ru, 'ru-RU') || !await wait('recall') || !await say('en', it.en, 'en-US')) return;
+        if (!await (en1 ? say('ru', it.ru, 'ru-RU') : say('en', it.en, 'en-US'))) return;
+        beep(); if (!await wait('speak')) return;
+        if (!await say('en', it.en, 'en-US') || !await rep()) return;
+      } else if (en1) { // встреча 4+, англ → рус: англ → вспомнить перевод (русский не звучит)
+        if (!await say('say', it.en, 'en-US') || !await wait('think')) return;
+      } else { // встреча 4+, рус → англ: рус → гудок → сказать по-английски → англ (проверка)
+        if (!await say('sayru', it.ru, 'ru-RU')) return;
+        beep(); if (!await wait('recall') || !await say('en', it.en, 'en-US')) return;
       }
       await sleepMs(1500); if (!ok()) return;
       lsAdvance(1); continue;
@@ -1867,7 +1870,7 @@ async function lsRun() {
 // пауза на повтор: с микрофоном (только «повторите» за английским) — ждём голос, иначе по длине фразы
 async function lsWait(ph, en, ok) {
   const s = pzS(en, ph, lis.pz);
-  if ((ph === 'rep' || ph === 'rep2') && lis.mic && Mic.an) {
+  if (['rep', 'rep2', 'speak', 'recall'].includes(ph) && lis.mic && Mic.an) {
     lsPaint('mic'); await sleepMs(250); if (!ok()) return false; // хвост озвучки
     await Mic.wait(s * 2000 + 2000, ok, () => ok() && lsPaint('micOn'));
     return ok();
@@ -1880,6 +1883,15 @@ async function lsRep(en, ok) {
   if (!lis.rep2) return true;
   if (lis.click) tick();
   return lsWait('rep2', en, ok);
+}
+// гудок урока: «теперь говорите вы»
+function beep() {
+  try {
+    tickCtx = tickCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const c = tickCtx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    o.frequency.value = 880; g.gain.setValueAtTime(0.3, t); g.gain.setValueAtTime(0.3, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.21);
+  } catch (e) {}
 }
 // короткий тихий щелчок
 let tickCtx = null;
@@ -1906,19 +1918,22 @@ function listenView() {
       <button data-act="lsQuit">Готово</button>`;
     return;
   }
-  const k = L.script ? it.k : null, KL = { intro: 'Новое', ru2en: 'Повтор', build: L.ord === 'en' ? 'Фраза' : 'Соберите фразу', gram: 'Грамматика' };
+  const k = L.script ? it.k : null, KL = { meet: 'Знакомство', recall: 'Вспомните', gram: 'Грамматика' };
   const ruF = k ? k === 'gram' || L.ord !== 'en' : L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en;
-  const sub = k === 'gram' ? '' : k ? (ph === 'sayru' || ph === 'recall' || ph === 'say' || ph === 'think' ? '' : ruF ? it.en : it.ru)
-    : ruF ? (ph === 'en' || ph === 'pause' ? it.en : '') : it.ru;
+  // урок: вместо второй строки — «Говорите» (после гудка) или «вспомните сами» (встреча 4+)
+  const SAY = { speak: '🎤 Говорите…', mic: '🎤 Говорите…', micOn: '🎤 Слушаю…' };
+  const acc = k && k !== 'gram' ? SAY[ph] || (k === 'recall' && ph !== 'en' && ph !== 'pause' ? (ruF ? 'Скажите по-английски' : 'Вспомните перевод сами') : '') : '';
+  const sub = k === 'gram' ? '' : acc || (k ? (ruF ? it.en : it.ru)
+    : ruF ? (ph === 'en' || ph === 'pause' ? it.en : '') : it.ru);
   $app.innerHTML = `<div class="rtop"><button class="icon" data-act="lsQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
       <div class="muted small" style="flex:1;text-align:right">${esc(L.title)} · ${L.i + 1} / ${L.items.length}${L.round > 1 ? ' · круг ' + L.round : ''}</div></div>
     ${L.script ? `<div class="prog" style="margin-top:6px"><i style="width:${Math.round(L.i / L.items.length * 100)}%"></i></div>` : ''}
     <div class="card center" style="margin-top:40px;padding:28px 14px">
       ${k ? `<div class="muted">${KL[k] || ''}</div>` : ''}
       <div class="big"><b style="font-size:30px">${esc(top)}</b></div>
-      <div class="muted" style="font-size:18px;margin-top:8px;min-height:1.4em">${esc(sub)}</div>
-      <div class="muted" style="margin-top:22px">${PH[ph] || ''}</div>
-      <div class="prog" style="margin:10px auto 0;max-width:220px${ph === 'mic' || ph === 'micOn' ? ';visibility:hidden' : ''}"><i id="ls_bar" style="width:${['rep', 'rep2', 'say', 'recall', 'sayru', 'think', 'ask'].includes(ph) ? 0 : 100}%"></i></div>
+      <div class="${acc ? '' : 'muted'}" style="font-size:18px;margin-top:8px;min-height:1.4em${acc ? ';color:var(--accent);font-weight:600' : ''}">${esc(sub)}</div>
+      <div class="muted" style="margin-top:22px">${acc ? '' : PH[ph] || ''}</div>
+      <div class="prog" style="margin:10px auto 0;max-width:220px${ph === 'mic' || ph === 'micOn' ? ';visibility:hidden' : ''}"><i id="ls_bar" style="width:${['rep', 'rep2', 'say', 'recall', 'sayru', 'think', 'ask', 'speak'].includes(ph) ? 0 : 100}%"></i></div>
     </div>
     <div class="btnrow" style="margin-top:24px">
       <button class="sec" data-act="lsStep" data-d="-1" aria-label="Предыдущее">⏮</button>
@@ -1926,7 +1941,7 @@ function listenView() {
       <button class="sec" data-act="lsStep" data-d="1" aria-label="Следующее">⏭</button>
     </div>
     <div class="hint center">${L.bg ? 'Можно выключить экран — звук идёт дальше.' : 'Экран не гаснет, пока идёт прослушивание.'}</div>`;
-  if (ph === 'rep' || ph === 'rep2' || ph === 'recall' || ph === 'think') { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${pzS(it.en, ph, L.pz)}s linear`; b.style.width = '100%'; }
+  if (['rep', 'rep2', 'recall', 'think', 'speak'].includes(ph)) { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${pzS(it.en, ph, L.pz)}s linear`; b.style.width = '100%'; }
 }
 
 // ---- Тренировка слов: 4 этапа по очереди ----
@@ -2251,6 +2266,24 @@ const A = {
     beginLesson(S, [d]);
   },
   lessonTab: el => { lessonTab = el.dataset.t; lessonView(); },
+  // пройти темы заново: урок начнёт их с первой фразы; повторение слов в карточках не меняется
+  lessonReset: async () => {
+    const b1 = lessonTab === 'b1', S = db.settings.lesson = db.settings.lesson || {}, done = new Set(S.done || []);
+    const ds = db.decks.filter(d => !!b1Of(d) === b1 && lessonPool([d]).length);
+    const on = new Set([...document.querySelectorAll(b1 ? '.l_b:checked' : '.l_d:checked')].map(x => x.value));
+    const r = await modal({
+      title: 'Пройти заново',
+      html: `<div class="mtext">Отмеченные темы урок начнёт с первой фразы. Слова и их повторение не меняются.</div>
+        ${ds.map(d => `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk m_rd" value="${esc(d)}" ${on.has(d) ? 'checked' : ''}>${esc(b1 ? d.slice(B1P.length) : d)} <span class="muted small">· ${lessonPool([d]).filter(x => done.has(lkey(x))).length}</span></label>`).join('')}`,
+      read: m => [...m.querySelectorAll('.m_rd:checked')].map(x => x.value),
+      buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Сбросить', v: 'ok' }]
+    });
+    if (!r || !r.data.length) return;
+    const ks = new Set(lessonPool(r.data).map(lkey));
+    S.done = (S.done || []).filter(k => !ks.has(k));
+    S.prev = (S.prev || []).filter(k => !ks.has(k));
+    save(); lessonView(); toast('Темы начнутся заново');
+  },
   lessonGo: () => {
     if (lessonTab === 'b1') {
       const b = document.querySelector('.l_b:checked');
