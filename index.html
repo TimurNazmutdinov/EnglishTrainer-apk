@@ -564,7 +564,7 @@ ${text}`;
     return Object.assign({}, a, { cards, texts, decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs });
   }
   // урок: новое вводится по одному и звучит снова через растущие промежутки (в шагах)
-  // каждый шаг звучит одинаково: русский → английский → пауза → английский; intro — первый раз, ru2en — повтор
+  // intro — первый раз: русский и английский → повтор вслух; ru2en — повтор: только английский → повтор вслух
   const GAPS = [2, 4, 8, 16, 30];
   function lesson(fresh, prev, old, rnd) {
     rnd = rnd || Math.random;
@@ -622,7 +622,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '08.12-1';
+const VERSION = '11.12-1';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1645,6 +1645,8 @@ const lkey = x => String(x.en).trim().toLowerCase();
 const lOpt = (v, t, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`;
 const lessonCtl = S => `<label for="l_n" style="margin-top:10px;display:block">Новых в уроке</label><select id="l_n">${[5, 8, 10, 15].map(n => lOpt(n, n, S.n || 8)).join('')}</select>
       <label for="l_dir">Порядок</label><select id="l_dir">${lOpt('ru', 'русский → английский', S.dir || 'ru')}${lOpt('en', 'английский → русский', S.dir || 'ru')}</select>
+      <label>Повторять</label><div class="segs r2"><button type="button" class="seg${S.rep2 ? '' : ' on'}" data-v="">1 раз</button><button type="button" class="seg${S.rep2 ? ' on' : ''}" data-v="1">2 раза</button></div>
+      <div class="clkw"${S.rep2 ? '' : ' style="display:none"'}><label>Щелчок между повторами</label><div class="segs clk"><button type="button" class="seg${S.click === false ? '' : ' on'}" data-v="1">Да</button><button type="button" class="seg${S.click === false ? ' on' : ''}" data-v="">Нет</button></div></div>
       ${pzCtl('l_p', S)}`;
 // «Время на повтор» (множитель к паузе по длине фразы) и «Ждать, пока я договорю» — общие для урока и «Слушать»
 const pzCtl = (id, S) => `<label for="${id}">Время на повтор</label>
@@ -1652,29 +1654,49 @@ const pzCtl = (id, S) => `<label for="${id}">Время на повтор</label
       <div class="ptk"><span>меньше</span><span>обычно</span><span>больше</span></div>
       ${canMic ? `<label>🎤 Ждать, пока я договорю</label><div class="segs mic"><button type="button" class="seg${S.mic ? ' on' : ''}" data-v="1">Да</button><button type="button" class="seg${S.mic ? '' : ' on'}" data-v="">Нет</button></div>` : ''}`;
 function lessonWire(m) {
-  m.querySelectorAll('.segs.mic .seg').forEach(x => x.onclick = e => { e.stopPropagation(); x.parentNode.querySelectorAll('.seg').forEach(y => y.classList.toggle('on', y === x)); });
+  m.querySelectorAll('.segs.mic .seg, .segs.r2 .seg, .segs.clk .seg').forEach(x => x.onclick = e => {
+    e.stopPropagation(); x.parentNode.querySelectorAll('.seg').forEach(y => y.classList.toggle('on', y === x));
+    const w = m.querySelector('.clkw'); if (w) w.style.display = segOn(m, 'r2') ? '' : 'none';
+  });
 }
-const micRead = m => { const b = m.querySelector('.segs.mic .seg.on'); return !!(b && b.dataset.v); };
-const lessonRead = m => ({ n: +m.querySelector('#l_n').value, dir: m.querySelector('#l_dir').value, pz: +m.querySelector('#l_p').value, mic: micRead(m) });
+const segOn = (m, c) => { const b = m.querySelector(`.segs.${c} .seg.on`); return !!(b && b.dataset.v); };
+const micRead = m => segOn(m, 'mic');
+const lessonRead = m => ({ n: +m.querySelector('#l_n').value, dir: m.querySelector('#l_dir').value, pz: +m.querySelector('#l_p').value, mic: micRead(m), rep2: segOn(m, 'r2'), click: segOn(m, 'clk') });
+let lessonTab = '';
+// настройки урока курса B1; первый раз — как у «Моих тем»
+const b1Set = () => db.settings.lessonB1 || (db.settings.lessonB1 = (({ n, dir, pz, mic }) => ({ n, dir, pz, mic }))(db.settings.lesson || {}));
 function lessonView() {
-  const S = db.settings.lesson || {}, ds = db.decks.filter(d => lessonPool([d]).length), done = new Set(S.done || []);
-  const on = (S.decks || []).filter(d => ds.includes(d));
-  $app.innerHTML = `<div class="hdr"><h1>Урок</h1></div>` + (!canSay ? `<div class="card">В этом браузере нет голоса для чтения слов.</div>`
-    : !ds.length ? `<div class="card"><div class="hint">Добавьте в тему слова с переводом — из них составится урок.</div></div>`
-    : `<div class="card"><div class="muted small">Темы</div>${ds.map(d => { const p = lessonPool([d]), nn = p.filter(x => !done.has(lkey(x))).length;
+  const S = db.settings.lesson || {}, done = new Set(S.done || []), b1 = lessonTab === 'b1';
+  const ds = db.decks.filter(d => !!b1Of(d) === b1 && lessonPool([d]).length);
+  const tabs = `<div class="seg"><button class="${b1 ? '' : 'on'}" data-act="lessonTab" data-t="">Мои темы</button><button class="${b1 ? 'on' : ''}" data-act="lessonTab" data-t="b1">Курс B1</button></div>`;
+  let body;
+  if (!canSay) body = `<div class="card">В этом браузере нет голоса для чтения слов.</div>`;
+  else if (!ds.length) body = `<div class="card"><div class="hint">${b1 ? 'Добавьте тему курса B1 на главной.' : 'Добавьте в тему слова с переводом — из них составится урок.'}</div></div>`;
+  else if (b1) {
+    const B = b1Set(), cur = ds.includes(B.deck) ? B.deck : ds[0];
+    body = `<div class="card"><div class="muted small">Тема</div>${ds.map(d => { const p = lessonPool([d]), n = p.filter(x => done.has(lkey(x))).length;
+        return `<label class="word" style="cursor:pointer"><input type="radio" name="l_b" class="chk l_b" value="${esc(d)}" ${d === cur ? 'checked' : ''}>${esc(d.slice(B1P.length))} <span class="muted small">· пройдено ${n} из ${p.length}</span></label>`; }).join('')}
+      ${lessonCtl(B)}
+      <button data-act="lessonGo">Начать урок</button></div>`;
+  } else {
+    const on = (S.decks || []).filter(d => ds.includes(d));
+    body = `<div class="card"><div class="muted small">Темы</div>${ds.map(d => { const p = lessonPool([d]), nn = p.filter(x => !done.has(lkey(x))).length;
         return `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk l_d" value="${esc(d)}" ${(on.length ? on.includes(d) : true) ? 'checked' : ''}>${esc(d)} <span class="muted small">· новых ${nn} из ${p.length}</span></label>`; }).join('')}
       ${lessonCtl(S)}
-      <button data-act="lessonGo">Начать урок</button></div>`);
+      <button data-act="lessonGo">Начать урок</button></div>`;
+  }
+  $app.innerHTML = `<div class="hdr"><h1>Урок</h1></div>` + tabs + body;
   lessonWire($app);
 }
-function beginLesson(S, decks) {
-  decks = decks || S.decks;
+// C — настройки звучания (свои у «Моих тем» и у курса B1); пройденное общее — в settings.lesson
+function beginLesson(C, decks) {
+  const S = db.settings.lesson = db.settings.lesson || {};
   const pool = [], seen = new Set();
   lessonPool(decks).forEach(x => { const k = lkey(x); if (!seen.has(k)) { seen.add(k); pool.push(x); } });
   // новое — по порядку темы: цепочки фраз идут от простого к сложному
   let done = new Set(S.done || []), fresh = pool.filter(x => !done.has(lkey(x)));
   if (!fresh.length) { done = new Set(); fresh = pool; } // всё пройдено — по новой
-  fresh = fresh.slice(0, S.n || 8);
+  fresh = fresh.slice(0, C.n || 8);
   const fk = new Set(fresh.map(lkey)), pk = new Set(S.prev || []);
   const prev = pool.filter(x => pk.has(lkey(x)) && !fk.has(lkey(x)));
   const old = shuffle(pool.filter(x => done.has(lkey(x)) && !pk.has(lkey(x)) && !fk.has(lkey(x)))).slice(0, 15);
@@ -1682,7 +1704,7 @@ function beginLesson(S, decks) {
   const steps = c ? SRS.build(c.g, fresh, pool.filter(x => done.has(lkey(x)) && !fk.has(lkey(x)))) : SRS.lesson(fresh, prev, old);
   fresh.forEach(x => done.add(lkey(x)));
   S.done = [...done]; if (!c) S.prev = [...fk]; save();
-  beginListen(steps, c ? decks[0] : 'Урок', { script: true, pz: S.pz || 1, mic: !!S.mic, dir: S.dir || 'ru' });
+  beginListen(steps, c ? decks[0] : 'Урок', { script: true, pz: C.pz || 1, mic: !!C.mic, dir: C.dir || 'ru', rep2: !!C.rep2, click: C.click !== false });
 }
 async function listenAsk(deck) {
   if (!canSay) return alertM('Озвучка недоступна', 'В этом браузере нет голоса для чтения слов.');
@@ -1718,7 +1740,7 @@ function beginListen(items, title, o) {
   if (lis) lsStop();
   const mic = canMic && (o && 'mic' in o ? o.mic : L.mic);
   // с микрофоном — только при включённом экране (в фоне Android микрофон не даёт)
-  lis = { items: script ? items : shuffle(items), i: 0, round: 1, title, playing: true, gen: 0, pz: (o && o.pz) || L.pz || 1, mic: !!mic, after: L.after || 'ru', ord: script ? (o.dir || 'ru') : L.ord || 'en', ph: '', bg: !!BGL && !mic, script };
+  lis = { items: script ? items : shuffle(items), i: 0, round: 1, title, playing: true, gen: 0, pz: (o && o.pz) || L.pz || 1, mic: !!mic, after: L.after || 'ru', ord: script ? (o.dir || 'ru') : L.ord || 'en', rep2: script && !!o.rep2, click: script && !!o.click, ph: '', bg: !!BGL && !mic, script };
   if (lis.mic) {
     const L2 = lis;
     Mic.open().then(ok => { if (!ok && lis === L2) { lis.mic = false; toast('Микрофон недоступен — пауза по длине фразы'); } });
@@ -1728,7 +1750,7 @@ function beginListen(items, title, o) {
     const LN = plug('LocalNotifications'); // уведомление с кнопками управления
     if (LN) LN.checkPermissions().then(p => p.display !== 'granted' && LN.requestPermissions()).catch(() => {});
     const ve = pickEn(), vr = pickRu();
-    BGL.start({ items: lis.items, title, script, pz: lis.pz, after: lis.after, ord: lis.ord, rate: rateOf(), voiceEn: ve ? ve.name : '', voiceRu: vr ? vr.name : '' })
+    BGL.start({ items: lis.items, title, script, pz: lis.pz, after: lis.after, ord: lis.ord, rep2: lis.rep2, click: lis.click, rate: rateOf(), voiceEn: ve ? ve.name : '', voiceRu: vr ? vr.name : '' })
       .catch(e => { toast('Не удалось начать: ' + (e && e.message || e)); lis = null; back('home'); });
     go('listen');
     return;
@@ -1747,7 +1769,7 @@ if (BGL) BGL.addListener('state', s => {
 });
 function lsStop() { if (!lis) return; if (lis.bg) { lis = null; BGL.stop().catch(() => {}); return; } lis.gen++; lis = null; lsHush(); Mic.close(); keepAwake(false); }
 // время на повтор (с) по числу слов английской фразы; recall — вспомнить самому, поэтому дольше. Та же формула в ListenService
-const pzS = (en, ph, k) => { const w = String(en || '').trim().split(/\s+/).length; return Math.min(25, (k || 1) * (ph === 'rep' ? 1.5 + 0.6 * w : 2.5 + 0.8 * w)); };
+const pzS = (en, ph, k) => { const w = String(en || '').trim().split(/\s+/).length; return Math.min(25, (k || 1) * (ph === 'rep' || ph === 'rep2' ?1.5 + 0.6 * w : 2.5 + 0.8 * w)); };
 const canMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 // микрофон: ждём, пока человек заговорит и замолчит (громкость, без распознавания слов)
 const Mic = {
@@ -1797,14 +1819,17 @@ async function lsRun() {
     const it = L.items[L.i];
     if (L.script) { // шаг урока
       const say = async (ph, t, lang) => { lsPaint(ph); await sayP(t, lang); return ok(); }, wait = ph => lsWait(ph, it.en, ok);
+      const en1 = L.ord === 'en', rep = () => lsRep(it.en, ok);
       if (it.k === 'gram') { if (!await say('sayru', it.ru, 'ru-RU')) return; } // строка о грамматике темы
-      else if (it.k === 'build') { // курс: русский → пауза (соберите сами) → англ → пауза (повторите) → англ
-        if (!await say('sayru', it.ru, 'ru-RU') || !await wait('recall') || !await say('en', it.en, 'en-US') || !await wait('rep') || !await say('en', it.en, 'en-US')) return;
-      } else { // всегда одинаково: первый язык → 1 с → второй → пауза (повторите) → английский
-        const en1 = L.ord === 'en';
+      else if (it.k === 'build') { // курс: рус → пауза (соберите сами) → англ → повтор; англ→рус: англ → повтор → рус
+        if (en1 ? !await say('say', it.en, 'en-US') || !await rep() || !await say('ru', it.ru, 'ru-RU')
+          : !await say('sayru', it.ru, 'ru-RU') || !await wait('recall') || !await say('en', it.en, 'en-US') || !await rep()) return;
+      } else if (it.k === 'intro') { // новое: первый язык → 1 с → второй → повтор
         if (!await (en1 ? say('say', it.en, 'en-US') : say('sayru', it.ru, 'ru-RU'))) return;
         await sleepMs(1000); if (!ok()) return;
-        if (!await (en1 ? say('ru', it.ru, 'ru-RU') : say('en', it.en, 'en-US')) || !await wait('rep') || !await say('en', it.en, 'en-US')) return;
+        if (!await (en1 ? say('ru', it.ru, 'ru-RU') : say('en', it.en, 'en-US')) || !await rep()) return;
+      } else { // повтор: только английский → повтор
+        if (!await say('say', it.en, 'en-US') || !await rep()) return;
       }
       await sleepMs(1500); if (!ok()) return;
       lsAdvance(1); continue;
@@ -1828,12 +1853,29 @@ async function lsRun() {
 // пауза на повтор: с микрофоном (только «повторите» за английским) — ждём голос, иначе по длине фразы
 async function lsWait(ph, en, ok) {
   const s = pzS(en, ph, lis.pz);
-  if (ph === 'rep' && lis.mic && Mic.an) {
+  if ((ph === 'rep' || ph === 'rep2') && lis.mic && Mic.an) {
     lsPaint('mic'); await sleepMs(250); if (!ok()) return false; // хвост озвучки
     await Mic.wait(s * 2000 + 2000, ok, () => ok() && lsPaint('micOn'));
     return ok();
   }
   lsPaint(ph); await sleepMs(s * 1000); return ok();
+}
+// урок: повторить вслух один или два раза (между — щелчок, если включён)
+async function lsRep(en, ok) {
+  if (!await lsWait('rep', en, ok)) return false;
+  if (!lis.rep2) return true;
+  if (lis.click) tick();
+  return lsWait('rep2', en, ok);
+}
+// короткий тихий щелчок
+let tickCtx = null;
+function tick() {
+  try {
+    tickCtx = tickCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const c = tickCtx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
+    o.frequency.value = 1200; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.07);
+  } catch (e) {}
 }
 function lsToggle() {
   if (!lis) return;
@@ -1844,14 +1886,14 @@ function lsToggle() {
 function lsJump(d) { if (!lis) return; if (lis.bg) return void BGL.jump({ d }).catch(() => {}); lis.gen++; lsHush(); lsAdvance(d); if (lis.ph === 'done' && d > 0) return; lis.playing = true; lsRun(); }
 function listenView() {
   const L = lis, it = L.cur || L.items[L.i], ph = L.ph;
-  const PH = { say: 'Слушайте', rep: 'Повторите вслух…', ru: 'Перевод', pause: 'Пауза', sayru: 'Слушайте', recall: 'Вспомните по-английски…', en: 'По-английски', ask: 'Слушайте', think: 'Вспомните перевод…', mic: '🎤 Говорите…', micOn: '🎤 Слушаю…' };
+  const PH = { say: 'Слушайте', rep: L.rep2 ? 'Повторите 2 раза…' : 'Повторите вслух…', rep2: 'Ещё раз…', ru: 'Перевод', pause: 'Пауза', sayru: 'Слушайте', recall: 'Вспомните по-английски…', en: 'По-английски', ask: 'Слушайте', think: 'Вспомните перевод…', mic: '🎤 Говорите…', micOn: '🎤 Слушаю…' };
   if (L.script && ph === 'done') {
     $app.innerHTML = `<div class="card center" style="margin-top:40px;padding:28px 14px"><div class="big"><b>Урок окончен</b></div><div class="muted">${L.items.length} шагов</div></div>
       <button data-act="lsQuit">Готово</button>`;
     return;
   }
-  const k = L.script ? it.k : null, KL = { intro: 'Новое', ru2en: 'Повтор', build: 'Соберите фразу', gram: 'Грамматика' };
-  const ruF = k ? k === 'gram' || k === 'build' || L.ord !== 'en' : L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en;
+  const k = L.script ? it.k : null, KL = { intro: 'Новое', ru2en: 'Повтор', build: L.ord === 'en' ? 'Фраза' : 'Соберите фразу', gram: 'Грамматика' };
+  const ruF = k ? k === 'gram' || k !== 'ru2en' && L.ord !== 'en' :L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en;
   const sub = k === 'gram' ? '' : k ? (ph === 'sayru' || ph === 'recall' || ph === 'say' ? '' : ruF ? it.en : it.ru)
     : ruF ? (ph === 'en' || ph === 'pause' ? it.en : '') : it.ru;
   $app.innerHTML = `<div class="rtop"><button class="icon" data-act="lsQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
@@ -1862,7 +1904,7 @@ function listenView() {
       <div class="big"><b style="font-size:30px">${esc(top)}</b></div>
       <div class="muted" style="font-size:18px;margin-top:8px;min-height:1.4em">${esc(sub)}</div>
       <div class="muted" style="margin-top:22px">${PH[ph] || ''}</div>
-      <div class="prog" style="margin:10px auto 0;max-width:220px${ph === 'mic' || ph === 'micOn' ? ';visibility:hidden' : ''}"><i id="ls_bar" style="width:${['rep', 'say', 'recall', 'sayru', 'think', 'ask'].includes(ph) ? 0 : 100}%"></i></div>
+      <div class="prog" style="margin:10px auto 0;max-width:220px${ph === 'mic' || ph === 'micOn' ? ';visibility:hidden' : ''}"><i id="ls_bar" style="width:${['rep', 'rep2', 'say', 'recall', 'sayru', 'think', 'ask'].includes(ph) ? 0 : 100}%"></i></div>
     </div>
     <div class="btnrow" style="margin-top:24px">
       <button class="sec" data-act="lsStep" data-d="-1" aria-label="Предыдущее">⏮</button>
@@ -1870,7 +1912,7 @@ function listenView() {
       <button class="sec" data-act="lsStep" data-d="1" aria-label="Следующее">⏭</button>
     </div>
     <div class="hint center">${L.bg ? 'Можно выключить экран — звук идёт дальше.' : 'Экран не гаснет, пока идёт прослушивание.'}</div>`;
-  if (ph === 'rep' || ph === 'recall' || ph === 'think') { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${pzS(it.en, ph, L.pz)}s linear`; b.style.width = '100%'; }
+  if (ph === 'rep' || ph === 'rep2' || ph === 'recall' || ph === 'think') { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${pzS(it.en, ph, L.pz)}s linear`; b.style.width = '100%'; }
 }
 
 // ---- Тренировка слов: 4 этапа по очереди ----
@@ -2187,17 +2229,24 @@ const A = {
   lsToggle: () => lsToggle(),
   lsStep: el => lsJump(+el.dataset.d),
   deckLesson: async () => {
-    const d = R.arg, S = db.settings.lesson = db.settings.lesson || {};
+    const d = R.arg, S = b1Of(d) ? b1Set() : db.settings.lesson = db.settings.lesson || {};
     const r = await modal({ title: 'Урок · ' + d, html: lessonCtl(S), read: lessonRead,
       buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Начать', v: 'ok' }], onOpen: lessonWire });
     if (!r) return;
     Object.assign(S, r.data); save();
     beginLesson(S, [d]);
   },
+  lessonTab: el => { lessonTab = el.dataset.t; lessonView(); },
   lessonGo: () => {
+    if (lessonTab === 'b1') {
+      const b = document.querySelector('.l_b:checked');
+      if (!b) return toast('Выберите тему');
+      return beginLesson(Object.assign(b1Set(), { deck: b.value }, lessonRead($app)), [b.value]);
+    }
     const ds = [...document.querySelectorAll('.l_d:checked')].map(x => x.value);
     if (!ds.length) return toast('Отметьте хотя бы одну тему');
-    beginLesson(db.settings.lesson = Object.assign(db.settings.lesson || {}, Object.assign({ decks: ds }, lessonRead($app))));
+    const S = db.settings.lesson = Object.assign(db.settings.lesson || {}, { decks: ds }, lessonRead($app));
+    beginLesson(S, ds);
   },
   lsQuit: () => back('home'),
   renameDeck: async () => {
