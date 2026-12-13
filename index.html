@@ -440,12 +440,14 @@ const SRS = (() => {
     return ws;
   }
   // ответ Tatoeba -> до 6 коротких предложений со словом и русским переводом [{ en, ru }]
-  function pickExs(d, en) {
-    const out = [];
+  // без имён и названий: заглавная буква в середине (кроме I) — пропускаем
+  const hasNames = t => t.split(/\s+/).slice(1).some(w => /^[^A-Za-z]*[A-Z]/.test(w) && !/^[^A-Za-z]*I(?![A-Za-z])/.test(w));
+  function pickExs(d, en, have) {
+    const out = (have || []).slice();
     for (const s of (d && Array.isArray(d.data) ? d.data : [])) {
       const t = String(s && s.text || '').trim(), n = t.split(/\s+/).length;
       const tr = ((s && s.translations) || []).flat().find(x => x && x.lang === 'rus' && x.text);
-      if (!tr || n < 3 || n > 14 || !clozeIn(t, en) || out.some(o => o.en === t)) continue;
+      if (!tr || n < 3 || n > 14 || hasNames(t) || !clozeIn(t, en) || out.some(o => o.en === t)) continue;
       out.push({ en: t, ru: String(tr.text).trim() });
       if (out.length >= 6) break;
     }
@@ -616,7 +618,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '11.12-3';
+const VERSION = '13.12-1';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1131,8 +1133,8 @@ function topic() {
     <div class="muted small">${meta}</div>
     ${b1Of(d) ? `<div class="muted small" style="margin:2px 0 6px">${esc(b1Of(d).g)}</div>` : ''}
     ${cs.length ? bar(k, true) : ''}
-    ${selMode || !canSay || !lessonPool([d]).length ? '' : `<button class="withic" data-act="deckLesson">${svg('lesson')}Урок</button>`}
-    ${selMode ? '' : `<button ${canSay && lessonPool([d]).length ? 'class="sec" ' : ''}data-act="deckTrain" ${cs.length ? '' : 'disabled'} style="margin-top:${cs.length ? 0 : 10}px">${trainLbl}</button>`}
+    ${selMode || !canSay || !lessonPool([d]).length ? '' : `<button class="sec withic" data-act="deckLesson">${svg('lesson')}Урок</button>`}
+    ${selMode ? '' : `<button class="sec" data-act="deckTrain" ${cs.length ? '' : 'disabled'} style="margin-top:${cs.length ? 0 : 10}px">${trainLbl}</button>`}
     ${selMode || !canSay || !listenItems([d]).length ? '' : `<button class="sec withic" data-act="listenAsk">${svg('say')}Слушать по кругу</button>`}
     <div class="seg"><button class="${topicTab === 'words' ? 'on' : ''}" data-act="tTab" data-t="words">Слова ${cs.length}</button><button class="${topicTab === 'texts' ? 'on' : ''}" data-act="tTab" data-t="texts">Тексты ${ts.length}</button></div>
     ${body}${selMode ? '<div id="selbar"></div>' : ''}`;
@@ -2038,18 +2040,26 @@ function clozeFor(c) {
   const ok = pool.map(p => { const m = p.en && SRS.clozeIn(p.en, c.en); return m && Object.assign(m, { ru: p.ru || '' }); }).filter(Boolean);
   return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
 }
-// примеры из Tatoeba (с русским переводом) для слов без них; один раз на карточку, в фоне
+// примеры из Tatoeba (с русским переводом) для слов без них; один раз на карточку, в фоне.
+// Сначала фразы, озвученные носителями (самые естественные), если их меньше двух — написанные носителями и одобренные
+const EXS_V = 2;
 async function fetchExs(ids) {
   let n = 0;
   for (const id of ids) {
     const c = card(id);
-    if (!c || c.exs) continue;
+    if (!c || (c.exs && c.exsV === EXS_V)) continue;
     const w = String(c.en).split('/')[0].trim().replace(/^to\s+/i, '');
+    const base = 'https://api.tatoeba.org/unstable/sentences?lang=eng&sort=random&limit=30&trans:lang=rus&q=' + encodeURIComponent(w) + '&';
     try {
-      const r = await fetch('https://api.tatoeba.org/unstable/sentences?lang=eng&sort=random&limit=30&trans:lang=rus&q=' + encodeURIComponent(w));
-      if (!r.ok) continue;
-      const j = await r.json(), live = card(id);
-      if (live) { live.exs = SRS.pickExs(j, c.en); n++; }
+      let exs = [];
+      for (const f of ['has_audio=yes', 'is_native=yes&is_unapproved=no&is_orphan=no']) {
+        const r = await fetch(base + f);
+        if (!r.ok) continue;
+        exs = SRS.pickExs(await r.json(), c.en, exs);
+        if (exs.length >= 2) break;
+      }
+      const live = card(id);
+      if (live) { live.exs = exs; live.exsV = EXS_V; n++; }
     } catch (e) { break; }
   }
   if (n) save();
