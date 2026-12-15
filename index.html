@@ -117,6 +117,8 @@ details.grp>.gb{padding:0 14px 14px}
 .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--sec);margin:6px 0 0}
 .bar i{display:block;height:100%}
 .bar.thick{height:10px;border-radius:5px;margin:8px 0}
+.vtop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.vbig{font-size:28px;font-weight:800;line-height:1.1}.vbig small{font-size:15px;font-weight:600;color:var(--muted)}.vpct{color:var(--accent);font-weight:700;font-size:15px;white-space:nowrap}
+.vleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}.vleg span{display:flex;align-items:center;gap:5px}
 .chev{color:var(--muted);display:flex}.chev svg{width:18px;height:18px}
 /* чтение текста */
 .reader{font-size:17px;line-height:1.7}
@@ -726,7 +728,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '15.12-2';
+const VERSION = '15.12-3';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1882,7 +1884,9 @@ function verbsView() {
       <button class="icon" data-act="edit" data-id="${c.id}" aria-label="Изменить" title="Изменить">✎</button>
       ${c.ipa && !three ? `<div class="vru">${esc(c.ipa)}</div>` : ''}<div class="vru">${esc(c.ru)}</div></div>`;
   };
-  $app.innerHTML = hdr + `<div class="muted small">${[cs.length + ' ' + plural(cs.length, ['глагол', 'глагола', 'глаголов']), ...STS.filter(s => k[s]).map(s => ST[s].toLowerCase() + ' ' + k[s])].join(' · ')}</div>${bar(k, true)}
+  const pct = Math.round((k.learned || 0) / cs.length * 100);
+  $app.innerHTML = hdr + `<div class="card vtot"><div class="vtop"><div class="vbig">${cs.length} <small>${plural(cs.length, ['глагол', 'глагола', 'глаголов'])}</small></div><div class="vpct">выучено ${k.learned || 0} · ${pct}%</div></div>${bar(k, true)}
+    <div class="vleg">${STS.map(s => `<span><i class="dot" style="background:var(--s-${s})"></i>${ST[s].toLowerCase()} ${k[s] || 0}</span>`).join('')}</div></div>
     ${actBtns(k, fresh, cs.length, false, canSay)}
     <input id="v_q" type="search" placeholder="Поиск: go, идти…" autocomplete="off">
     <div class="card list">${cs.map(row).join('')}</div>`;
