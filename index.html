@@ -130,7 +130,7 @@ details.grp>.gb{padding:0 14px 14px}
 .seghead{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-weight:600}
 .seghead a{font-weight:400;font-size:14px}
 /* тренировка */
-.rtop{display:flex;align-items:center;gap:10px;margin-bottom:6px}.rtop .snd{width:34px;height:34px}.rtop .snd svg{width:20px;height:20px}.rtop .snd.off{color:var(--muted)}
+.rtop{display:flex;align-items:center;gap:10px;margin-bottom:6px}.tmr{font-size:13px;color:var(--muted);margin:0 2px 8px;cursor:pointer}.tmr b{color:var(--text);font-weight:600}.trows div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--cline)}.trows div:last-child{border:0}.rtop .snd{width:34px;height:34px}.rtop .snd svg{width:20px;height:20px}.rtop .snd.off{color:var(--muted)}
 .steps{display:flex;gap:4px;flex:1}
 .steps i{flex:1;height:6px;border-radius:3px;background:var(--sec)}
 .steps i.done{background:var(--goodb)}.steps i.cur{background:var(--accent)}
@@ -675,7 +675,7 @@ ${text}`;
     const cards = pick(a.cards, b.cards), texts = pick(a.texts, b.texts);
     const used = new Set([...cards, ...texts].map(x => String(x.deck || '').toLowerCase()));
     const decks = mergeDecks([...(a.decks || []), ...(b.decks || [])], []).filter(d => used.has(d.toLowerCase()) || !((delDecks[d] || 0) > (deckTs[d] || 0)));
-    return Object.assign({}, a, { cards, texts, courses: pick(a.courses, b.courses), decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs, heard: mx(a.heard, b.heard) });
+    return Object.assign({}, a, { cards, texts, courses: pick(a.courses, b.courses), decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs, heard: mx(a.heard, b.heard), time: mx(a.time, b.time) });
   }
   // урок: новое вводится по одному и звучит снова через растущие промежутки (в шагах)
   // урок (свои темы и курс B1): фразы по порядку, каждая возвращается через 3, 7, 15 шагов, в конце — все новые;
@@ -730,7 +730,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '15.12-5';
+const VERSION = '15.12-6';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1214,6 +1214,7 @@ function home() {
     : n ? `<div class="due"><b>${n}</b><span>${plural(n, ['слово', 'слова', 'слов'])} пора повторить${k.due && n - k.due ? `<br><small>новых: ${n - k.due}</small>` : ''}</span><button data-act="start">Начать</button></div>`
     : `<div class="rest">На сегодня всё повторено.${isFinite(next) ? ' Следующее повторение: ' + fmtDue(next) + '.' : ''}</div>`;
   $app.innerHTML = `<div class="hdr"><h1>Главная</h1>${canSay && db.cards.length ? `<button class="icon fill" data-act="listenAsk" aria-label="Слушать слова" title="Слушать слова">${svg('say')}</button>` : ''}<button class="icon fill" data-act="homeMenu" aria-label="Меню" title="Меню">${svg('more', 3)}</button><button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
+    <div class="tmr" id="tmr" data-act="timeInfo">${tLine()}</div>
     ${top}
     ${(ld => (own => (own.length ? crsHead('own', secName('own', 'Мои темы') + ' · ' + own.length, dueOf(own, now)) : '') + (secShut('own') ? '' : own.map(d => {
       const cs = deckCards(d), tk = SRS.counts(cs, now), tn = deckTexts(d).length;
@@ -1791,6 +1792,31 @@ async function scheduleReminders(ask) {
 // ---- Прослушивание: слово → пауза для повтора → перевод, по кругу ----
 const KA = plug('KeepAwake');
 let lis = null, wakeL = null;
+// ---- Время занятий: db.time[ГГГГ-ММ-ДД] = секунды (местный день). Считается: экран открыт и были нажатия за 3 мин, или идёт урок / «Слушать по кругу» (и в фоне) ----
+const dKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+let tLast = Date.now(), tIn = Date.now(), tDirty = 0;
+function tTick() {
+  const now = Date.now(), dt = now - tLast; tLast = now;
+  const add = lis && lis.playing ? Math.min(dt, 3 * 3600e3) : document.visibilityState === 'visible' && now - tIn < 180e3 ? Math.min(dt, 60e3) : 0;
+  if (add > 0) { const T = db.time = db.time || {}, k = dKey(now); T[k] = (T[k] || 0) + Math.round(add / 1000); tDirty += add; }
+  if (tDirty >= 60e3 || (tDirty && document.visibilityState !== 'visible')) { tDirty = 0; rawSave(); }
+  const el = document.getElementById('tmr'); if (el) el.innerHTML = tLine();
+}
+const tSum = f => Object.entries(db.time || {}).reduce((a, [k, v]) => a + (f(k) ? v : 0), 0);
+const tFmt = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? h + ' ч' + (m % 60 && h < 10 ? ' ' + String(m % 60).padStart(2, '0') + ' мин' : '') : m + ' мин'; };
+const tWeek = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dKey(d); };
+const tLine = () => { const td = dKey(Date.now()), wk = tWeek(); return `⏱ сегодня <b>${tFmt(tSum(k => k === td))}</b> · неделя <b>${tFmt(tSum(k => k >= wk))}</b> · всего <b>${tFmt(tSum(() => true))}</b>`; };
+function tStreak() {
+  const T = db.time || {}, d = new Date(); let n = 0;
+  if (!((T[dKey(d)] || 0) >= 60)) d.setDate(d.getDate() - 1);
+  while ((T[dKey(d)] || 0) >= 60) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+if (typeof document !== 'undefined') {
+  setInterval(tTick, 15000);
+  document.addEventListener('visibilitychange', () => { tTick(); if (document.visibilityState === 'visible') tIn = Date.now(); });
+  ['pointerdown', 'keydown', 'touchstart'].forEach(e => document.addEventListener(e, () => { tIn = Date.now(); }, { passive: true, capture: true }));
+}
 function keepAwake(on) {
   if (KA) return void (on ? KA.keepAwake() : KA.allowSleep()).catch(() => {});
   if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wakeL = w; }).catch(() => {});
@@ -2545,6 +2571,12 @@ const g = id => document.getElementById(id);
 const A = {
   tab: el => { if (R.v === el.dataset.v) { window.scrollTo(0, 0); render(); } else go(el.dataset.v); },
   back: el => back(el.dataset.f, el.dataset.a),
+  timeInfo: () => {
+    tTick();
+    const td = new Date(), y = new Date(); y.setDate(y.getDate() - 1);
+    const mo = dKey(td).slice(0, 7), rows = [['Сегодня', tFmt(tSum(k => k === dKey(td)))], ['Вчера', tFmt(tSum(k => k === dKey(y)))], ['Эта неделя', tFmt(tSum(k => k >= tWeek()))], ['Этот месяц', tFmt(tSum(k => k.startsWith(mo)))], ['Всего', tFmt(tSum(() => true))], ['Дней подряд', tStreak()]];
+    modal({ title: 'Время занятий', html: `<div class="trows">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>` });
+  },
   sndTog: el => {
     db.settings.autoSay = !sndOn(); save();
     el.classList.toggle('off', !sndOn()); el.innerHTML = svg(sndOn() ? 'say' : 'mute');
