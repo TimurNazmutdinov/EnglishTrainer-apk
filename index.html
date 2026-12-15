@@ -40,7 +40,7 @@ button.opt.wrong{background:var(--bad);border-color:var(--badb)}
 button.sm{width:auto;padding:8px 14px;margin:0}
 button.mini{width:auto;margin:0;padding:4px 10px;font-size:13px;background:var(--sec);color:var(--sec-text);border-radius:8px;display:inline-flex;align-items:center;gap:4px}
 button.mini svg{width:16px;height:16px}
-button.act{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px}button.act svg{width:24px;height:24px;flex:none}button.act span{display:flex;flex-direction:column;gap:1px}button.act small{font-size:12px;font-weight:400;opacity:.8}
+button.act{display:flex;align-items:center;gap:10px;text-align:left;padding:7px 12px}button.act svg{width:22px;height:22px;flex:none}button.act span{display:flex;flex-direction:column;gap:0;min-width:0}button.act small{font-size:12px;font-weight:400;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.withic{display:flex;align-items:center;justify-content:center;gap:8px}button.withic svg{width:20px;height:20px}
 .icon{width:38px;height:38px;padding:0;margin:0;border-radius:50%;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none}
 .icon:hover{background:var(--sec)}
@@ -86,7 +86,7 @@ details.grp>.gb{padding:0 14px 14px}
 .tcard .tm{flex:1;min-width:0}
 .tcard.off{opacity:.6}.tcard.off .tmeta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sect{color:var(--muted);font-size:13px;font-weight:600;margin:16px 2px 6px}
-.sect.crs{display:flex;align-items:center;justify-content:space-between;gap:8px}.sect.crs .icon{width:30px;height:30px;flex:none}.sect.crs .icon svg{width:18px;height:18px}
+.sect.crs{display:flex;align-items:center;justify-content:space-between;gap:8px}.sect.fold{justify-content:flex-start;gap:6px;cursor:pointer;user-select:none}.sect.fold .stt{flex:1;min-width:0}.sect.fold .sarr{width:14px;flex:none}.sect.fold .pill{font-size:11px;padding:0 6px}.sect.crs .icon{width:30px;height:30px;flex:none}.sect.crs .icon svg{width:18px;height:18px}
 .mp{display:grid;grid-template-columns:1fr minmax(120px,48%);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--cline)}
 .mp select{margin:0;padding:8px}.mph{font-size:12px;font-weight:600;color:var(--muted);padding-top:2px}.mpl{min-width:0}.mpl b{display:block}.mpl .muted{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vrow{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--cline);cursor:pointer}
@@ -101,7 +101,8 @@ details.grp>.gb{padding:0 14px 14px}
 .legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 2px 0}
 .legend2 span{display:flex;align-items:center;gap:5px}
 /* тема */
-.seg{display:flex;background:var(--sec);border-radius:10px;padding:3px;margin:4px 0 10px}
+.seg{display:flex;background:var(--sec);border-radius:10px;padding:3px;margin:8px 0}
+.card.vtot{margin-bottom:0}#v_q{margin:8px 0}
 .seg button{flex:1;margin:0;padding:7px;background:transparent;color:var(--sec-text);border-radius:8px;font-size:15px}
 .seg button.on{background:var(--card);font-weight:700;box-shadow:var(--shadow)}
 .word{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--cline);cursor:pointer;color:var(--text);font-size:15px}
@@ -129,7 +130,7 @@ details.grp>.gb{padding:0 14px 14px}
 .seghead{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-weight:600}
 .seghead a{font-weight:400;font-size:14px}
 /* тренировка */
-.rtop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.rtop{display:flex;align-items:center;gap:10px;margin-bottom:6px}.rtop .snd{width:34px;height:34px}.rtop .snd svg{width:20px;height:20px}.rtop .snd.off{color:var(--muted)}
 .steps{display:flex;gap:4px;flex:1}
 .steps i{flex:1;height:6px;border-radius:3px;background:var(--sec)}
 .steps i.done{background:var(--goodb)}.steps i.cur{background:var(--accent)}
@@ -729,7 +730,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '15.12-4';
+const VERSION = '15.12-5';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1046,6 +1047,7 @@ const I = {
   back: '<path d="M15 5l-7 7 7 7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   say: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
+  mute: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9l5 6M21 9l-5 6"/>',
   chev: '<path d="M9 5l7 7-7 7"/>'
 };
 const svg = (n, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
@@ -1090,6 +1092,9 @@ function say(text, slow) {
   if (!canSay || !t) return;
   sayWith(t, pickEn(), rateOf(slow));
 }
+// кнопка звука в заданиях и упражнениях = настройка «Произносить автоматически»
+const sndOn = () => db.settings.autoSay !== false;
+const sndBtn = () => canSay ? `<button class="icon fill snd${sndOn() ? '' : ' off'}" data-act="sndTog" aria-label="Звук" title="Звук">${svg(sndOn() ? 'say' : 'mute')}</button>` : '';
 const autoSay = t => { if (db.settings.autoSay !== false) setTimeout(() => say(t), 150); };
 const sayBtn = (t, cls) => canSay && t ? `<button class="${cls || 'icon'}" data-act="say" data-t="${esc(t)}" title="Озвучить" aria-label="Озвучить">${svg('say')}</button>` : '';
 
@@ -1210,13 +1215,13 @@ function home() {
     : `<div class="rest">На сегодня всё повторено.${isFinite(next) ? ' Следующее повторение: ' + fmtDue(next) + '.' : ''}</div>`;
   $app.innerHTML = `<div class="hdr"><h1>Главная</h1>${canSay && db.cards.length ? `<button class="icon fill" data-act="listenAsk" aria-label="Слушать слова" title="Слушать слова">${svg('say')}</button>` : ''}<button class="icon fill" data-act="homeMenu" aria-label="Меню" title="Меню">${svg('more', 3)}</button><button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
     ${top}
-    ${(ld => (own => (own.length ? '<div class="sect">Мои темы</div>' : '') + own.map(d => {
+    ${(ld => (own => (own.length ? crsHead('own', secName('own', 'Мои темы') + ' · ' + own.length, dueOf(own, now)) : '') + (secShut('own') ? '' : own.map(d => {
       const cs = deckCards(d), tk = SRS.counts(cs, now), tn = deckTexts(d).length;
       const tp = tn ? textsProg(d, ld) : { n: 0, all: 0 };
       const meta = (cs.length ? words(cs.length) + (tk.learned ? ' · выучено ' + tk.learned : '') : tn ? '' : 'нет слов') + (tn ? (cs.length ? ' · ' : '') + textsN(tn) + (tp.all ? ' · фразы ' + tp.n + ' из ' + tp.all : '') : '');
       const pill = tk.due ? `<span class="pill" title="Пора повторить">${tk.due}</span>` : cs.length && tk.learned === cs.length ? '<span class="pill done">✓</span>' : '';
       return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${esc(d)}</div><div class="tmeta">${meta}</div>${cs.length ? bar(tk) : ''}${tp.all ? pbar(tp.n, tp.all, cs.length ? 'ph' : '') : ''}</div>${pill}</div>`;
-    }).join(''))(db.decks.filter(d => !isB1(d) && d !== VERBS && !crsOf(d))))(lessonDone())}${b1Block(now)}${crsBlocks(now)}
+    }).join('')))(db.decks.filter(d => !isB1(d) && d !== VERBS && !crsOf(d))))(lessonDone())}${b1Block(now)}${crsBlocks(now)}
     ${db.cards.length ? `<div class="legend2">${STS.map(s => `<span><i class="dot" style="background:var(--s-${s})"></i>${ST[s].toLowerCase()}</span>`).join('')}<span><span class="pill" style="font-size:11px;padding:0 6px">5</span> повторить</span></div>` : ''}`;
 }
 
@@ -1242,7 +1247,7 @@ function topic() {
     }).join('') : `<div class="card muted">Сюда можно добавить статью, скрипт видео или список фраз. По ним будут упражнения: вписать слово в предложение, собрать фразу, диктант, перевод фраз.</div>`) +
       `<button class="sec" data-act="addText">＋ Текст, видео или фразы</button>`;
   }
-  $app.innerHTML = `<div class="hdr"><button class="icon back" data-act="back" data-f="home" aria-label="Назад">${svg('back')}</button><h1>${esc(d)}</h1><button class="icon fill" data-act="deckMenu" aria-label="Меню темы" title="Меню темы">${svg('more', 3)}</button></div>
+  $app.innerHTML = `<div class="hdr"><button class="icon back" data-act="back" data-f="home" aria-label="Назад">${svg('back')}</button><h1>${esc(deckTitle(d))}</h1><button class="icon fill" data-act="deckMenu" aria-label="Меню темы" title="Меню темы">${svg('more', 3)}</button></div>
     <div class="muted small">${meta}</div>
     ${(b1Of(d) || crsOf(d) || {}).g ? `<div class="muted small" style="margin:2px 0 6px">${esc((b1Of(d) || crsOf(d)).g)}</div>` : ''}
     ${cs.length ? bar(k, true) : ''}
@@ -1832,16 +1837,24 @@ function b1Add(i) {
 const b1Of = d => COURSE_B1.find(c => b1Deck(c) === d);
 // свои курсы (загружены из таблицы): db.courses [{ id, name, topics: [{ t, g }] }], темы «Курс · Тема», фразы — обычные карточки
 const crsDeck = (c, t) => c.name + ' · ' + t.t;
+// заголовок темы с учётом переименованного раздела
+const deckTitle = d => {
+  for (const c of db.courses || []) for (const t of c.topics) if (crsDeck(c, t) === d) return secName(c.id, c.name) + ' · ' + t.t;
+  return isB1(d) && (db.settings.secNames || {}).b1 ? secName('b1', '') + ' · ' + d.slice(B1P.length) : d;
+};
 const crsOf = d => { for (const c of db.courses || []) for (const t of c.topics) if (crsDeck(c, t) === d) return t; return null; };
-const crsHead = (id, t) => `<div class="sect crs"><span>${esc(t)}</span><button class="icon" data-act="crsMenu" data-id="${id}" aria-label="Меню курса" title="Меню курса">${svg('more', 3)}</button></div>`;
+// разделы главной: своё название (только показ, темы не переименовываются) и свёрнут/развёрнут
+const secName = (id, def) => ((db.settings.secNames || {})[id] || def);
+const secShut = id => !!(db.settings.secFold || {})[id];
+const crsHead = (id, t, due) => `<div class="sect crs fold" data-act="secFold" data-id="${id}"><span class="sarr">${secShut(id) ? '▸' : '▾'}</span><span class="stt">${esc(t)}</span>${due ? `<span class="pill" title="Пора повторить">${due}</span>` : ''}<button class="icon" data-act="crsMenu" data-id="${id}" aria-label="Меню курса" title="Меню курса">${svg('more', 3)}</button></div>`;
 function crsBlocks(now) {
   const ld = lessonDone();
-  return (db.courses || []).map(c => crsHead(c.id, c.name + ' · ' + c.topics.length + ' ' + plural(c.topics.length, ['тема', 'темы', 'тем'])) + c.topics.map((t, i) => {
+  return (db.courses || []).map(c => crsHead(c.id, secName(c.id, c.name) + ' · ' + c.topics.length + ' ' + plural(c.topics.length, ['тема', 'темы', 'тем']), dueOf(c.topics.map(t => crsDeck(c, t)), now)) + (secShut(c.id) ? '' : c.topics.map((t, i) => {
     const d = crsDeck(c, t); if (!db.decks.includes(d)) return '';
     const cs = deckCards(d), tk = SRS.counts(cs, now), n = doneOf(cs, now, ld);
     const pill = tk.due ? `<span class="pill" title="Пора повторить">${tk.due}</span>` : cs.length && n === cs.length ? '<span class="pill done">✓</span>' : '';
     return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${i + 1}. ${esc(t.t)}</div><div class="tmeta">выучено ${n} из ${cs.length}${t.g ? ' · ' + esc(t.g) : ''}</div>${pbar(n, cs.length)}</div>${pill}</div>`;
-  }).join('')).join('');
+  }).join(''))).join('');
 }
 // ---- Неправильные глаголы: карточки темы VERBS, англ — «go – went – gone», транскрипция так же через «–» ----
 // удаление нескольких тем галочками: свои, темы курсов, B1, глаголы
@@ -1912,11 +1925,14 @@ function textsProg(d, ld) {
   deckTexts(d).forEach(t => { const ok = new Set(t.ok || []); textSents(t).forEach(x => { all++; const k = uk(x); if (ok.has(k) || ld.has(k)) n++; }); });
   return { n, all };
 }
+const dueOf = (ds, now) => ds.reduce((a, d) => a + SRS.counts(deckCards(d), now).due, 0);
 const doneOf = (cs, now, ld) => cs.filter(c => SRS.status(c, now) === 'learned' || ld.has(lkey(c))).length;
 const pbar = (n, all, cls) => `<div class="prog pbar${cls ? ' ' + cls : ''}"><i style="width:${all ? Math.round(n / all * 100) : 0}%"></i></div>`;
 function b1Block(now) {
   const ld = lessonDone(), on = COURSE_B1.filter(b1Has).length;
-  return crsHead('b1', `Курс B1 · ${on} из ${COURSE_B1.length} тем`) + COURSE_B1.map((c, i) => {
+  const head = crsHead('b1', `${secName('b1', 'Курс B1')} · ${on} из ${COURSE_B1.length} тем`, dueOf(db.decks.filter(isB1), now));
+  if (secShut('b1')) return head;
+  return head + COURSE_B1.map((c, i) => {
     const d = b1Deck(c);
     if (!b1Has(c)) return `<div class="tcard" data-act="b1Add" data-i="${i}"><div class="tm"><div class="tname">${i + 1}. ${esc(c.t)}</div><div class="tmeta">0 из ${c.p.length} · ${esc(c.g)}</div>${pbar(0, c.p.length)}</div></div>`;
     const cs = deckCards(d), tk = SRS.counts(cs, now), n = doneOf(cs, now, ld);
@@ -1953,7 +1969,7 @@ const b1Set = () => db.settings.lessonB1 || (db.settings.lessonB1 = (({ n, dir, 
 function lessonView() {
   const S = db.settings.lesson || {}, done = new Set(S.done || []), b1 = lessonTab === 'b1';
   const ds = db.decks.filter(d => !!b1Of(d) === b1 && d !== VERBS && lessonPool([d]).length);
-  const tabs = `<div class="seg"><button class="${b1 ? '' : 'on'}" data-act="lessonTab" data-t="">Мои темы</button><button class="${b1 ? 'on' : ''}" data-act="lessonTab" data-t="b1">Курс B1</button></div>`;
+  const tabs = `<div class="seg"><button class="${b1 ? '' : 'on'}" data-act="lessonTab" data-t="">Мои темы</button><button class="${b1 ? 'on' : ''}" data-act="lessonTab" data-t="b1">${esc(secName('b1', 'Курс B1'))}</button></div>`;
   let body;
   if (!canSay) body = `<div class="card">В этом браузере нет голоса для чтения слов.</div>`;
   else if (!ds.length) body = `<div class="card"><div class="hint">${b1 ? 'Добавьте тему курса B1 на главной.' : 'Добавьте в тему слова с переводом — из них составится урок.'}</div></div>`;
@@ -2378,7 +2394,7 @@ function reviewView() {
   if (sess.done) return wordsDone();
   let st = curStage();
   const total = sess.stages.length;
-  const top = `<div class="rtop"><button class="icon" data-act="leave" aria-label="Закончить" title="Закончить">${svg('close')}</button><div class="steps">${sess.stages.map((s, j) => `<i class="${j < sess.si ? 'done' : j === sess.si ? 'cur' : ''}"></i>`).join('')}</div></div>`;
+  const top = `<div class="rtop"><button class="icon" data-act="leave" aria-label="Закончить" title="Закончить">${svg('close')}</button><div class="steps">${sess.stages.map((s, j) => `<i class="${j < sess.si ? 'done' : j === sess.si ? 'cur' : ''}"></i>`).join('')}</div>${sndBtn()}</div>`;
   if (sess.intro) {
     $app.innerHTML = top + `<div class="card center" style="margin-top:20px"><div class="muted">Тренировка · этап ${sess.si + 1} из ${total}</div><div class="big"><b>${stageName(st)}</b></div>
       <button data-act="stageGo" style="margin-top:16px">Начать<span class="kbhint"> (Enter)</span></button></div>`;
@@ -2477,7 +2493,7 @@ function finishWords() {
 // ---- Упражнения по тексту ----
 function textReview() {
   const t = textById(sess.tid), it = sess.items[sess.i];
-  const top = `<div class="rtop"><button class="icon" data-act="leave" aria-label="Закончить" title="Закончить">${svg('close')}</button><div class="prog" style="flex:1;margin:0"><i style="width:${Math.round(sess.i / sess.items.length * 100)}%"></i></div><span class="muted small">${Math.min(sess.i + 1, sess.items.length)}/${sess.items.length}</span></div>`;
+  const top = `<div class="rtop"><button class="icon" data-act="leave" aria-label="Закончить" title="Закончить">${svg('close')}</button><div class="prog" style="flex:1;margin:0"><i style="width:${Math.round(sess.i / sess.items.length * 100)}%"></i></div><span class="muted small">${Math.min(sess.i + 1, sess.items.length)}/${sess.items.length}</span>${sndBtn()}</div>`;
   if (!it) {
     $app.innerHTML = top + `<div class="card center" style="margin-top:20px"><div class="big">Готово!</div><div class="huge">${sess.items.length - sess.wrong}/${sess.items.length}</div><div class="muted">${TEX[sess.type][0]} · ${esc(t ? t.title : '')}</div></div>
       <div class="btnrow"><button class="sec" data-act="exAgain">Ещё раз</button><button data-act="leave">Готово</button></div>`;
@@ -2529,6 +2545,12 @@ const g = id => document.getElementById(id);
 const A = {
   tab: el => { if (R.v === el.dataset.v) { window.scrollTo(0, 0); render(); } else go(el.dataset.v); },
   back: el => back(el.dataset.f, el.dataset.a),
+  sndTog: el => {
+    db.settings.autoSay = !sndOn(); save();
+    el.classList.toggle('off', !sndOn()); el.innerHTML = svg(sndOn() ? 'say' : 'mute');
+    if (!sndOn()) { try { const T = plug('TextToSpeech'); if (T) T.stop().catch(() => {}); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+    toast(sndOn() ? 'Звук включён' : 'Звук выключен');
+  },
   say: el => say(el.dataset.field ? g(el.dataset.field).value : el.dataset.t),
   edit: el => go('edit', el.dataset.id),
   openDeck: el => go('topic', el.dataset.d),
@@ -2548,12 +2570,22 @@ const A = {
       snap('Перед удалением глаголов'); db.cards = db.cards.filter(c => !isVerb(c)); db.decks = db.decks.filter(d => d !== VERBS); if (!db.decks.length) db.decks = ['Мои']; save(); render();
     }
   },
+  secFold: el => { const f = db.settings.secFold = db.settings.secFold || {}, id = el.dataset.id; if (f[id]) delete f[id]; else f[id] = 1; save(); render(); },
   crsMenu: async el => {
-    const b1 = el.dataset.id === 'b1', c = b1 ? null : db.courses.find(x => x.id === el.dataset.id);
-    if (!b1 && !c) return;
-    const name = b1 ? 'Курс B1' : c.name, ds = b1 ? db.decks.filter(isB1) : c.topics.map(t => crsDeck(c, t)).filter(d => db.decks.includes(d));
-    if (b1 && !ds.length) return toast('Темы курса B1 ещё не добавлены');
-    const v = await menuM(name, [...(b1 ? [] : [['import', 'Дополнить из таблицы']]), ...(ds.length ? [['deltop', 'Удалить темы курса…']] : []), ...(ds.length || !b1 ? [['del', 'Удалить курс целиком', 'bad']] : [])]);
+    const id = el.dataset.id, own = id === 'own', b1 = id === 'b1', c = b1 || own ? null : db.courses.find(x => x.id === id);
+    if (!b1 && !own && !c) return;
+    const def = own ? 'Мои темы' : b1 ? 'Курс B1' : c.name;
+    const rename = async () => {
+      const v = await promptM('Название раздела', secName(id, def)); if (!v) return;
+      const n = db.settings.secNames = db.settings.secNames || {};
+      if (v === def) delete n[id]; else n[id] = v;
+      save(); render(); toast('Сохранено');
+    };
+    if (own) { if (await menuM(secName(id, def), [['ren', 'Переименовать']]) === 'ren') rename(); return; }
+    const name = secName(id, def), ds = b1 ? db.decks.filter(isB1) : c.topics.map(t => crsDeck(c, t)).filter(d => db.decks.includes(d));
+    
+    const v = await menuM(name, [['ren', 'Переименовать'], ...(b1 ? [] : [['import', 'Дополнить из таблицы']]), ...(ds.length ? [['deltop', 'Удалить темы курса…']] : []), ...(ds.length || !b1 ? [['del', 'Удалить курс целиком', 'bad']] : [])]);
+    if (v === 'ren') return rename();
     if (v === 'import') { imp = { kind: 'course', rows: null, map: [], header: false, deck: '', name: c.name, res: null }; go('impcourse'); return; }
     if (v === 'deltop') return delDecksAsk(ds, 'Удалить темы: ' + name);
     if (v !== 'del' || !await confirmM('Удалить курс «' + name + '» целиком?', `Удалятся темы курса и их фразы (${words(db.cards.filter(x => ds.includes(x.deck)).length)}).${b1 ? ' Курс B1 встроен: темы можно будет добавить заново.' : ''} Перед удалением будет сделана автокопия.`, 'Удалить', 'bad')) return;
