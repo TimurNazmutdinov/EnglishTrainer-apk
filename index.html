@@ -680,7 +680,21 @@ ${text}`;
     const cards = pick(a.cards, b.cards), texts = pick(a.texts, b.texts);
     const used = new Set([...cards, ...texts].map(x => String(x.deck || '').toLowerCase()));
     const decks = mergeDecks([...(a.decks || []), ...(b.decks || [])], []).filter(d => used.has(d.toLowerCase()) || !((delDecks[d] || 0) > (deckTs[d] || 0)));
-    return Object.assign({}, a, { cards, texts, courses: pick(a.courses, b.courses), decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs, heard: mx(a.heard, b.heard), time: mx(a.time, b.time) });
+    const out = Object.assign({}, a, { cards, texts, courses: pick(a.courses, b.courses), decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs, heard: mx(a.heard, b.heard), time: mx(a.time, b.time) });
+    const la = (a.settings || {}).lesson, lb = (b.settings || {}).lesson;
+    if (la || lb) out.settings = Object.assign({}, a.settings, { lesson: Object.assign({}, la, mergeLesson(la || {}, lb || {})) });
+    return out;
+  }
+  // прогресс урока (остальные настройки у каждого устройства свои): ступень — изменённая позже,
+  // пройдено и ошибки — вместе, встречи — больше; rst — когда тему «Пройти заново»: старое до этого времени не возвращается
+  function mergeLesson(a, b) {
+    const mx = (x, y) => { const o = Object.assign({}, x || {}); for (const k in (y || {})) o[k] = Math.max(o[k] || 0, y[k]); return o; };
+    const rst = mx(a.rst, b.rst), srs = {}, t = r => (r && r[2]) || 0;
+    [a.srs, b.srs].forEach(m => { for (const k in (m || {})) { const r = m[k], c = srs[k]; if (!c || t(r) > t(c) || (t(r) === t(c) && r[0] > c[0])) srs[k] = r; } });
+    for (const k in srs) if ((rst[k] || 0) > t(srs[k])) delete srs[k];
+    const keep = k => !((rst[k] || 0) > t(srs[k]));
+    const uni = (x, y) => [...new Set([...(x || []), ...(y || [])])].filter(keep);
+    return { srs, rst, done: uni(a.done, b.done), wbad: uni(a.wbad, b.wbad), wlv: mx(a.wlv, b.wlv) };
   }
   // урок: новое вводится по одному и звучит снова через растущие промежутки (в шагах)
   // урок (свои темы и курс B1): фразы по порядку, каждая возвращается через 3, 7, 15 шагов, в конце — все новые;
@@ -704,10 +718,10 @@ ${text}`;
   // письменная ошибка — снова 1 (завтра); повтор раньше срока ступень не меняет
   function lessonGrade(r, ok, now, pace) {
     const s = r ? r[0] : 0;
-    if (!ok) return [1, now + interval(1, pace)];
+    if (!ok) return [1, now + interval(1, pace), now];
     if (r && r[1] > now) return r;
     const n = s + 1;
-    return [n, now + interval(n, pace)];
+    return [n, now + interval(n, pace), now]; // [ступень, срок, когда изменено — для синхронизации]
   }
   const lessonDue = (r, now) => !!r && r[1] <= now;
   // o.gaps — когда новое звучит снова; o.every — новое не чаще, чем раз в столько шагов; o.kind — вид шага знакомства
@@ -754,7 +768,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '21.12-9';
+const VERSION = '21.12-10';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -2893,6 +2907,7 @@ const A = {
     S.done = (S.done || []).filter(k => !ks.has(k));
     S.prev = (S.prev || []).filter(k => !ks.has(k));
     if (S.srs) ks.forEach(k => delete S.srs[k]); // и ступени урока — с нуля
+    const rs = S.rst = S.rst || {}, tn = Date.now(); ks.forEach(k => rs[k] = tn); // чтобы синхронизация не вернула старое
     save(); lessonView(); toast('Темы начнутся заново');
   },
   lessonGo: () => {
