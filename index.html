@@ -86,6 +86,10 @@ details.grp>.gb{padding:0 14px 14px}
 .tcard{background:var(--card);border-radius:12px;padding:9px 12px 10px;margin-bottom:8px;border:1px solid var(--cline);box-shadow:var(--shadow);cursor:pointer;display:flex;align-items:center;gap:10px}
 .tcard .tm{flex:1;min-width:0}
 .tcard.off{opacity:.6}.tcard.off .tmeta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lsel{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-weight:600;margin:4px 2px 6px}.lsel a{text-decoration:none;font-weight:600}
+.lgrp{background:var(--card);border:1px solid var(--cline);border-radius:14px;box-shadow:var(--shadow);margin-bottom:8px;overflow:hidden}
+.lgh{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;user-select:none}.lgh .nm{flex:1;min-width:0}.lgh b{display:block;font-size:16px}.lgh small{color:var(--muted);font-size:13px}.lgh .sarr{color:var(--muted);width:14px;text-align:center}
+.lgl{border-top:1px solid var(--cline)}.ltr{display:flex;align-items:center;gap:10px;padding:8px 12px 9px 44px;border-bottom:1px solid var(--cline);cursor:pointer;color:var(--text);font-size:15px}.ltr:last-child{border-bottom:0}.ltr .nm{flex:1;min-width:0;overflow-wrap:anywhere}.ltr .muted{white-space:nowrap}
 .sect{color:var(--muted);font-size:13px;font-weight:600;margin:16px 2px 6px}
 .sect.crs{display:flex;align-items:center;justify-content:space-between;gap:8px}.sect.fold{justify-content:flex-start;gap:6px;cursor:pointer;user-select:none}.sect.fold .stt{flex:1;min-width:0}.sect.fold .sarr{width:14px;flex:none}.sect.fold .pill{font-size:11px;padding:0 6px}.sect.crs .icon{width:30px;height:30px;flex:none}.sect.crs .icon svg{width:18px;height:18px}
 .mp{display:grid;grid-template-columns:1fr minmax(120px,48%);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--cline)}
@@ -750,7 +754,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '21.12-6';
+const VERSION = '21.12-7';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -2044,33 +2048,58 @@ function lessonWire(m) {
 const segOn = (m, c) => { const b = m.querySelector(`.segs.${c} .seg.on`); return !!(b && b.dataset.v); };
 const micRead = m => segOn(m, 'mic');
 const lessonRead = m => ({ n: +m.querySelector('#l_n').value, o: +m.querySelector('#l_o').value, dir: m.querySelector('#l_dir').value, rep2: segOn(m, 'r2'), click: segOn(m, 'clk'), noRu: segOn(m, 'nru'), wr: segOn(m, 'wm'), mem: segOn(m, 'wcp'), wsay: segOn(m, 'wsay') });
-let lessonTab = '';
-// настройки урока курса B1; первый раз — как у «Моих тем»
+// настройки урока курса B1 в самой теме; первый раз — как у «Моих тем»
 const b1Set = () => db.settings.lessonB1 || (db.settings.lessonB1 = (({ n, o, dir }) => ({ n, o, dir }))(db.settings.lesson || {}));
+// разделы урока: как на главной — свои темы, курс B1, загруженные курсы; только темы, из которых составится урок
+function lessonGroups() {
+  const ok = d => d !== VERBS && lessonPool([d]).length;
+  const g = [{ id: 'own', name: secName('own', 'Мои темы'), ds: db.decks.filter(d => !isB1(d) && !crsOf(d) && ok(d)).map(d => [d, d]) },
+    { id: 'b1', name: secName('b1', 'Курс B1'), ds: db.decks.filter(d => isB1(d) && ok(d)).map(d => [d, d.slice(B1P.length)]) }];
+  (db.courses || []).forEach(c => g.push({ id: c.id, name: secName(c.id, c.name), ds: c.topics.map((t, i) => [crsDeck(c, t), (i + 1) + '. ' + t.t]).filter(([d]) => db.decks.includes(d) && ok(d)) }));
+  return g.filter(x => x.ds.length);
+}
 function lessonView() {
-  const S = db.settings.lesson || {}, done = new Set(S.done || []), b1 = lessonTab === 'b1';
-  const ds = db.decks.filter(d => !!b1Of(d) === b1 && d !== VERBS && lessonPool([d]).length);
-  const tabs = `<div class="seg"><button class="${b1 ? '' : 'on'}" data-act="lessonTab" data-t="">Мои темы</button><button class="${b1 ? 'on' : ''}" data-act="lessonTab" data-t="b1">${esc(secName('b1', 'Курс B1'))}</button></div>`;
+  const S = db.settings.lesson || {}, done = new Set(S.done || []), gs = lessonGroups(), all = gs.flatMap(g => g.ds.map(x => x[0]));
+  const open = S.open || { own: 1 }, sel = (S.decks || []).filter(d => all.includes(d));
+  const on = new Set(sel.length ? sel : (gs.find(g => g.id === 'own') || gs[0] || { ds: [] }).ds.map(x => x[0]));
   let body;
   if (!canSay) body = `<div class="card">В этом браузере нет голоса для чтения слов.</div>`;
-  else if (!ds.length) body = `<div class="card"><div class="hint">${b1 ? 'Добавьте тему курса B1 на главной.' : 'Добавьте в тему слова с переводом — из них составится урок.'}</div></div>`;
-  else if (b1) {
-    const B = b1Set(), cur = ds.includes(B.deck) ? B.deck : ds[0];
-    body = `<div class="card"><div class="muted small">Тема</div>${ds.map(d => { const p = lessonPool([d]), n = p.filter(x => done.has(lkey(x))).length;
-        return `<label class="word" style="cursor:pointer"><input type="radio" name="l_b" class="chk l_b" value="${esc(d)}" ${d === cur ? 'checked' : ''}>${esc(d.slice(B1P.length))} <span class="muted small">· пройдено ${n} из ${p.length}</span></label>`; }).join('')}
-      ${lessonCtl(B)}
-      <button data-act="lessonGo">Начать урок</button>
+  else if (!gs.length) body = `<div class="card"><div class="hint">Добавьте в тему слова с переводом — из них составится урок.</div></div>`;
+  else body = `<div class="lsel"><span>Что учить</span><a href="#" id="l_all"></a></div>` + gs.map(g => {
+      const ps = g.ds.map(([d]) => { const p = lessonPool([d]); return [p.length, p.filter(x => done.has(lkey(x))).length]; });
+      const tot = ps.reduce((a, x) => a + x[0], 0), dn = ps.reduce((a, x) => a + x[1], 0);
+      return `<div class="lgrp" data-g="${esc(g.id)}"><div class="lgh"><input type="checkbox" class="chk l_g"><span class="nm"><b>${esc(g.name)}</b><small><span class="l_c"></span> · пройдено ${dn} из ${tot}</small></span><span class="sarr">${open[g.id] ? '▾' : '▸'}</span></div>
+        <div class="lgl"${open[g.id] ? '' : ' hidden'}>${g.ds.map(([d, t], i) => `<label class="ltr"><input type="checkbox" class="chk l_d" value="${esc(d)}" ${on.has(d) ? 'checked' : ''}><span class="nm">${esc(t)}${pbar(ps[i][1], ps[i][0])}</span><span class="muted small">${ps[i][1]} / ${ps[i][0]}</span></label>`).join('')}</div></div>`;
+    }).join('') + `<div class="card">${lessonCtl(S)}
+      <button data-act="lessonGo"><b>Начать урок</b><small id="l_sum" style="display:block;opacity:.85;font-size:12px"></small></button>
       <button class="sec" data-act="lessonReset">Пройти заново…</button></div>`;
-  } else {
-    const on = (S.decks || []).filter(d => ds.includes(d));
-    body = `<div class="card"><div class="muted small">Темы</div>${ds.map(d => { const p = lessonPool([d]), nn = p.filter(x => done.has(lkey(x))).length;
-        return `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk l_d" value="${esc(d)}" ${(on.length ? on.includes(d) : true) ? 'checked' : ''}>${esc(d)} <span class="muted small">· пройдено ${nn} из ${p.length}</span></label>`; }).join('')}
-      ${lessonCtl(S)}
-      <button data-act="lessonGo">Начать урок</button>
-      <button class="sec" data-act="lessonReset">Пройти заново…</button></div>`;
-  }
-  $app.innerHTML = `<div class="hdr"><h1>Урок</h1></div>` + tabs + body;
+  $app.innerHTML = `<div class="hdr"><h1>Урок</h1></div>` + body;
   lessonWire($app);
+  // галочки: раздел отмечает свои темы, часть отмечена — полуотметка; ▸/▾ раскрывает раздел (запоминается)
+  const bx = () => [...$app.querySelectorAll('.l_d')];
+  const sync = () => {
+    $app.querySelectorAll('.lgrp').forEach(G => {
+      const ch = [...G.querySelectorAll('.l_d')], n = ch.filter(x => x.checked).length, g = G.querySelector('.l_g');
+      g.checked = n === ch.length; g.indeterminate = n > 0 && n < ch.length;
+      G.querySelector('.l_c').textContent = n + ' из ' + ch.length + ' ' + plural(ch.length, ['темы', 'тем', 'тем']);
+    });
+    const n = bx().filter(x => x.checked).length, a = $app.querySelector('#l_all'), s = $app.querySelector('#l_sum');
+    if (a) a.textContent = n ? 'Снять все' : 'Отметить все';
+    if (s) s.textContent = n ? 'выбрано ' + n + ' ' + plural(n, ['тема', 'темы', 'тем']) : 'темы не выбраны';
+  };
+  $app.querySelectorAll('.l_d').forEach(x => x.onchange = sync);
+  $app.querySelectorAll('.lgrp').forEach(G => {
+    G.querySelector('.l_g').onchange = e => { G.querySelectorAll('.l_d').forEach(x => x.checked = e.target.checked); sync(); };
+    G.querySelector('.lgh').onclick = e => {
+      if (e.target.classList.contains('l_g')) return;
+      const L = G.querySelector('.lgl'), o = db.settings.lesson = db.settings.lesson || {}, f = o.open = o.open || { own: 1 };
+      L.hidden = !L.hidden; G.querySelector('.sarr').textContent = L.hidden ? '▸' : '▾';
+      if (L.hidden) delete f[G.dataset.g]; else f[G.dataset.g] = 1; save();
+    };
+  });
+  const a = $app.querySelector('#l_all');
+  if (a) a.onclick = e => { e.preventDefault(); const v = !bx().some(x => x.checked); bx().forEach(x => x.checked = v); sync(); };
+  sync();
 }
 // C — настройки звучания (свои у «Моих тем» и у курса B1); пройденное общее — в settings.lesson
 function beginLesson(C, decks) {
@@ -2832,16 +2861,15 @@ const A = {
     Object.assign(S, r.data); save();
     beginLesson(S, [d]);
   },
-  lessonTab: el => { lessonTab = el.dataset.t; lessonView(); },
   // пройти темы заново: урок начнёт их с первой фразы; повторение слов в карточках не меняется
   lessonReset: async () => {
-    const b1 = lessonTab === 'b1', S = db.settings.lesson = db.settings.lesson || {}, done = new Set(S.done || []);
-    const ds = db.decks.filter(d => !!b1Of(d) === b1 && lessonPool([d]).length);
-    const on = new Set([...document.querySelectorAll(b1 ? '.l_b:checked' : '.l_d:checked')].map(x => x.value));
+    const S = db.settings.lesson = db.settings.lesson || {}, done = new Set(S.done || []);
+    const ds = lessonGroups().flatMap(g => g.ds.map(x => x[0]));
+    const on = new Set([...document.querySelectorAll('.l_d:checked')].map(x => x.value));
     const r = await modal({
       title: 'Пройти заново',
       html: `<div class="mtext">Отмеченные темы урок начнёт с первой фразы. Слова и их повторение не меняются.</div>
-        ${ds.map(d => `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk m_rd" value="${esc(d)}" ${on.has(d) ? 'checked' : ''}>${esc(b1 ? d.slice(B1P.length) : d)} <span class="muted small">· ${lessonPool([d]).filter(x => done.has(lkey(x))).length}</span></label>`).join('')}`,
+        ${ds.map(d => `<label class="word" style="cursor:pointer"><input type="checkbox" class="chk m_rd" value="${esc(d)}" ${on.has(d) ? 'checked' : ''}>${esc(deckTitle(d))} <span class="muted small">· ${lessonPool([d]).filter(x => done.has(lkey(x))).length}</span></label>`).join('')}`,
       read: m => [...m.querySelectorAll('.m_rd:checked')].map(x => x.value),
       buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Сбросить', v: 'ok' }]
     });
@@ -2853,11 +2881,6 @@ const A = {
     save(); lessonView(); toast('Темы начнутся заново');
   },
   lessonGo: () => {
-    if (lessonTab === 'b1') {
-      const b = document.querySelector('.l_b:checked');
-      if (!b) return toast('Выберите тему');
-      return beginLesson(Object.assign(b1Set(), { deck: b.value }, lessonRead($app)), [b.value]);
-    }
     const ds = [...document.querySelectorAll('.l_d:checked')].map(x => x.value);
     if (!ds.length) return toast('Отметьте хотя бы одну тему');
     const S = db.settings.lesson = Object.assign(db.settings.lesson || {}, { decks: ds }, lessonRead($app));
