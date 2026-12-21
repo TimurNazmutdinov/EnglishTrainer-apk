@@ -754,7 +754,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '21.12-8';
+const VERSION = '21.12-9';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -2030,8 +2030,8 @@ const lessonPool = ds => listenItems(ds).filter(x => x.ru);
 const lkey = x => String(x.en).trim().toLowerCase();
 const lOpt = (v, t, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`;
 const lessonCtl = S => `<label style="margin-top:10px;display:block">Как отвечать</label><div class="segs wm"><button type="button" class="seg${S.wr ? '' : ' on'}" data-v="">🎤 Устно</button><button type="button" class="seg${S.wr ? ' on' : ''}" data-v="1">⌨ Письменно</button></div>
-      <label for="l_n" id="l_nl">${S.wr ? 'Слов в уроке' : 'Новых в уроке'}</label><select id="l_n">${[5, 8, 10, 15].map(n => lOpt(n, n, S.n || 8)).join('')}</select>
-      <div class="oldw"${S.wr ? ' style="display:none"' : ''}><label for="l_o">Повторить старых</label><select id="l_o">${[0, 5, 10, 15, 20].map(n => lOpt(n, n, S.o == null ? 10 : S.o)).join('')}</select></div>
+      <label for="l_n" id="l_nl">Новых в уроке</label><select id="l_n">${[5, 8, 10, 15].map(n => lOpt(n, n, S.n || 8)).join('')}</select>
+      <div class="oldw"><label for="l_o">Повторить старых</label><select id="l_o">${[0, 5, 10, 15, 20].map(n => lOpt(n, n, S.o == null ? 10 : S.o)).join('')}</select></div>
       <div class="wrtw"${S.wr ? '' : ' style="display:none"'}><label>Писать</label><div class="segs wcp"><button type="button" class="seg${S.mem ? '' : ' on'}" data-v="">Переписывать</button><button type="button" class="seg${S.mem ? ' on' : ''}" data-v="1">По памяти</button></div>
       <label>Озвучка</label><div class="segs wsay"><button type="button" class="seg${S.wsay === false ? '' : ' on'}" data-v="1">Да</button><button type="button" class="seg${S.wsay === false ? ' on' : ''}" data-v="">Нет</button></div></div>
       <div class="oralw"${S.wr ? ' style="display:none"' : ''}><label for="l_dir">Порядок</label><select id="l_dir">${lOpt('ru', 'русский → английский', S.dir || 'ru')}${lOpt('en', 'английский → русский', S.dir || 'ru')}</select>
@@ -2048,8 +2048,8 @@ function lessonWire(m) {
   m.querySelectorAll('.segs.mic .seg, .segs.r2 .seg, .segs.clk .seg, .segs.nru .seg, .segs.wm .seg, .segs.wcp .seg, .segs.wsay .seg').forEach(x => x.onclick = e => {
     e.stopPropagation(); x.parentNode.querySelectorAll('.seg').forEach(y => y.classList.toggle('on', y === x));
     const w = m.querySelector('.clkw'); if (w) w.style.display = segOn(m, 'r2') ? '' : 'none';
-    const wr = segOn(m, 'wm'), a = m.querySelector('.wrtw'), b = m.querySelector('.oralw'), l = m.querySelector('#l_nl'), o = m.querySelector('.oldw');
-    if (a) a.style.display = wr ? '' : 'none'; if (b) b.style.display = wr ? 'none' : ''; if (o) o.style.display = wr ? 'none' : ''; if (l) l.textContent = wr ? 'Слов в уроке' : 'Новых в уроке';
+    const wr = segOn(m, 'wm'), a = m.querySelector('.wrtw'), b = m.querySelector('.oralw');
+    if (a) a.style.display = wr ? '' : 'none'; if (b) b.style.display = wr ? 'none' : '';
   });
 }
 const segOn = (m, c) => { const b = m.querySelector(`.segs.${c} .seg.on`); return !!(b && b.dataset.v); };
@@ -2163,9 +2163,15 @@ function beginWrite(C, decks) {
   const pool = [], seen = new Set();
   lessonPool(decks).forEach(x => { const k = lkey(x); if (!seen.has(k)) { seen.add(k); pool.push(x); } });
   if (!pool.length) return toast('Нет слов с переводом');
-  // сначала — с ошибками в прошлый раз, потом реже пройденные; внутри — по порядку темы
-  const ord = pool.map((x, i) => ({ x, i, b: bad.has(lkey(x)) ? 0 : 1, l: lv[lkey(x)] || 0 })).sort((a, b) => a.b - b.b || a.l - b.l || a.i - b.i);
-  const items = ord.slice(0, C.n || 8).map(o => ({ en: o.x.en, ru: o.x.ru, d: o.x.d, k: lkey(o.x), st: 0, bad: false, first: null, done: false }));
+  // как в устном: старые, у кого подошёл срок (самые давние первыми), потом новые
+  const r = S.srs || {}, now = Date.now();
+  const old = pool.filter(x => SRS.lessonDue(r[lkey(x)], now)).sort((a, b) => r[lkey(a)][1] - r[lkey(b)][1]).slice(0, C.o == null ? 10 : C.o);
+  const oldK = new Set(old.map(lkey));
+  let done = new Set(S.done || []), fresh = pool.filter(x => !done.has(lkey(x)) && !oldK.has(lkey(x)));
+  if (!fresh.length && !old.length) { pool.forEach(x => done.delete(lkey(x))); fresh = pool; S.done = [...done]; save(); }
+  // новые: с ошибками в прошлый раз, потом реже пройденные; внутри — по порядку темы
+  const ord = fresh.map((x, i) => ({ x, i, b: bad.has(lkey(x)) ? 0 : 1, l: lv[lkey(x)] || 0 })).sort((a, b) => a.b - b.b || a.l - b.l || a.i - b.i);
+  const items = [...old, ...ord.slice(0, C.n || 8).map(o => o.x)].map(x => ({ en: x.en, ru: x.ru, d: x.d, k: lkey(x), st: 0, bad: false, first: null, done: false }));
   wrt = { items, q: items.map((x, i) => i), cur: -1, fb: null, mem: !!C.mem, say: C.wsay !== false, title: decks.length === 1 ? (b1Of(decks[0]) ? packTail(decks[0]) : decks[0]) : 'Урок', saved: false };
   wrPick(); go('write');
 }
@@ -2186,7 +2192,7 @@ function wrAnswer() {
 // ok: true — верно, false — ошибка (сейчас), fix — «опечатка»: засчитать верным
 function wrSched(ok) {
   const W = wrt, it = W.items[W.cur];
-  if (ok) { it.st++; if (it.st >= 2) { it.done = true; return; } W.q.splice(Math.min(W.q.length, 4), 0, W.cur); }
+  if (ok) { it.st++; if (it.st >= 2) { it.done = true; wrSave(false); return; } W.q.splice(Math.min(W.q.length, 4), 0, W.cur); }
   else { it.st = 0; it.bad = true; W.q.splice(Math.min(W.q.length, 2), 0, W.cur); }
 }
 // fix: true — «Засчитать (опечатка)»; null — переход после верного (уже учтён)
@@ -2194,16 +2200,18 @@ function wrGo(fix) {
   const W = wrt; if (!W || !W.fb) return;
   if (fix !== null && !W.fb.ok) wrSched(!!fix);
   wrPick();
-  if (W.cur < 0) wrSave();
+  if (W.cur < 0) wrSave(true);
   writeView();
 }
 // записать итог: встречи, ошибки, пройденное; «по памяти» — ступени урока (задания не трогаем)
-function wrSave() {
-  const W = wrt; if (!W || W.saved) return; W.saved = true;
+// пройденное слово записывается сразу (урок можно бросить — оно не потеряется); final — выход: и остальные с ответами
+function wrSave(final) {
+  const W = wrt; if (!W || W.saved) return; if (final) W.saved = true;
   const S = db.settings.lesson = db.settings.lesson || {}, lv = S.wlv = S.wlv || {}, done = new Set(S.done || []);
   const bad = new Set(S.wbad || []), now = Date.now(), srs = S.srs = S.srs || {};
   W.items.forEach(it => {
-    if (it.first === null) return;
+    if (it.first === null || it.sv || !(it.done || final)) return;
+    it.sv = true;
     if (it.done) lv[it.k] = (lv[it.k] || 0) + 1;
     if (it.bad) bad.add(it.k); else if (it.done) bad.delete(it.k);
     if (W.mem && it.done) done.add(it.k);
@@ -2213,7 +2221,7 @@ function wrSave() {
   S.wbad = [...bad]; S.done = [...done];
   save();
 }
-function wrEnd() { wrSave(); wrt = null; }
+function wrEnd() { wrSave(true); wrt = null; }
 function writeView() {
   const W = wrt, all = W.items.length, nd = W.items.filter(x => x.done).length;
   if (W.cur < 0) {
