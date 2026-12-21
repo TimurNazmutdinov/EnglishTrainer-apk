@@ -730,7 +730,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '21.12-3';
+const VERSION = '21.12-4';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1186,12 +1186,14 @@ function render() {
   if (R.v !== 'review' && sess && sess.kind === 'words' && !sess.done) { const n = recordWords(); sess = null; if (n) toast('Результат записан: ' + words(n)); }
   if (R.v !== 'listen' && lis) lsStop();
   if (R.v === 'listen' && !lis) return replace('home');
+  if (R.v !== 'write' && wrt) wrEnd();
+  if (R.v === 'write' && !wrt) return replace('home');
   if (R.v === 'review' && !sess) return replace('home');
   if (R.v === 'edit' && !card(R.arg)) return replace('home');
   if (R.v === 'topic' && !db.decks.includes(R.arg)) return replace('home');
   if ((R.v === 'text' || R.v === 'textedit') && !textById(R.arg)) return replace('home');
   if (R.v !== 'topic') selMode = false;
-  const views = { home, topic, add: addView, edit: addView, review: reviewView, listen: listenView, lesson: lessonView, settings: settingsView, text: textView, textnew: textEditView, textedit: textEditView, import: importView, impverbs: importView, impcourse: importView, verbs: verbsView };
+  const views = { home, topic, add: addView, edit: addView, review: reviewView, listen: listenView, lesson: lessonView, write: writeView, settings: settingsView, text: textView, textnew: textEditView, textedit: textEditView, import: importView, impverbs: importView, impcourse: importView, verbs: verbsView };
   (views[R.v] || home)();
   const tabbed = ['home', 'topic', 'lesson', 'settings', 'text', 'import', 'impverbs', 'impcourse', 'verbs'].includes(R.v);
   $nav.hidden = !tabbed;
@@ -1971,26 +1973,31 @@ function b1Block(now) {
 const lessonPool = ds => listenItems(ds).filter(x => x.ru);
 const lkey = x => String(x.en).trim().toLowerCase();
 const lOpt = (v, t, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`;
-const lessonCtl = S => `<label for="l_n" style="margin-top:10px;display:block">Новых в уроке</label><select id="l_n">${[5, 8, 10, 15].map(n => lOpt(n, n, S.n || 8)).join('')}</select>
-      <label for="l_dir">Порядок</label><select id="l_dir">${lOpt('ru', 'русский → английский', S.dir || 'ru')}${lOpt('en', 'английский → русский', S.dir || 'ru')}</select>
+const lessonCtl = S => `<label style="margin-top:10px;display:block">Как отвечать</label><div class="segs wm"><button type="button" class="seg${S.wr ? '' : ' on'}" data-v="">🎤 Устно</button><button type="button" class="seg${S.wr ? ' on' : ''}" data-v="1">⌨ Письменно</button></div>
+      <label for="l_n" id="l_nl">${S.wr ? 'Слов в уроке' : 'Новых в уроке'}</label><select id="l_n">${[5, 8, 10, 15].map(n => lOpt(n, n, S.n || 8)).join('')}</select>
+      <div class="wrtw"${S.wr ? '' : ' style="display:none"'}><label>Писать</label><div class="segs wcp"><button type="button" class="seg${S.mem ? '' : ' on'}" data-v="">Переписывать</button><button type="button" class="seg${S.mem ? ' on' : ''}" data-v="1">По памяти</button></div>
+      <label>Озвучка</label><div class="segs wsay"><button type="button" class="seg${S.wsay === false ? '' : ' on'}" data-v="1">Да</button><button type="button" class="seg${S.wsay === false ? ' on' : ''}" data-v="">Нет</button></div></div>
+      <div class="oralw"${S.wr ? ' style="display:none"' : ''}><label for="l_dir">Порядок</label><select id="l_dir">${lOpt('ru', 'русский → английский', S.dir || 'ru')}${lOpt('en', 'английский → русский', S.dir || 'ru')}</select>
       <label>Озвучивать русский</label><div class="segs nru"><button type="button" class="seg${S.noRu ? '' : ' on'}" data-v="">Да</button><button type="button" class="seg${S.noRu ? ' on' : ''}" data-v="1">Нет</button></div>
       <label>Повторять</label><div class="segs r2"><button type="button" class="seg${S.rep2 ? '' : ' on'}" data-v="">1 раз</button><button type="button" class="seg${S.rep2 ? ' on' : ''}" data-v="1">2 раза</button></div>
       <div class="clkw"${S.rep2 ? '' : ' style="display:none"'}><label>Щелчок между повторами</label><div class="segs clk"><button type="button" class="seg${S.click === false ? '' : ' on'}" data-v="1">Да</button><button type="button" class="seg${S.click === false ? ' on' : ''}" data-v="">Нет</button></div></div>
-      ${pzCtl('l_p', S)}`;
+      ${pzCtl('l_p', S)}</div>`;
 // «Время на повтор» (множитель к паузе по длине фразы) и «Ждать, пока я договорю» — общие для урока и «Слушать»
 const pzCtl = (id, S) => `<label for="${id}">Время на повтор</label>
-      <input type="range" id="${id}" min="0.5" max="1.5" step="0.1" value="${S.pz || 1}">
-      <div class="ptk"><span>меньше</span><span>обычно</span><span>больше</span></div>
+      <input type="range" id="${id}" min="0.2" max="1.5" step="0.05" value="${S.pz || 1}">
+      <div class="ptk" style="position:relative"><span>меньше</span><span style="position:absolute;left:61.5%;transform:translateX(-50%)">обычно</span><span>больше</span></div>
       ${canMic ? `<label>🎤 Ждать, пока я договорю</label><div class="segs mic"><button type="button" class="seg${S.mic ? ' on' : ''}" data-v="1">Да</button><button type="button" class="seg${S.mic ? '' : ' on'}" data-v="">Нет</button></div>` : ''}`;
 function lessonWire(m) {
-  m.querySelectorAll('.segs.mic .seg, .segs.r2 .seg, .segs.clk .seg, .segs.nru .seg').forEach(x => x.onclick = e => {
+  m.querySelectorAll('.segs.mic .seg, .segs.r2 .seg, .segs.clk .seg, .segs.nru .seg, .segs.wm .seg, .segs.wcp .seg, .segs.wsay .seg').forEach(x => x.onclick = e => {
     e.stopPropagation(); x.parentNode.querySelectorAll('.seg').forEach(y => y.classList.toggle('on', y === x));
     const w = m.querySelector('.clkw'); if (w) w.style.display = segOn(m, 'r2') ? '' : 'none';
+    const wr = segOn(m, 'wm'), a = m.querySelector('.wrtw'), b = m.querySelector('.oralw'), l = m.querySelector('#l_nl');
+    if (a) a.style.display = wr ? '' : 'none'; if (b) b.style.display = wr ? 'none' : ''; if (l) l.textContent = wr ? 'Слов в уроке' : 'Новых в уроке';
   });
 }
 const segOn = (m, c) => { const b = m.querySelector(`.segs.${c} .seg.on`); return !!(b && b.dataset.v); };
 const micRead = m => segOn(m, 'mic');
-const lessonRead = m => ({ n: +m.querySelector('#l_n').value, dir: m.querySelector('#l_dir').value, pz: +m.querySelector('#l_p').value, mic: micRead(m), rep2: segOn(m, 'r2'), click: segOn(m, 'clk'), noRu: segOn(m, 'nru') });
+const lessonRead = m => ({ n: +m.querySelector('#l_n').value, dir: m.querySelector('#l_dir').value, pz: +m.querySelector('#l_p').value, mic: micRead(m), rep2: segOn(m, 'r2'), click: segOn(m, 'clk'), noRu: segOn(m, 'nru'), wr: segOn(m, 'wm'), mem: segOn(m, 'wcp'), wsay: segOn(m, 'wsay') });
 let lessonTab = '';
 // настройки урока курса B1; первый раз — как у «Моих тем»
 const b1Set = () => db.settings.lessonB1 || (db.settings.lessonB1 = (({ n, dir, pz, mic }) => ({ n, dir, pz, mic }))(db.settings.lesson || {}));
@@ -2021,6 +2028,7 @@ function lessonView() {
 }
 // C — настройки звучания (свои у «Моих тем» и у курса B1); пройденное общее — в settings.lesson
 function beginLesson(C, decks) {
+  if (C.wr) return beginWrite(C, decks);
   const S = db.settings.lesson = db.settings.lesson || {};
   const pool = [], seen = new Set();
   lessonPool(decks).forEach(x => { const k = lkey(x); if (!seen.has(k)) { seen.add(k); pool.push(x); } });
@@ -2055,6 +2063,94 @@ function lessonMark(i, all) {
   if (!M.b1 && M.intro.length) S.prev = M.intro.slice(); // разминка следующего урока — то, что действительно прозвучало
   save();
   if (all) lesM = null;
+}
+// ---- Письменный урок: русское → пишу по-английски («Переписывать» — английский виден) ----
+// в уроке слово пройдено после 2 верных ответов подряд; ошибка — вернётся через 2 карточки, верно — второй раз через 4
+// между уроками: S.wlv[англ] — сколько раз пройдено (номер встречи), S.wbad — с ошибками, идут первыми в следующий раз
+let wrt = null;
+const wrExp = s => String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/\b(i|you|we|they|he|she|it|that|there|what|who)'(m|re|s|ve|ll|d)\b/g, (x, a, b) => a + ' ' + ({ m: 'am', re: 'are', s: 'is', ve: 'have', ll: 'will', d: 'would' })[b])
+  .replace(/\bcan't\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/\b(\w+)n't\b/g, '$1 not').replace(/\bcan not\b/g, 'cannot');
+const wrCheck = (v, en) => SRS.check(v, en) || SRS.check(wrExp(v), wrExp(en));
+function beginWrite(C, decks) {
+  const S = db.settings.lesson = db.settings.lesson || {}, lv = S.wlv || {}, bad = new Set(S.wbad || []);
+  const pool = [], seen = new Set();
+  lessonPool(decks).forEach(x => { const k = lkey(x); if (!seen.has(k)) { seen.add(k); pool.push(x); } });
+  if (!pool.length) return toast('Нет слов с переводом');
+  // сначала — с ошибками в прошлый раз, потом реже пройденные; внутри — по порядку темы
+  const ord = pool.map((x, i) => ({ x, i, b: bad.has(lkey(x)) ? 0 : 1, l: lv[lkey(x)] || 0 })).sort((a, b) => a.b - b.b || a.l - b.l || a.i - b.i);
+  const items = ord.slice(0, C.n || 8).map(o => ({ en: o.x.en, ru: o.x.ru, d: o.x.d, k: lkey(o.x), st: 0, bad: false, first: null, done: false }));
+  wrt = { items, q: items.map((x, i) => i), cur: -1, fb: null, mem: !!C.mem, say: C.wsay !== false, title: decks.length === 1 ? (b1Of(decks[0]) ? decks[0].slice(B1P.length) : decks[0]) : 'Урок', saved: false };
+  wrPick(); go('write');
+}
+function wrPick() {
+  const W = wrt; W.fb = null; W.cur = W.q.length ? W.q.shift() : -1;
+  if (W.cur >= 0 && !W.mem && W.say) setTimeout(() => wrt === W && say(W.items[W.cur].en), 250);
+}
+function wrAnswer() {
+  const W = wrt; if (!W || W.fb || W.cur < 0) return;
+  const it = W.items[W.cur], v = (document.getElementById('wr_in') || {}).value || '';
+  const ok = wrCheck(v, it.en);
+  W.fb = { ok, typed: v.trim() };
+  if (it.first === null) it.first = ok;
+  if (W.say) say(it.en);
+  if (ok) { const W0 = W, c0 = W.cur; wrSched(true); writeView(); setTimeout(() => { if (wrt === W0 && W0.fb && W0.cur === c0) wrGo(null); }, W.say ? 1400 : 900); return; }
+  writeView();
+}
+// ok: true — верно, false — ошибка (сейчас), fix — «опечатка»: засчитать верным
+function wrSched(ok) {
+  const W = wrt, it = W.items[W.cur];
+  if (ok) { it.st++; if (it.st >= 2) { it.done = true; return; } W.q.splice(Math.min(W.q.length, 4), 0, W.cur); }
+  else { it.st = 0; it.bad = true; W.q.splice(Math.min(W.q.length, 2), 0, W.cur); }
+}
+// fix: true — «Засчитать (опечатка)»; null — переход после верного (уже учтён)
+function wrGo(fix) {
+  const W = wrt; if (!W || !W.fb) return;
+  if (fix !== null && !W.fb.ok) wrSched(!!fix);
+  wrPick();
+  if (W.cur < 0) wrSave();
+  writeView();
+}
+// записать итог: встречи, ошибки, пройденное; «по памяти» — результат в повторение карточек
+function wrSave() {
+  const W = wrt; if (!W || W.saved) return; W.saved = true;
+  const S = db.settings.lesson = db.settings.lesson || {}, lv = S.wlv = S.wlv || {}, done = new Set(S.done || []);
+  const bad = new Set(S.wbad || []), now = Date.now(); let n = 0;
+  if (W.mem) rollDay();
+  W.items.forEach(it => {
+    if (it.first === null) return;
+    if (it.done) lv[it.k] = (lv[it.k] || 0) + 1;
+    if (it.bad) bad.add(it.k); else if (it.done) bad.delete(it.k);
+    if (W.mem) {
+      if (it.done) done.add(it.k);
+      const c = deckCards(it.d).find(c => lkey(c) === it.k);
+      if (c) { if (!c.seen) db.stats.newDone++; SRS.grade(c, !it.bad, now, db.settings.pace); n++; }
+    }
+  });
+  S.wbad = [...bad]; S.done = [...done];
+  save();
+}
+function wrEnd() { wrSave(); wrt = null; }
+function writeView() {
+  const W = wrt, all = W.items.length, nd = W.items.filter(x => x.done).length;
+  if (W.cur < 0) {
+    const ok = W.items.filter(x => !x.bad).length;
+    $app.innerHTML = `<div class="card center" style="margin-top:40px;padding:28px 14px"><div class="big"><b>Урок окончен</b></div><div class="muted">${all} ${plural(all, ['слово', 'слова', 'слов'])} · без ошибок ${ok}</div></div>
+      <button data-act="wrQuit">Готово</button>`;
+    return;
+  }
+  const it = W.items[W.cur], fb = W.fb, lv = ((db.settings.lesson || {}).wlv || {})[it.k] || 0;
+  const many = String(it.en).trim().split(/\s+/).length > 1;
+  let body = `<div class="big" style="margin-top:6px"><b style="font-size:24px">${esc(it.ru)}</b></div>`;
+  if (!W.mem && !fb) body += `<div style="font-size:19px;margin-top:8px;color:var(--muted)">${esc(it.en)}</div>`;
+  if (!fb) body += `<input id="wr_in" style="margin-top:18px" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="по-английски">
+      <button data-act="wrOk" style="width:100%;margin-top:10px">ОК</button>`;
+  else body += `<div class="fb ${fb.ok ? 'good' : 'err'}" style="margin-top:14px;text-align:left">${fb.ok ? 'Верно!' : `${fb.typed ? 'Ваш ответ: ' + esc(fb.typed) + '<br>' : ''}Правильно: <b style="font-size:18px">${many ? wdiffHtml(fb.typed, it.en) : diffHtml(fb.typed, it.en)}</b>`}</div>
+      ${fb.ok ? '' : `<button data-act="wrNext" style="width:100%;margin-top:10px">Дальше</button><button class="sec" data-act="wrFix" style="width:100%;margin-top:8px">Засчитать (опечатка)</button>`}`;
+  $app.innerHTML = `<div class="rtop"><button class="icon" data-act="wrQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
+      <div class="muted small" style="flex:1;text-align:right">${esc(W.title)} · ${nd} / ${all} · встреча ${lv + 1}</div></div>
+    <div class="prog" style="margin-top:6px"><i style="width:${Math.round(nd / all * 100)}%"></i></div>
+    <div class="card center" style="margin-top:30px;padding:22px 14px">${body}</div>`;
+  const f = document.getElementById('wr_in'); if (f) setTimeout(() => f.focus(), 50);
 }
 async function listenAsk(deck) {
   if (!canSay) return alertM('Озвучка недоступна', 'В этом браузере нет голоса для чтения слов.');
@@ -2152,21 +2248,26 @@ const Mic = {
   },
   close() { if (this.st) this.st.getTracks().forEach(t => t.stop()); if (this.ctx) this.ctx.close().catch(() => {}); this.st = this.ctx = this.an = null; },
   lvl() { this.an.getFloatTimeDomainData(this.buf); let s = 0; for (const v of this.buf) s += v * v; return Math.sqrt(s / this.buf.length); },
-  // true — сказал и замолчал; false — так и не заговорил за noVoice мс (или микрофона нет)
-  async wait(noVoice, ok, onVoice) {
+  // true — сказал и замолчал (или нажали на карточку); false — так и не заговорил за noVoice мс (или микрофона нет)
+  // конец речи: 0,7 с голос заметно тише своей же речи (в шумной комнате фон выше порога тишины); не дольше maxTalk
+  cut: false,
+  async wait(noVoice, ok, onVoice, maxTalk) {
     if (!this.an) return false;
     if (this.ctx.state === 'suspended') await Promise.race([this.ctx.resume().catch(() => {}), sleepMs(1000)]);
-    const t0 = Date.now(); let cal = 1, start = 0, last = 0, on = 0;
+    const t0 = Date.now(); let cal = 1, start = 0, last = 0, on = 0, pk = 0, sm = 0;
+    this.cut = false;
     while (ok()) {
       await sleepMs(50);
       if (!this.an) return false;
-      const v = this.lvl(), t = Date.now() - t0;
+      if (this.cut) { this.cut = false; return true; }
+      const v0 = this.lvl(), t = Date.now() - t0;
+      sm = sm ? sm * 0.6 + v0 * 0.4 : v0; const v = sm;
       if (t < 300) { cal = Math.min(cal, v); if (t + 50 >= 300) this.floor = this.floor ? Math.min(this.floor, cal) * 0.5 + cal * 0.5 : cal; continue; } // фоновый шум
-      const thr = Math.max(0.01, this.floor * 3);
-      if (v > thr) { on += 50; last = t; if (on >= 150 && !start) { start = t; onVoice && onVoice(); } }
+      const thr = Math.max(0.01, this.floor * 3), end = start ? Math.max(thr, pk * 0.25) : thr;
+      if (v > end) { on += 50; last = t; if (start) pk = Math.max(pk, v); else if (on >= 150) { start = t; pk = v; onVoice && onVoice(); } else pk = Math.max(pk, v); }
       else { on = 0; if (!start) this.floor = this.floor * 0.95 + v * 0.05; }
       if (!start && t > noVoice) return false;
-      if (start && (t - last > 1000 || t - start > 15000)) return true;
+      if (start && (t - last > 700 || t - start > (maxTalk || 15000))) return true;
     }
     return false;
   }
@@ -2224,7 +2325,7 @@ async function lsWait(ph, en, ok) {
   const s = pzS(en, ph, lis.pz);
   if (['rep', 'rep2', 'speak', 'recall'].includes(ph) && lis.mic && Mic.an) {
     lsPaint('mic'); await sleepMs(250); if (!ok()) return false; // хвост озвучки
-    await Mic.wait(s * 2000 + 2000, ok, () => ok() && lsPaint('micOn'));
+    await Mic.wait(s * 2000 + 2000, ok, () => ok() && lsPaint('micOn'), Math.max(4000, s * 2000 + 2000));
     return ok();
   }
   lsPaint(ph); await sleepMs(s * 1000); return ok();
@@ -2280,7 +2381,7 @@ function listenView() {
   $app.innerHTML = `<div class="rtop"><button class="icon" data-act="lsQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
       <div class="muted small" style="flex:1;text-align:right">${esc(L.title)} · ${L.i + 1} / ${L.items.length}${L.round > 1 ? ' · круг ' + L.round : ''}</div></div>
     ${L.script ? `<div class="prog" style="margin-top:6px"><i style="width:${Math.round(L.i / L.items.length * 100)}%"></i></div>` : ''}
-    <div class="card center" style="margin-top:40px;padding:28px 14px">
+    <div class="card center" style="margin-top:40px;padding:28px 14px"${ph === 'mic' || ph === 'micOn' ? ' data-act="lsMicDone"' : ''}>
       ${k ? `<div class="muted">${KL[k] || ''}${it.n ? (k === 'meet' ? ` · ${it.n} из 2` : ` · ${it.n}-й раз`) : ''}</div>` : ''}
       <div class="big"><b style="font-size:30px">${esc(top)}</b></div>
       <div class="${acc ? '' : 'muted'}" style="font-size:18px;margin-top:8px;min-height:1.4em${acc ? ';color:var(--accent);font-weight:600' : ''}">${esc(sub)}</div>
@@ -2669,6 +2770,11 @@ const A = {
   selListen: () => { const ids = [...sel]; if (ids.length) beginListen(ids.map(card).filter(Boolean).map(c => ({ en: c.en, ru: c.ru })), 'Выбранные слова'); },
   listenAsk: () => listenAsk(R.v === 'topic' ? R.arg : R.v === 'verbs' ? VERBS : null),
   lsToggle: () => lsToggle(),
+  lsMicDone: () => { Mic.cut = true; }, // нажали на карточку — договорил
+  wrOk: () => wrAnswer(),
+  wrNext: () => wrGo(false),
+  wrFix: () => wrGo(true),
+  wrQuit: () => back('lesson'),
   lsStep: el => lsJump(+el.dataset.d),
   deckLesson: async () => {
     const d = R.arg, S = b1Of(d) ? b1Set() : db.settings.lesson = db.settings.lesson || {};
@@ -3047,6 +3153,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'date') { e.preventDefault(); A.saveCard(); }
     return;
   }
+  if (R.v === 'write' && wrt && e.key === 'Enter') { e.preventDefault(); return wrt.fb ? A.wrNext() : A.wrOk(); }
   if (R.v !== 'review' || !sess || e.ctrlKey || e.metaKey || e.altKey) return;
   const enter = e.key === 'Enter';
   let h = null;
