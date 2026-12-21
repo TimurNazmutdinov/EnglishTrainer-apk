@@ -66,6 +66,7 @@ label{font-size:14px;color:var(--muted)}
 .warn{background:var(--bad);border:1px solid var(--badb);border-radius:10px;padding:8px 10px;font-size:14px;margin:-6px 0 12px}
 .chk{width:22px;height:22px;margin:0;flex:none;accent-color:var(--accent)}
 .hint{font-size:13px;color:var(--muted);margin-top:6px}
+details.help{margin-top:12px;font-size:13px;color:var(--muted)}details.help>summary{cursor:pointer;color:var(--text);font-weight:600}details.help p{margin:6px 0;line-height:1.4}
 details.grp{background:var(--card);border-radius:14px;margin-bottom:8px;border:1px solid var(--cline);box-shadow:var(--shadow)}
 details.grp>summary{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;list-style:none}
 details.grp>summary::-webkit-details-marker{display:none}
@@ -681,11 +682,30 @@ ${text}`;
   // урок (свои темы и курс B1): фразы по порядку, каждая возвращается через 3, 7, 15 шагов, в конце — все новые;
   // n — номер встречи с фразой; встречи 1–2 — meet (оба языка → гудок → говорите), дальше — recall (вспомнить самому)
   const GAPS_B1 = [3, 7, 15];
-  function lesson(fresh, gram, rnd) {
-    const st = plan(fresh, [], [], rnd, { gaps: GAPS_B1, every: 1, kind: 'new', gram }), cnt = {};
-    st.forEach(s => { if (s.k === 'gram') return; s.n = cnt[s.en] = (cnt[s.en] || 0) + 1; s.k = s.n <= 2 ? 'meet' : 'recall'; });
+  // old — фразы прошлых уроков, которым пора повториться: в начале урока, по одному разу, «вспомнить» (o: 1)
+  function lesson(fresh, gram, rnd, old) {
+    old = old || [];
+    const st = plan(fresh, old, [], rnd, { gaps: GAPS_B1, every: 1, kind: 'new', gram }), cnt = {};
+    let w = old.length;
+    const os = new Set(old.map(x => x.en));
+    st.forEach(s => {
+      if (s.k === 'gram') return;
+      if (w > 0) { w--; s.k = 'recall'; s.o = 1; return; }
+      if (os.has(s.en)) { s.k = 'recall'; return; } // старая фраза как заполнитель — не знакомство
+      s.n = cnt[s.en] = (cnt[s.en] || 0) + 1; s.k = s.n <= 2 ? 'meet' : 'recall';
+    });
     return st;
   }
+  // ступень фразы в уроке: знакомство — 1, каждый повтор в срок — +1 (сроки как в заданиях), выучено — LEARNED
+  // письменная ошибка — снова 1 (завтра); повтор раньше срока ступень не меняет
+  function lessonGrade(r, ok, now, pace) {
+    const s = r ? r[0] : 0;
+    if (!ok) return [1, now + interval(1, pace)];
+    if (r && r[1] > now) return r;
+    const n = s + 1;
+    return [n, now + interval(n, pace)];
+  }
+  const lessonDue = (r, now) => !!r && r[1] <= now;
   // o.gaps — когда новое звучит снова; o.every — новое не чаще, чем раз в столько шагов; o.kind — вид шага знакомства
   function plan(fresh, prev, old, rnd, o) {
     rnd = rnd || Math.random;
@@ -723,14 +743,14 @@ ${text}`;
     fin.forEach(it => put('ru2en', it)); // итог урока
     return steps;
   }
-  return { lesson, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, FIELDS, guessMap, mapRows, splitForms, importVerbs, importCourse, isVerbEn, vparts, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  return { lesson, lessonGrade, lessonDue, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, FIELDS, guessMap, mapRows, splitForms, importVerbs, importCourse, isVerbEn, vparts, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '21.12-4';
+const VERSION = '21.12-5';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -1037,7 +1057,7 @@ const newCard = data => Object.assign({ id: newId(), stage: 0, due: 0, seen: fal
 const newLeft = () => { rollDay(); return Math.max(0, db.settings.newPerDay - db.stats.newDone); };
 
 const I = {
-  lesson: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/>',
+  lesson: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/>',
   verbs: '<rect x="3" y="9" width="12" height="12" rx="2"/><path d="M7 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/><path d="M11 5V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-1"/>',
   tasks: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 4.5M3.5 12l1.5 1.5 2.5-3M3.5 18l1.5 1.5 2.5-3"/>',
   topics: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -1221,7 +1241,7 @@ function home() {
     ${(ld => (own => (own.length ? crsHead('own', secName('own', 'Мои темы') + ' · ' + own.length, dueOf(own, now)) : '') + (secShut('own') ? '' : own.map(d => {
       const cs = deckCards(d), tk = SRS.counts(cs, now), tn = deckTexts(d).length;
       const tp = tn ? textsProg(d, ld) : { n: 0, all: 0 };
-      const meta = (cs.length ? words(cs.length) + (tk.learned ? ' · выучено ' + tk.learned : '') : tn ? '' : 'нет слов') + (tn ? (cs.length ? ' · ' : '') + textsN(tn) + (tp.all ? ' · фразы ' + tp.n + ' из ' + tp.all : '') : '');
+      const meta = (cs.length ? words(cs.length) + ((tk.learned || lesLearned(cs)) ? ' · задания ' + (tk.learned || 0) + ' · урок ' + lesLearned(cs) : '') : tn ? '' : 'нет слов') + (tn ? (cs.length ? ' · ' : '') + textsN(tn) + (tp.all ? ' · фразы ' + tp.n + ' из ' + tp.all : '') : '');
       const pill = tk.due ? `<span class="pill" title="Пора повторить">${tk.due}</span>` : cs.length && tk.learned === cs.length ? '<span class="pill done">✓</span>' : '';
       return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${esc(d)}</div><div class="tmeta">${meta}</div>${cs.length ? bar(tk) : ''}${tp.all ? pbar(tp.n, tp.all, cs.length ? 'ph' : '') : ''}</div>${pill}</div>`;
     }).join('')))(db.decks.filter(d => !isB1(d) && d !== VERBS && !crsOf(d))))(lessonDone())}${b1Block(now)}${crsBlocks(now)}
@@ -1737,7 +1757,17 @@ function settingsView() {
         <option value="calm" ${s.pace === 'calm' ? 'selected' : ''}>Спокойный (реже)</option>
         <option value="normal" ${s.pace === 'normal' ? 'selected' : ''}>Обычный</option>
         <option value="dense" ${s.pace === 'dense' ? 'selected' : ''}>Плотный (чаще)</option>
-      </select>`)}
+      </select>
+      <details class="help"><summary>Как работают повторы</summary>
+        <p><b>Задания.</b> У слова 6 ступеней: 0–5. Верный ответ — ступень выше, ошибка — ступень 0 и слово вернётся через 10 минут (помечается «трудное»).</p>
+        <p>Следующий повтор после верного ответа: ступень 1 — через 1 день, 2 — 3 дня, 3 — 7 дней, 4 — 16 дней, 5 — 35 дней, дальше — 70 дней. Темп «Спокойный» — сроки ×1,3, «Плотный» — ×0,7.</p>
+        <p>Выучено — ступень 5: пять верных ответов подряд в разные дни (около месяца). В занятии сначала слова, которым пора повториться (самые давние первыми), потом новые — не больше «Новых слов в день».</p>
+        <p><b>Урок.</b> Сначала звучат старые фразы, которым пора повториться (сколько — «Повторить старых»), по одному разу: русский → вспомнить → английский. Потом новые («Новых в уроке»), по порядку темы.</p>
+        <p>Новая фраза: знакомство, снова через 3 и 7 шагов (встречи 1–2 — знакомство, дальше — «Вспомните»), через 15 шагов и ещё раз в итоге урока.</p>
+        <p>После знакомства у фразы ступень 1 — повтор через 1 день. Каждый повтор в срок — ступень выше: 2 — через 3 дня, 3 — 7 дней, 4 — 16 дней, 5 — выучено (следующий повтор через 35 дней). Повтор раньше срока ступень не меняет.</p>
+        <p>Письменно «По памяти»: верно с первого раза — как повтор в срок, ошибка — ступень 1 (повтор завтра). В самом уроке ошибка возвращает слово через 2 карточки, слово готово после 2 верных подряд; в следующий раз первыми идут слова с ошибками, потом те, что проходили реже. «Переписывать» ступени не меняет.</p>
+        <p>Счёт выученного у заданий и урока свой. Темп действует на оба.</p>
+      </details>`)}
     ${grp('voice', '🔊', 'Озвучка', grpVal('voice'), `<label style="display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--text)"><input type="checkbox" class="chk" id="s_say" ${s.autoSay !== false ? 'checked' : ''}>Озвучивать английские слова сами</label>
       ${canSay ? `<label for="s_voice">Голос для английского</label>
       <div class="row" style="gap:8px;align-items:center;margin-bottom:12px"><select id="s_voice" style="flex:1;margin:0">${voiceOpts(s.voice)}</select>
@@ -1880,9 +1910,9 @@ function crsBlocks(now) {
   const ld = lessonDone();
   return (db.courses || []).map(c => crsHead(c.id, secName(c.id, c.name) + ' · ' + c.topics.length + ' ' + plural(c.topics.length, ['тема', 'темы', 'тем']), dueOf(c.topics.map(t => crsDeck(c, t)), now)) + (secShut(c.id) ? '' : c.topics.map((t, i) => {
     const d = crsDeck(c, t); if (!db.decks.includes(d)) return '';
-    const cs = deckCards(d), tk = SRS.counts(cs, now), n = doneOf(cs, now, ld);
+    const cs = deckCards(d), tk = SRS.counts(cs, now), n = doneOf(cs, now);
     const pill = tk.due ? `<span class="pill" title="Пора повторить">${tk.due}</span>` : cs.length && n === cs.length ? '<span class="pill done">✓</span>' : '';
-    return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${i + 1}. ${esc(t.t)}</div><div class="tmeta">выучено ${n} из ${cs.length}${t.g ? ' · ' + esc(t.g) : ''}</div>${pbar(n, cs.length)}</div>${pill}</div>`;
+    return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${i + 1}. ${esc(t.t)}</div><div class="tmeta">${lrnTxt(cs, now)}${t.g ? ' · ' + esc(t.g) : ''}</div>${pbar(n, cs.length)}</div>${pill}</div>`;
   }).join(''))).join('');
 }
 // ---- Неправильные глаголы: карточки темы VERBS, англ — «go – went – gone», транскрипция так же через «–» ----
@@ -1917,11 +1947,18 @@ async function delDecksAsk(only, title) {
   });
   save(); toast('Удалено тем: ' + del.size); render();
 }
-// три способа занятий в теме — разные иконки и пояснения, чтобы не путать
+// фразы урока темы: пора повторить, новых (до размера урока), выучено, пройдено
+function lesStat(d) {
+  const S = (b1Of(d) ? b1Set() : db.settings.lesson) || {}, r = lsrs(), done = lessonDone(), now = Date.now(), ks = [...new Set(lessonPool([d]).map(lkey))];
+  return { due: ks.filter(k => SRS.lessonDue(r[k], now)).length, fresh: Math.min(S.n || 8, ks.filter(k => !done.has(k)).length),
+    learned: ks.filter(k => ((r[k] || [])[0] || 0) >= SRS.LEARNED).length, done: ks.filter(k => done.has(k)).length, all: ks.length };
+}
+const dueTxt = (due, fresh) => [due ? 'повторить ' + due : '', fresh ? 'новых ' + fresh : ''].filter(Boolean).join(' + ');
+// три способа занятий в теме — разные иконки; под названием — сколько выучено
 function actBtns(k, fresh, n, lesson, listen, ld) {
-  const due = [k.due ? 'повторить ' + k.due : '', fresh ? 'новых ' + fresh : ''].filter(Boolean).join(' + ');
-  return (n ? `<button class="act" data-act="deckTrain">${svg('tasks')}<span><b>Задания${due ? ' · ' + due : ''}</b><small>с проверкой ответов · повторение по дням</small></span></button>` : '') +
-    (lesson ? `<button class="sec act" data-act="deckLesson">${svg('lesson')}<span><b>Урок</b><small>новые фразы с повторами через растущие промежутки</small></span></button>` : '') +
+  const due = dueTxt(k.due, fresh), L = lesson ? lesStat(ld) : null, ldue = L ? dueTxt(L.due, L.fresh) : '';
+  return (n ? `<button class="act" data-act="deckTrain">${svg('tasks')}<span><b>Задания${due ? ' · ' + due : ''}</b><small>выучено ${k.learned || 0} из ${n}</small></span></button>` : '') +
+    (L ? `<button class="sec act" data-act="deckLesson">${svg('lesson')}<span><b>Урок${ldue ? ' · ' + ldue : ''}</b><small>выучено ${L.learned} из ${L.all} · пройдено ${L.done}</small></span></button>` : '') +
     (listen ? `<button class="sec act" data-act="listenAsk">${svg('say')}<span><b>Слушать по кругу</b><small>${ld ? hLine(hStat(listenItems([ld]))) : 'всё подряд, без проверки'}</small></span></button>` : '');
 }
 const VERBS = 'Неправильные глаголы';
@@ -1955,7 +1992,11 @@ function textsProg(d, ld) {
   return { n, all };
 }
 const dueOf = (ds, now) => ds.reduce((a, d) => a + SRS.counts(deckCards(d), now).due, 0);
-const doneOf = (cs, now, ld) => cs.filter(c => SRS.status(c, now) === 'learned' || ld.has(lkey(c))).length;
+// выучено раздельно: в заданиях (ступень карточки) и в уроке (ступень фразы в settings.lesson.srs); полоса — по большему
+const lsrs = () => (db.settings.lesson || {}).srs || {};
+const lesLearned = cs => { const r = lsrs(); return cs.filter(c => ((r[lkey(c)] || [])[0] || 0) >= SRS.LEARNED).length; };
+const doneOf = (cs, now) => Math.max(SRS.counts(cs, now).learned || 0, lesLearned(cs));
+const lrnTxt = (cs, now) => `задания ${SRS.counts(cs, now).learned || 0} · урок ${lesLearned(cs)} · из ${cs.length}`;
 const pbar = (n, all, cls) => `<div class="prog pbar${cls ? ' ' + cls : ''}"><i style="width:${all ? Math.round(n / all * 100) : 0}%"></i></div>`;
 function b1Block(now) {
   const ld = lessonDone(), on = COURSE_B1.filter(b1Has).length;
@@ -1964,9 +2005,9 @@ function b1Block(now) {
   return head + COURSE_B1.map((c, i) => {
     const d = b1Deck(c);
     if (!b1Has(c)) return `<div class="tcard" data-act="b1Add" data-i="${i}"><div class="tm"><div class="tname">${i + 1}. ${esc(c.t)}</div><div class="tmeta">0 из ${c.p.length} · ${esc(c.g)}</div>${pbar(0, c.p.length)}</div></div>`;
-    const cs = deckCards(d), tk = SRS.counts(cs, now), n = doneOf(cs, now, ld);
+    const cs = deckCards(d), tk = SRS.counts(cs, now), n = doneOf(cs, now);
     const pill = tk.due ? `<span class="pill" title="Пора повторить">${tk.due}</span>` : cs.length && n === cs.length ? '<span class="pill done">✓</span>' : '';
-    return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${i + 1}. ${esc(c.t)}</div><div class="tmeta">выучено ${n} из ${cs.length}</div>${pbar(n, cs.length)}</div>${pill}</div>`;
+    return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${i + 1}. ${esc(c.t)}</div><div class="tmeta">${lrnTxt(cs, now)}</div>${pbar(n, cs.length)}</div>${pill}</div>`;
   }).join('');
 }
 // ---- Урок: новое → «что значит?» → «как сказать?», повторы через растущие промежутки ----
@@ -1975,14 +2016,15 @@ const lkey = x => String(x.en).trim().toLowerCase();
 const lOpt = (v, t, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${t}</option>`;
 const lessonCtl = S => `<label style="margin-top:10px;display:block">Как отвечать</label><div class="segs wm"><button type="button" class="seg${S.wr ? '' : ' on'}" data-v="">🎤 Устно</button><button type="button" class="seg${S.wr ? ' on' : ''}" data-v="1">⌨ Письменно</button></div>
       <label for="l_n" id="l_nl">${S.wr ? 'Слов в уроке' : 'Новых в уроке'}</label><select id="l_n">${[5, 8, 10, 15].map(n => lOpt(n, n, S.n || 8)).join('')}</select>
+      <div class="oldw"${S.wr ? ' style="display:none"' : ''}><label for="l_o">Повторить старых</label><select id="l_o">${[0, 5, 10, 15, 20].map(n => lOpt(n, n, S.o == null ? 10 : S.o)).join('')}</select></div>
       <div class="wrtw"${S.wr ? '' : ' style="display:none"'}><label>Писать</label><div class="segs wcp"><button type="button" class="seg${S.mem ? '' : ' on'}" data-v="">Переписывать</button><button type="button" class="seg${S.mem ? ' on' : ''}" data-v="1">По памяти</button></div>
       <label>Озвучка</label><div class="segs wsay"><button type="button" class="seg${S.wsay === false ? '' : ' on'}" data-v="1">Да</button><button type="button" class="seg${S.wsay === false ? ' on' : ''}" data-v="">Нет</button></div></div>
       <div class="oralw"${S.wr ? ' style="display:none"' : ''}><label for="l_dir">Порядок</label><select id="l_dir">${lOpt('ru', 'русский → английский', S.dir || 'ru')}${lOpt('en', 'английский → русский', S.dir || 'ru')}</select>
       <label>Озвучивать русский</label><div class="segs nru"><button type="button" class="seg${S.noRu ? '' : ' on'}" data-v="">Да</button><button type="button" class="seg${S.noRu ? ' on' : ''}" data-v="1">Нет</button></div>
       <label>Повторять</label><div class="segs r2"><button type="button" class="seg${S.rep2 ? '' : ' on'}" data-v="">1 раз</button><button type="button" class="seg${S.rep2 ? ' on' : ''}" data-v="1">2 раза</button></div>
       <div class="clkw"${S.rep2 ? '' : ' style="display:none"'}><label>Щелчок между повторами</label><div class="segs clk"><button type="button" class="seg${S.click === false ? '' : ' on'}" data-v="1">Да</button><button type="button" class="seg${S.click === false ? ' on' : ''}" data-v="">Нет</button></div></div>
-      ${pzCtl('l_p', S)}</div>`;
-// «Время на повтор» (множитель к паузе по длине фразы) и «Ждать, пока я договорю» — общие для урока и «Слушать»
+</div>`;
+// «Время на повтор» (множитель к паузе по длине фразы) и «Ждать, пока я договорю» — в «Слушать»; урок всегда ждёт по микрофону
 const pzCtl = (id, S) => `<label for="${id}">Время на повтор</label>
       <input type="range" id="${id}" min="0.2" max="1.5" step="0.05" value="${S.pz || 1}">
       <div class="ptk" style="position:relative"><span>меньше</span><span style="position:absolute;left:61.5%;transform:translateX(-50%)">обычно</span><span>больше</span></div>
@@ -1991,16 +2033,16 @@ function lessonWire(m) {
   m.querySelectorAll('.segs.mic .seg, .segs.r2 .seg, .segs.clk .seg, .segs.nru .seg, .segs.wm .seg, .segs.wcp .seg, .segs.wsay .seg').forEach(x => x.onclick = e => {
     e.stopPropagation(); x.parentNode.querySelectorAll('.seg').forEach(y => y.classList.toggle('on', y === x));
     const w = m.querySelector('.clkw'); if (w) w.style.display = segOn(m, 'r2') ? '' : 'none';
-    const wr = segOn(m, 'wm'), a = m.querySelector('.wrtw'), b = m.querySelector('.oralw'), l = m.querySelector('#l_nl');
-    if (a) a.style.display = wr ? '' : 'none'; if (b) b.style.display = wr ? 'none' : ''; if (l) l.textContent = wr ? 'Слов в уроке' : 'Новых в уроке';
+    const wr = segOn(m, 'wm'), a = m.querySelector('.wrtw'), b = m.querySelector('.oralw'), l = m.querySelector('#l_nl'), o = m.querySelector('.oldw');
+    if (a) a.style.display = wr ? '' : 'none'; if (b) b.style.display = wr ? 'none' : ''; if (o) o.style.display = wr ? 'none' : ''; if (l) l.textContent = wr ? 'Слов в уроке' : 'Новых в уроке';
   });
 }
 const segOn = (m, c) => { const b = m.querySelector(`.segs.${c} .seg.on`); return !!(b && b.dataset.v); };
 const micRead = m => segOn(m, 'mic');
-const lessonRead = m => ({ n: +m.querySelector('#l_n').value, dir: m.querySelector('#l_dir').value, pz: +m.querySelector('#l_p').value, mic: micRead(m), rep2: segOn(m, 'r2'), click: segOn(m, 'clk'), noRu: segOn(m, 'nru'), wr: segOn(m, 'wm'), mem: segOn(m, 'wcp'), wsay: segOn(m, 'wsay') });
+const lessonRead = m => ({ n: +m.querySelector('#l_n').value, o: +m.querySelector('#l_o').value, dir: m.querySelector('#l_dir').value, rep2: segOn(m, 'r2'), click: segOn(m, 'clk'), noRu: segOn(m, 'nru'), wr: segOn(m, 'wm'), mem: segOn(m, 'wcp'), wsay: segOn(m, 'wsay') });
 let lessonTab = '';
 // настройки урока курса B1; первый раз — как у «Моих тем»
-const b1Set = () => db.settings.lessonB1 || (db.settings.lessonB1 = (({ n, dir, pz, mic }) => ({ n, dir, pz, mic }))(db.settings.lesson || {}));
+const b1Set = () => db.settings.lessonB1 || (db.settings.lessonB1 = (({ n, o, dir }) => ({ n, o, dir }))(db.settings.lesson || {}));
 function lessonView() {
   const S = db.settings.lesson || {}, done = new Set(S.done || []), b1 = lessonTab === 'b1';
   const ds = db.decks.filter(d => !!b1Of(d) === b1 && d !== VERBS && lessonPool([d]).length);
@@ -2033,8 +2075,11 @@ function beginLesson(C, decks) {
   const pool = [], seen = new Set();
   lessonPool(decks).forEach(x => { const k = lkey(x); if (!seen.has(k)) { seen.add(k); pool.push(x); } });
   // новое — по порядку темы: цепочки фраз идут от простого к сложному
+  // повторы прошлых уроков: у кого подошёл срок, самые давние первыми
+  const r = S.srs || {}, now = Date.now();
+  const old = pool.filter(x => SRS.lessonDue(r[lkey(x)], now)).sort((a, b) => r[lkey(a)][1] - r[lkey(b)][1]).slice(0, C.o == null ? 10 : C.o);
   let done = new Set(S.done || []), fresh = pool.filter(x => !done.has(lkey(x)));
-  if (!fresh.length) { // всё пройдено — эти темы по новой (пройденное в других темах не трогаем)
+  if (!fresh.length && !old.length) { // всё пройдено и повторять нечего — эти темы по новой (пройденное в других темах не трогаем)
     pool.forEach(x => done.delete(lkey(x))); fresh = pool;
     S.done = [...done]; save();
   }
@@ -2042,10 +2087,10 @@ function beginLesson(C, decks) {
   const c = decks.length === 1 && b1Of(decks[0]);
   // свои темы — как курс B1, только без строки о грамматике
   const cg = decks.length === 1 && crsOf(decks[0]);
-  const steps = SRS.lesson(fresh, c ? c.g : cg ? cg.g : '');
+  const steps = SRS.lesson(fresh, c ? c.g : cg ? cg.g : '', null, old);
   // пройденным новое становится, только когда его знакомство прозвучало (lessonMark)
   lesM = { steps, at: 0, b1: !!c, intro: [] };
-  beginListen(steps, c ? decks[0] : 'Урок', { script: true, pz: C.pz || 1, mic: !!C.mic, dir: C.dir || 'ru', rep2: !!C.rep2, click: C.click !== false, noRu: !!C.noRu });
+  beginListen(steps, c ? decks[0] : 'Урок', { script: true, pz: 1, mic: canMic, dir: C.dir || 'ru', rep2: !!C.rep2, click: C.click !== false, noRu: !!C.noRu });
 }
 // урок идёт: шаги до i прозвучали (или пропущены кнопкой ⏭); all — урок окончен
 let lesM = null;
@@ -2054,9 +2099,11 @@ function lessonMark(i, all) {
   const to = all ? M.steps.length : Math.min(i, M.steps.length);
   if (to <= M.at) return;
   const S = db.settings.lesson = db.settings.lesson || {}, done = new Set(S.done || []);
+  const r = S.srs = S.srs || {}, now = Date.now();
   for (let j = M.at; j < to; j++) {
-    const s = M.steps[j];
-    if (s.n === 1) { done.add(lkey(s)); M.intro.push(lkey(s)); }
+    const s = M.steps[j], k = lkey(s);
+    if (s.n === 1) { done.add(k); M.intro.push(k); }
+    if (s.n === 1 || s.o) r[k] = SRS.lessonGrade(r[k], true, now, db.settings.pace); // знакомство — ступень 1, повтор в срок — +1
   }
   M.at = to;
   S.done = [...done];
@@ -2110,21 +2157,18 @@ function wrGo(fix) {
   if (W.cur < 0) wrSave();
   writeView();
 }
-// записать итог: встречи, ошибки, пройденное; «по памяти» — результат в повторение карточек
+// записать итог: встречи, ошибки, пройденное; «по памяти» — ступени урока (задания не трогаем)
 function wrSave() {
   const W = wrt; if (!W || W.saved) return; W.saved = true;
   const S = db.settings.lesson = db.settings.lesson || {}, lv = S.wlv = S.wlv || {}, done = new Set(S.done || []);
-  const bad = new Set(S.wbad || []), now = Date.now(); let n = 0;
-  if (W.mem) rollDay();
+  const bad = new Set(S.wbad || []), now = Date.now(), srs = S.srs = S.srs || {};
   W.items.forEach(it => {
     if (it.first === null) return;
     if (it.done) lv[it.k] = (lv[it.k] || 0) + 1;
     if (it.bad) bad.add(it.k); else if (it.done) bad.delete(it.k);
-    if (W.mem) {
-      if (it.done) done.add(it.k);
-      const c = deckCards(it.d).find(c => lkey(c) === it.k);
-      if (c) { if (!c.seen) db.stats.newDone++; SRS.grade(c, !it.bad, now, db.settings.pace); n++; }
-    }
+    if (W.mem && it.done) done.add(it.k);
+    // ступень урока (своя, задания не трогает): верно с первого раза — +1 в срок, ошибка — снова 1
+    if (W.mem && (it.done || it.bad)) srs[it.k] = SRS.lessonGrade(srs[it.k], !it.bad, now, db.settings.pace);
   });
   S.wbad = [...bad]; S.done = [...done];
   save();
@@ -2301,7 +2345,7 @@ async function lsRun() {
         if (!await sayRu('sayru')) return;
         beep(); if (!await wait('recall') || !await say('en', it.en, 'en-US')) return;
       }
-      await sleepMs(1500); if (!ok()) return;
+      await sleepMs(L.mic && Mic.an ? 300 : 1500); if (!ok()) return; // с микрофоном — сразу дальше
       lsAdvance(1); continue;
     }
     if (L.ord === 'ru' && it.ru) { // русский → пауза → английский
@@ -2801,6 +2845,7 @@ const A = {
     const ks = new Set(lessonPool(r.data).map(lkey));
     S.done = (S.done || []).filter(k => !ks.has(k));
     S.prev = (S.prev || []).filter(k => !ks.has(k));
+    if (S.srs) ks.forEach(k => delete S.srs[k]); // и ступени урока — с нуля
     save(); lessonView(); toast('Темы начнутся заново');
   },
   lessonGo: () => {
