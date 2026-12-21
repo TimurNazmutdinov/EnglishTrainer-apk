@@ -679,11 +679,11 @@ ${text}`;
   }
   // урок: новое вводится по одному и звучит снова через растущие промежутки (в шагах)
   // урок (свои темы и курс B1): фразы по порядку, каждая возвращается через 3, 7, 15 шагов, в конце — все новые;
-  // n — номер встречи с фразой; встречи 1–3 — meet (оба языка → гудок → говорите → англ → повтор), дальше — recall (вспомнить самому)
+  // n — номер встречи с фразой; встречи 1–2 — meet (оба языка → гудок → говорите), дальше — recall (вспомнить самому)
   const GAPS_B1 = [3, 7, 15];
   function lesson(fresh, gram, rnd) {
     const st = plan(fresh, [], [], rnd, { gaps: GAPS_B1, every: 1, kind: 'new', gram }), cnt = {};
-    st.forEach(s => { if (s.k === 'gram') return; s.n = cnt[s.en] = (cnt[s.en] || 0) + 1; s.k = s.n <= 3 ? 'meet' : 'recall'; });
+    st.forEach(s => { if (s.k === 'gram') return; s.n = cnt[s.en] = (cnt[s.en] || 0) + 1; s.k = s.n <= 2 ? 'meet' : 'recall'; });
     return st;
   }
   // o.gaps — когда новое звучит снова; o.every — новое не чаще, чем раз в столько шагов; o.kind — вид шага знакомства
@@ -730,7 +730,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '21.12-2';
+const VERSION = '21.12-3';
 const KEY = 'cards_v1';
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -2128,7 +2128,7 @@ if (BGL) BGL.addListener('state', s => {
   if (!lis || !lis.bg) return;
   if (s.stopped) { lis = null; if (R.v === 'listen') back('home'); return; }
   if (!lis.script && lis.cur && (s.i !== lis.i || s.round !== lis.round) && !['say', 'sayru'].includes(lis.ph)) { markHeard(lis.items.find(x => x.en === lis.cur.en)); lis.heard++; } // засчитано, если дошло до паузы (кнопка «дальше» раньше — не в счёт)
-  Object.assign(lis, { i: s.i, round: s.round, ph: s.ph, playing: s.playing, cur: { en: s.en, ru: s.ru, k: s.k } });
+  Object.assign(lis, { i: s.i, round: s.round, ph: s.ph, playing: s.playing, cur: { en: s.en, ru: s.ru, k: s.k, n: (lis.items[s.i] || {}).n } });
   if (lis.script) lessonMark(s.i, s.ph === 'done');
   if (R.v === 'listen') listenView();
 });
@@ -2190,13 +2190,13 @@ async function lsRun() {
       // «Озвучивать русский: нет» — русский только на экране, без голоса
       const sayRu = async ph => { if (!L.noRu) return say(ph, it.ru, 'ru-RU'); lsPaint(ph); return ok(); };
       if (it.k === 'gram') { if (!await sayRu('sayru')) return; } // строка о грамматике темы
-      else if (it.k === 'meet') { // встречи 1–3: первый язык → второй → гудок → «Говорите» (→ «Повторите второй раз»)
+      else if (it.k === 'meet') { // встречи 1–2: первый язык → второй → гудок → «Говорите» (→ «Повторите второй раз»)
         if (!await (en1 ? say('say', it.en, 'en-US') : sayRu('sayru'))) return;
         if (!await (en1 ? sayRu('ru') : say('en', it.en, 'en-US'))) return;
         beep(); if (!await rep()) return;
-      } else if (en1) { // встреча 4+, англ → рус: англ → вспомнить перевод (русский не звучит)
+      } else if (en1) { // встреча 3+, англ → рус: англ → вспомнить перевод (русский не звучит)
         if (!await say('say', it.en, 'en-US') || !await wait('think')) return;
-      } else { // встреча 4+, рус → англ: рус → гудок → сказать по-английски → англ (проверка)
+      } else { // встреча 3+, рус → англ: рус → гудок → сказать по-английски → англ (проверка)
         if (!await sayRu('sayru')) return;
         beep(); if (!await wait('recall') || !await say('en', it.en, 'en-US')) return;
       }
@@ -2272,7 +2272,7 @@ function listenView() {
   }
   const k = L.script ? it.k : null, KL = { meet: 'Знакомство', recall: 'Вспомните', gram: 'Грамматика' };
   const ruF = k ? k === 'gram' || L.ord !== 'en' : L.ord === 'ru' && it.ru, top = ruF ? it.ru : it.en;
-  // урок: вместо второй строки — «Говорите» (после гудка) или «вспомните сами» (встреча 4+)
+  // урок: вместо второй строки — «Говорите» (после гудка) или «вспомните сами» (встреча 3+)
   const SAY = { speak: '🎤 Говорите…', mic: '🎤 Говорите…', micOn: '🎤 Слушаю…' };
   const acc = k && k !== 'gram' ? SAY[ph] || (k === 'recall' && ph !== 'en' && ph !== 'pause' ? (ruF ? 'Скажите по-английски' : 'Вспомните перевод сами') : '') : '';
   const sub = k === 'gram' ? '' : acc || (k ? (ruF ? it.en : it.ru)
@@ -2281,7 +2281,7 @@ function listenView() {
       <div class="muted small" style="flex:1;text-align:right">${esc(L.title)} · ${L.i + 1} / ${L.items.length}${L.round > 1 ? ' · круг ' + L.round : ''}</div></div>
     ${L.script ? `<div class="prog" style="margin-top:6px"><i style="width:${Math.round(L.i / L.items.length * 100)}%"></i></div>` : ''}
     <div class="card center" style="margin-top:40px;padding:28px 14px">
-      ${k ? `<div class="muted">${KL[k] || ''}</div>` : ''}
+      ${k ? `<div class="muted">${KL[k] || ''}${it.n ? (k === 'meet' ? ` · ${it.n} из 2` : ` · ${it.n}-й раз`) : ''}</div>` : ''}
       <div class="big"><b style="font-size:30px">${esc(top)}</b></div>
       <div class="${acc ? '' : 'muted'}" style="font-size:18px;margin-top:8px;min-height:1.4em${acc ? ';color:var(--accent);font-weight:600' : ''}">${esc(sub)}</div>
       <div class="muted" style="margin-top:22px">${acc ? '' : PH[ph] || ''}</div>
