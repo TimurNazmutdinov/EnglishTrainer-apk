@@ -774,14 +774,53 @@ ${text}`;
     fin.forEach(it => put('ru2en', it)); // итог урока
     return steps;
   }
-  return { lesson, lessonGrade, lessonDue, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, FIELDS, guessMap, mapRows, splitForms, importVerbs, importCourse, isVerbEn, vparts, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  // ---- пиньинь: тоны цифрами (ni3 hao3 → nǐ hǎo), проверка, варианты с другими тонами ----
+  const PY_T = { a: 'āáǎà', e: 'ēéěè', i: 'īíǐì', o: 'ōóǒò', u: 'ūúǔù', 'ü': 'ǖǘǚǜ' };
+  const PY_V = {}; Object.keys(PY_T).forEach(v => [...PY_T[v]].forEach((m, k) => PY_V[m] = [v, k + 1]));
+  function pyMark(s) {
+    return String(s || '').toLowerCase().replace(/u:|v/g, 'ü').replace(/([a-zü]+)([0-5])/g, (all, syl, t) => {
+      t = +t; if (!t || t === 5) return syl;
+      const i = /[ae]/.test(syl) ? syl.search(/[ae]/) : syl.includes('ou') ? syl.indexOf('o') : (() => { let j = -1; for (let k = 0; k < syl.length; k++) if (PY_T[syl[k]]) j = k; return j; })();
+      return i < 0 ? syl : syl.slice(0, i) + PY_T[syl[i]][t - 1] + syl.slice(i + 1);
+    });
+  }
+  const pyKey = s => pyMark(s).normalize('NFC').replace(/[^a-z\u00e0-\u00fc\u0100-\u01dc]/g, '');
+  const pyBare = s => [...pyKey(s)].map(ch => PY_V[ch] ? PY_V[ch][0] : ch).join('');
+  // 'ok' — верно, 'tones' — буквы верны, тоны нет (или не указаны), false — неверно; варианты ответа через /
+  function pyCheck(typed, right) {
+    const a = pyKey(typed); if (!a) return false;
+    const vs = String(right || '').split('/').filter(v => v.trim());
+    if (vs.some(v => pyKey(v) === a)) return 'ok';
+    return vs.some(v => pyBare(v) === pyBare(typed)) ? 'tones' : false;
+  }
+  // то же слово с другим тоном на одном из слогов (n штук, без повторов)
+  function pyTones(py, n) {
+    const src = String(py || '').split('/')[0].trim().normalize('NFC'), out = new Set();
+    const pos = [...src].map((ch, i) => PY_V[ch] ? i : -1).filter(i => i >= 0);
+    for (let tries = 0; pos.length && out.size < n && tries < 40; tries++) {
+      const chars = [...src], i = pos[Math.floor(Math.random() * pos.length)], [v, t] = PY_V[chars[i]];
+      let t2 = 1 + Math.floor(Math.random() * 4); if (t2 === t) t2 = t2 % 4 + 1;
+      chars[i] = PY_T[v][t2 - 1];
+      const w = chars.join(''); if (w !== src) out.add(w);
+    }
+    return [...out];
+  }
+  // 4 варианта пиньиня: верный, 2 с другими тонами, остальное — пиньинь других слов (pool — строки)
+  function pyOptions(py, pool) {
+    const right = String(py || '').split('/')[0].trim(), seen = new Set([pyKey(right)]), pick = [];
+    const add = w => { const k = pyKey(w); if (k && !seen.has(k) && pick.length < 3) { seen.add(k); pick.push(w); } };
+    pyTones(right, 2).forEach(add);
+    pool.slice().sort(() => Math.random() - 0.5).forEach(w => add(String(w || '').split('/')[0].trim()));
+    return [...pick, right].sort(() => Math.random() - 0.5);
+  }
+  return { pyMark, pyCheck, pyTones, pyOptions, lesson, lessonGrade, lessonDue, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, FIELDS, guessMap, mapRows, splitForms, importVerbs, importCourse, isVerbEn, vparts, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '24.12-4';
+const VERSION = '24.12-5';
 // изучаемые языки: у каждого свои данные (cards_v1 — английский, cards_v1_<код> — остальные) и свой файл синхронизации
 const LANGS = {
   en: { name: 'Английский', flag: '🇬🇧', tts: 'en-US', g: 'en', tat: 'eng', ab: 'англ', demo: 'The weather is lovely today.', po: 'по-английски', gen: 'английского', adj: 'английский', adjPl: 'английские', adjGenPl: 'английских', self: 'English' },
@@ -2607,12 +2646,13 @@ const STAGES = {
   2: ['Вставь слово в фразу', 'вписать слово в пропуск'],
   3: ['Напиши на слух', 'слушать и писать'],
   4: ['Переведи сам', 'без подсказок'],
-  5: ['Узнай слово', 'русское слово — выбрать английское']
+  5: ['Узнай слово', 'русское слово — выбрать английское'],
+  6: ['Пиньинь', 'иероглифы — выбрать или написать чтение']
 };
-const ORDER = [1, 5, 2, 3, 4]; // порядок этапов в окне и в тренировке
+const ORDER = isZh ? [1, 5, 6, 2, 3, 4] : [1, 5, 2, 3, 4]; // порядок этапов в окне и в тренировке
 // srs: true — повторение по графику (меняет даты), false — свободная тренировка
 // выбранные этапы запоминаются в настройках
-const myStages = () => { const s = (db.settings.stages || []).filter(x => STAGES[x]); return s.length ? s : ORDER; };
+const myStages = () => { const s = (db.settings.stages || []).filter(x => ORDER.includes(x)); return s.length ? s : ORDER; };
 const readStages = m => [...m.querySelectorAll('.m_st:checked')].map(x => +x.value);
 // окно тренировки: какие слова (sets: [{t, v, ids, srs}] или {t, v: 'choose'}), строка — сразу эта тренировка, галочки — несколько подряд
 async function trainAsk(title, sets) {
@@ -2650,9 +2690,10 @@ function beginWords(ids, srs, want) {
   let stages = (want || myStages()).slice().sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   if (db.cards.length < 2) stages = stages.filter(s => s !== 1 && s !== 5);
   if (!canSay) stages = stages.filter(s => s !== 3);
+  if (!ids.some(id => card(id).ipa)) stages = stages.filter(s => s !== 6);
   if (!stages.length) stages = [4];
   if (stages.includes(2)) fetchExs(ids);
-  sess = { kind: 'words', ids, srs, stages, si: 0, queue: shuffle(ids), i: 0, fb: null, wrong: new Set(), answered: new Set(), intro: true };
+  sess = { kind: 'words', ids, srs, stages, si: 0, queue: stageQ(ids, stages[0]), i: 0, fb: null, wrong: new Set(), answered: new Set(), intro: true };
   go('review');
 }
 function beginText(t, type) {
@@ -2682,6 +2723,10 @@ function beginText(t, type) {
 }
 const TEX = { gap: ['Вставь слово', 'предложение из текста, слово пропущено — впишите его'], order: ['Собери фразу', 'слова перемешаны — нажимайте по порядку'], dict: ['Диктант', 'фраза звучит — напечатайте её'], trans: ['Переведи фразу', 'русский → напечатайте по-английски'] };
 const stageName = s => STAGES[s][0];
+// очередь этапа: в «Пиньинь» — только слова с пиньинем
+const stageQ = (ids, st) => shuffle(st === 6 ? ids.filter(id => (card(id) || {}).ipa) : ids);
+// «Пиньинь»: новые и недавние слова — выбор из 4, знакомые (ступень 2+) — написать
+const pyChoose = c => !c.seen || (c.stage || 0) < 2;
 const curStage = () => sess.stages[sess.si];
 // предложение с пропуском для слова — случайное из: примера карточки, примеров других карточек,
 // всех текстов и фраз (с переводом, если есть), готовых предложений Tatoeba (c.exs, сохраняются в карточке)
@@ -2741,7 +2786,23 @@ function reviewView() {
   const ans = `<div class="fbrow"><div><b>${esc(c.en)}</b>${ipa}<div class="muted">${esc(c.ru)}</div>${c.example ? `<div class="muted small">${esc(c.example)}</div>` : ''}</div>${sayBtn(c.en)}</div>`;
   let body = '';
   const fb = sess.fb;
-  if (st === 1 || st === 5) {
+  if (st === 6) {
+    const py = String(c.ipa).split('/')[0].trim();
+    body = `<div class="big" style="font-size:44px;margin-bottom:2px"><b>${esc(c.en)}</b></div><div class="muted center" style="margin-bottom:8px">${esc(c.ru)}</div>`;
+    if (pyChoose(c)) {
+      sess.opts = sess.opts || SRS.pyOptions(py, (o => o.length >= 3 ? o : db.cards.filter(x => x.id !== c.id && x.ipa))(deckCards(c.deck).filter(x => x.id !== c.id && x.ipa)).map(x => x.ipa));
+      body += sess.opts.map((o, k) => {
+        const cls = fb ? (o === py ? ' right' : k === sess.picked ? ' wrong' : '') : '';
+        return `<button class="opt${cls}" data-act="pick" data-k="${k}"><span class="kn">${k + 1}</span><span style="font-size:18px">${esc(o)}</span></button>`;
+      }).join('');
+      if (fb) body += `<div class="fb ${fb.ok ? 'good' : 'err'}" style="margin-top:10px"><div style="margin-bottom:4px">${fb.ok ? 'Верно!' : 'Неверно. Правильно: <b>' + esc(py) + '</b>'}</div>${ans}</div><button data-act="next">Дальше<span class="kbhint"> (Enter)</span></button>`;
+    } else {
+      body += `<div style="display:flex;justify-content:center;margin-bottom:6px">${sayBtn(c.en)}</div>` + (fb ? '' : typeBox('пиньинь, тон цифрой: ni3') + '<div class="muted pyconv" style="margin:6px 2px 0;min-height:22px"></div>');
+      if (fb) body += `<div class="fb ${fb.ok ? 'good' : 'err'}">${fb.ok ? '<div style="margin-bottom:4px">Верно!</div>' : `<div style="margin-bottom:4px">${fb.tones ? 'Почти верно, проверьте тоны.<br>' : ''}${fb.typed ? 'Ваш ответ: ' + esc(SRS.pyMark(fb.typed)) + '<br>' : ''}Правильно: <b style="font-size:18px">${esc(py)}</b></div>`}${ans}</div>` +
+        (fb.ok ? `<button data-act="next">Дальше<span class="kbhint"> (Enter)</span></button>`
+          : `<input id="fix" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Напишите правильно, чтобы запомнить" style="margin-top:12px"><div class="btnrow"><button class="sec" data-act="next">Пропустить</button><button data-act="fixCheck">Дальше<span class="kbhint"> (Enter)</span></button></div>`);
+    }
+  } else if (st === 1 || st === 5) {
     const f = st === 1 ? 'ru' : 'en'; // что выбираем
     sess.opts = sess.opts || SRS.options(c, isVerb(c) ? deckCards(VERBS) : db.cards, f);
     body = (st === 1 ? `<div class="big"><b>${esc(c.en)}</b> ${sayBtn(c.en, 'mini')}</div>${isZh ? `<div class="center" style="margin:-6px 0 10px">${pyHtml(c, 'q')}</div>` : c.ipa ? `<div class="muted center" style="margin:-6px 0 10px">${esc(c.ipa)}</div>` : ''}` : `<div class="big"><b>${esc(c.ru)}</b></div>`) + sess.opts.map((o, k) => {
@@ -2773,7 +2834,9 @@ function reviewView() {
   const pct = Math.round(sess.i / sess.queue.length * 100);
   $app.innerHTML = top + `<div class="muted small center" style="margin:4px 0">Этап ${sess.si + 1} из ${total} · ${stageName(st)} · ${sess.i + 1} / ${sess.queue.length}</div><div class="prog"><i style="width:${pct}%"></i></div>
     <div class="card">${body}</div>
-    <div class="hint center kbhint">${(st === 1 || st === 5) && !fb ? 'Клавиши 1–4 — выбор ответа' : ''}</div>`;
+    <div class="hint center kbhint">${(st === 1 || st === 5 || st === 6 && sess.opts) && !fb ? 'Клавиши 1–4 — выбор ответа' : ''}</div>`;
+  const pin = st === 6 && document.getElementById('ans'), pcv = $app.querySelector('.pyconv');
+  if (pin && pcv) pin.oninput = () => { const v = pin.value.trim(); pcv.innerHTML = /\d/.test(v) ? '→ <b style="color:var(--accent);font-size:17px">' + esc(SRS.pyMark(v)) + '</b>' : ''; };
   const a = document.getElementById('ans') || document.getElementById('fix');
   if (a) a.focus(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   if (!fb && !sess.spoken && (st === 1 || st === 3)) { sess.spoken = true; st === 3 ? setTimeout(() => say(c.en), 200) : autoSay(c.en); }
@@ -2797,7 +2860,7 @@ function answer(ok, typed) {
 function nextItem() {
   sess.i++; sess.fb = null; sess.opts = null; sess.picked = null; sess.cz = null; sess.spoken = false;
   if (sess.i < sess.queue.length) return;
-  sess.si++; sess.i = 0; sess.queue = shuffle(sess.ids); sess.intro = true;
+  sess.si++; sess.i = 0; sess.queue = stageQ(sess.ids, sess.stages[sess.si]); sess.intro = true;
   if (sess.si >= sess.stages.length) finishWords();
 }
 // запись результата — для каждого слова, на которое ответили хоть раз (в конце и при выходе посередине).
@@ -3208,7 +3271,8 @@ const A = {
     if (sess.fb) return;
     const c = card(sess.queue[sess.i]);
     sess.picked = +el.dataset.k;
-    answer(key(sess.opts[sess.picked]) === key(curStage() === 5 ? c.en : c.ru)); render();
+    const st = curStage();
+    answer(st === 6 ? sess.opts[sess.picked] === String(c.ipa).split('/')[0].trim() : key(sess.opts[sess.picked]) === key(st === 5 ? c.en : c.ru)); render();
   },
   checkAns: () => {
     const v = g('ans').value; if (!v.trim()) { g('ans').focus(); return; }
@@ -3218,6 +3282,7 @@ const A = {
       return exAnswer(SRS.norm(v) === SRS.norm(it.sent), v.trim());
     }
     const c = card(sess.queue[sess.i]), st = curStage() === 2 && isVerb(c) ? 4 : curStage();
+    if (st === 6) { const r = SRS.pyCheck(v, c.ipa); answer(r === 'ok', v.trim()); sess.fb.tones = r === 'tones'; render(); return; }
     answer(st === 2 ? SRS.check(v, sess.cz.word, c.en) : SRS.check(v, c.en), v.trim()); render();
   },
   dontKnow: () => {
@@ -3227,6 +3292,7 @@ const A = {
   fixCheck: () => {
     const f = g('fix'), c = card(sess.queue[sess.i]), right = curStage() === 2 && !isVerb(c) ? sess.cz.word : c.en;
     if (!f.value.trim()) { f.focus(); return; }
+    if (curStage() === 6) { if (SRS.pyCheck(f.value, c.ipa) === 'ok') { A.next(); return; } f.value = ''; f.placeholder = 'Ещё раз: ' + String(c.ipa).split('/')[0].trim(); f.focus(); return; }
     if (SRS.check(f.value, right, c.en)) { A.next(); return; }
     f.value = ''; f.placeholder = 'Ещё раз: ' + (right === c.en ? rightOf(c) : String(right).split('/')[0].trim()); f.focus();
   },
@@ -3374,7 +3440,7 @@ document.addEventListener('keydown', e => {
   else if (sess.intro) { if (enter) h = A.stageGo; }
   else if (enter && e.target.id === 'fix') h = A.fixCheck;
   else if (sess.fb && enter) h = A.next;
-  else if ((curStage() === 1 || curStage() === 5) && !sess.fb && /^[1-4]$/.test(e.key) && +e.key <= (sess.opts || []).length) h = () => A.pick({ dataset: { k: +e.key - 1 } });
+  else if ((curStage() === 1 || curStage() === 5 || curStage() === 6) && !sess.fb && sess.opts && /^[1-4]$/.test(e.key) && +e.key <= (sess.opts || []).length) h = () => A.pick({ dataset: { k: +e.key - 1 } });
   else if (!sess.fb && enter && e.target.id === 'ans') h = A.checkAns;
   if (h) { e.preventDefault(); h(); }
 });
