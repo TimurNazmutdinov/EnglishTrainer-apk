@@ -122,7 +122,7 @@ details.grp>.gb{padding:0 14px 14px}
 .wen{font-weight:600;overflow-wrap:anywhere}
 .py{display:block;color:var(--muted);font-size:15px;font-weight:400;margin-top:2px}.wen .py{font-size:13px;margin-top:0}
 body.zh .big b{font-size:42px!important;font-weight:500}body.zh .wen{font-size:20px}body.zh .big .py{font-size:18px}
-.pinsteps ol{margin:4px 0 10px;padding-left:20px;line-height:1.5}.pinsteps{font-size:14px;text-align:left}.k{background:var(--sec);border:1px solid var(--cline);border-radius:6px;padding:0 5px}.segs .seg.on{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important;font-weight:600}
+.pinsteps{background:var(--bg);border-radius:14px;padding:14px 14px 2px;margin-bottom:4px;text-align:left}.pst{display:flex;gap:12px;margin-bottom:12px;font-size:15px;line-height:1.45}.pst .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:-1px}.pst .k{font-weight:600;color:var(--accent)}.pinsteps .sub{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:2px 0 10px}.segs .seg.on{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)!important;font-weight:600}
 .pyb{font-size:17px}.pyb.off{opacity:.45;text-decoration:line-through}
 .wru{color:var(--muted);margin-left:auto;text-align:right;font-size:14px;max-width:48%;overflow-wrap:anywhere}
 .word .icon{width:30px;height:30px}.word .icon svg{width:18px;height:18px}
@@ -187,9 +187,11 @@ body:not(.kb) .kn,body:not(.kb) .kbhint{display:none}
 /* окна и подсказки */
 #modal{position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
 #modal[hidden],#nav[hidden]{display:none}
-.sheet{background:var(--card);color:var(--text);border-radius:16px;padding:18px;width:100%;max-width:440px;max-height:88vh;overflow:auto;border:1px solid var(--cline)}
+.sheet{background:var(--card);color:var(--text);border-radius:18px;padding:22px 22px 18px;width:100%;max-width:440px;max-height:88vh;overflow:auto;border:1px solid var(--cline)}
 .mtext{color:var(--muted);margin-bottom:6px;overflow-wrap:anywhere}
-.mbtns{display:flex;gap:8px;margin-top:8px}.mbtns button{flex:1}
+.sheet h2{font-size:20px;margin:0 0 6px}.sheet .mtext{font-size:15px;line-height:1.5;margin-bottom:14px}.sheet .hint{margin:12px 0 4px;line-height:1.45}
+.sheet label:has(>input.chk):not(.ck):not(.ltr){padding:12px 0;min-height:44px;box-sizing:border-box;border-bottom:1px solid var(--cline);gap:12px;font-size:16px}.sheet label:has(>input.chk):not(.ck):not(.ltr):last-child{border-bottom:0}
+.mbtns{display:flex;gap:8px;margin-top:14px}.mbtns button{flex:1}
 .mbtns.col{flex-direction:column;gap:0}
 .segs{display:flex;gap:6px;margin:6px 0 12px}
 .segs .seg{flex:1;width:auto;margin:0;padding:8px 4px;border-radius:10px;border:1px solid var(--cline);background:var(--card);color:var(--text);font-size:13px;line-height:1.2;display:flex;align-items:center;justify-content:center;text-align:center}
@@ -779,7 +781,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '24.12-3';
+const VERSION = '24.12-4';
 // изучаемые языки: у каждого свои данные (cards_v1 — английский, cards_v1_<код> — остальные) и свой файл синхронизации
 const LANGS = {
   en: { name: 'Английский', flag: '🇬🇧', tts: 'en-US', g: 'en', tat: 'eng', ab: 'англ', demo: 'The weather is lovely today.', po: 'по-английски', gen: 'английского', adj: 'английский', adjPl: 'английские', adjGenPl: 'английских', self: 'English' },
@@ -880,7 +882,7 @@ function switchLang(c) {
   location.reload();
 }
 async function langsEdit() {
-  const r = await modal({ title: 'Изучаемые языки', html: `<div>${Object.keys(LANGS).map(c => `<label style="display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--text)"><input type="checkbox" class="chk" data-lc="${c}" ${myLangs().includes(c) ? 'checked' : ''}${c === LC ? ' disabled' : ''}>${LANGS[c].flag} ${LANGS[c].name}</label>`).join('')}</div><div class="hint">Снять галочку — язык скрыт, слова не удаляются.</div>`,
+  const r = await modal({ title: 'Изучаемые языки', html: `<div>${Object.keys(LANGS).map(c => `<label class="word"><input type="checkbox" class="chk" data-lc="${c}" ${myLangs().includes(c) ? 'checked' : ''}${c === LC ? ' disabled' : ''}>${LANGS[c].flag} ${LANGS[c].name}</label>`).join('')}</div><div class="hint">Снять галочку — язык скрыт, слова не удаляются.</div>`,
     buttons: [{ t: 'Отмена', v: null, cls: 'sec' }, { t: 'Сохранить', v: 'ok' }], read: m => [...m.querySelectorAll('[data-lc]')].filter(x => x.checked).map(x => x.dataset.lc) });
   if (!r) return;
   setMyLangs(Object.keys(LANGS).filter(c => c === LC || r.data.includes(c))); render();
@@ -895,19 +897,22 @@ const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 // браузер: окно «Сохраните приложение» — открывать с ярлыка, чтобы данные не стирались (особенно Safari на iPhone)
 const needPin = !native && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
 const PIN = {
-  chrome: ['Chrome', '<ol><li>Меню <span class="k">⋮</span> справа вверху</li><li><span class="k">Сохранить и поделиться</span> → <span class="k">Установить страницу как приложение</span></li><li>Дальше открывайте с ярлыка</li></ol>'],
-  edge: ['Edge', '<ol><li>Меню <span class="k">⋯</span> справа вверху</li><li><span class="k">Приложения</span> → <span class="k">Установить этот сайт как приложение</span></li><li>Дальше открывайте с ярлыка</li></ol>'],
-  safari: ['Safari', '<b>iPhone / iPad</b><ol><li>Кнопка <span class="k">Поделиться</span> (квадрат со стрелкой)</li><li><span class="k">На экран «Домой»</span> → <span class="k">Добавить</span></li><li>Открывайте со значка на экране</li></ol><b>Mac</b><ol><li><span class="k">Файл</span> → <span class="k">Добавить в Dock</span></li></ol>']
+  chrome: ['Chrome', [['Меню <span class="k">⋮</span> справа вверху', '<span class="k">Сохранить и поделиться</span>', '<span class="k">Установить страницу как приложение</span>', 'Дальше открывайте с ярлыка']]],
+  edge: ['Edge', [['Меню <span class="k">⋯</span> справа вверху', '<span class="k">Приложения</span>', '<span class="k">Установить этот сайт как приложение</span>', 'Дальше открывайте с ярлыка']]],
+  safari: ['Safari', [['iPhone / iPad', 'Кнопка <span class="k">Поделиться</span> — квадрат со стрелкой', '<span class="k">На экран «Домой»</span> → <span class="k">Добавить</span>'], ['Mac', '<span class="k">Файл</span> → <span class="k">Добавить в Dock</span>']]]
 };
+// шаги по одному в строке; у группы с подзаголовком первый элемент — подзаголовок
+const pinSteps = k => PIN[k][1].map(g => { const sub = g.length > 1 && k === 'safari' ? g[0] : '', st = sub ? g.slice(1) : g;
+  return (sub ? `<div class="sub">${sub}</div>` : '') + st.map((t, i) => `<div class="pst"><span class="n">${i + 1}</span><span>${t}</span></div>`).join(''); }).join('');
 const pinWho = () => { const u = navigator.userAgent; return /Edg/.test(u) ? 'edge' : /Safari/.test(u) && !/Chrome|CriOS|FxiOS|Firefox|Android/.test(u) ? 'safari' : 'chrome'; };
 async function pinShow(first) {
   const w = pinWho();
-  const r = await modal({ title: 'Сохраните приложение', text: 'Чтобы слова и прогресс не пропали, откройте сайт как приложение — ярлыком на рабочем столе или экране «Домой».',
-    html: `<div class="segs" style="margin:10px 0 8px">${Object.keys(PIN).map(k => `<button class="seg${k === w ? ' on' : ''}" data-pin="${k}">${PIN[k][0]}</button>`).join('')}</div><div class="pinsteps">${PIN[w][1]}</div>`,
-    buttons: first ? [{ t: 'Не показывать снова', v: 'never', cls: 'sec' }, { t: 'Понятно', v: 'ok' }] : [{ t: 'Понятно', v: 'ok' }],
+  const r = await modal({ title: 'Сохраните приложение', text: 'Чтобы слова и прогресс не пропали, открывайте сайт с ярлыка — на рабочем столе или экране «Домой».',
+    html: `<div class="segs" style="margin:0 0 16px">${Object.keys(PIN).map(k => `<button class="seg${k === w ? ' on' : ''}" data-pin="${k}">${PIN[k][0]}</button>`).join('')}</div><div class="pinsteps">${pinSteps(w)}</div>`,
+    buttons: first ? [{ t: 'Не показывать', v: 'never', cls: 'sec' }, { t: 'Понятно', v: 'ok' }] : [{ t: 'Понятно', v: 'ok' }],
     onOpen: m => m.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => {
       m.querySelectorAll('[data-pin]').forEach(x => x.classList.toggle('on', x === b));
-      m.querySelector('.pinsteps').innerHTML = PIN[b.dataset.pin][1];
+      m.querySelector('.pinsteps').innerHTML = pinSteps(b.dataset.pin);
     }) });
   if (r && r.v === 'never') localStorage.setItem('cards_pin', '0');
 }
