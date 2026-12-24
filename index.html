@@ -123,7 +123,7 @@ details.grp>.gb{padding:0 14px 14px}
 .py{display:block;color:var(--muted);font-size:15px;font-weight:400;margin-top:2px}.wen .py{font-size:13px;margin-top:0}
 body.zh .big b{font-size:42px!important;font-weight:500}body.zh .wen{font-size:20px}body.zh .big .py{font-size:18px}
 .trialw{display:flex;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--cline);border-radius:12px;padding:9px 12px;font-size:14px;margin-bottom:8px;cursor:pointer}.trialw b,.trialw span{color:var(--accent)}.lockw{background:var(--card);border:2px solid var(--accent);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin-bottom:8px;cursor:pointer}.lockw b{color:var(--accent)}.grp .kv{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.devid{font-family:monospace;font-size:15px;white-space:nowrap}.grp .kv>span:first-child{flex:none}.sec.mini{width:auto;display:inline-block;padding:4px 10px;font-size:13px;margin:0}.accin{display:flex;gap:8px}.accin input{flex:1;text-transform:uppercase;font-family:monospace;letter-spacing:1px}.accin button{width:auto;margin:0;padding:10px 16px}body.expired :is([data-act=start],[data-act=stageGo],[data-act=deckTrain],[data-act=selTrain],[data-act=deckLesson],[data-act=lessonGo],[data-act=listenAsk],[data-act=selListen],[data-act=textEx],[data-act=addToDeck],[data-act=addText],[data-act=newDeck],[data-act=homePlus],[data-act=goImport],[data-act=b1Add]){opacity:.45}
-.hzb{margin-left:6px}.hzc{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--cline)}.hzbig{font-size:48px;line-height:1;min-width:58px;text-align:center}.hzbig small{display:block;font-size:14px;color:var(--accent);margin-top:6px}.hzparts{flex:1;font-size:15px;line-height:1.7}.hzp b{font-size:22px;font-weight:400;margin-right:6px}.hzp.more{cursor:pointer}.hzp.more b{text-decoration:underline dotted var(--accent)}.hzp .tag{font-size:12px;border:1px solid var(--cline);border-radius:6px;padding:0 5px;color:var(--accent);margin-left:2px}
+.hzb{margin-left:6px}.mwl{margin-top:8px;padding:6px 10px;border-radius:10px;background:var(--hl);font-size:15px}.mwl b{color:var(--accent)}.hzc{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--cline)}.hzbig{font-size:48px;line-height:1;min-width:58px;text-align:center}.hzbig small{display:block;font-size:14px;color:var(--accent);margin-top:6px}.hzparts{flex:1;font-size:15px;line-height:1.7}.hzp b{font-size:22px;font-weight:400;margin-right:6px}.hzp.more{cursor:pointer}.hzp.more b{text-decoration:underline dotted var(--accent)}.hzp .tag{font-size:12px;border:1px solid var(--cline);border-radius:6px;padding:0 5px;color:var(--accent);margin-left:2px}
 .sttag{text-align:center;margin-top:12px}.sttag .badge{display:inline-flex;align-items:center;gap:6px}.sttag .dot{width:8px;height:8px}
 b.tn1,b.tn2,b.tn3,b.tn4,b.tn5{font-weight:inherit}.tn1{color:#c0392b}.tn2{color:#d97a00}.tn3{color:#2e8b57}.tn4{color:#2f6db5}.tn5{color:inherit;opacity:.75}[data-theme="cocoa"] .tn1{color:#ff7b6b}[data-theme="cocoa"] .tn2{color:#ffb347}[data-theme="cocoa"] .tn3{color:#6fd39a}[data-theme="cocoa"] .tn4{color:#7fb2ff}
 .testw{background:var(--card);border:1px solid var(--cline);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;margin-bottom:8px}.testw b{color:var(--accent)}
@@ -821,6 +821,21 @@ ${text}`;
     pool.slice().sort(() => Math.random() - 0.5).forEach(w => add(String(w || '').split('/')[0].trim()));
     return [...pick, right].sort(() => Math.random() - 0.5);
   }
+  // этап «Иероглиф»: 4 варианта { py, ru } — верный, верный перевод с чужим чтением (или другим тоном),
+  // верное чтение с чужим переводом, чужое слово целиком; pool — [{ py, ru }] других слов
+  function hzOptions(py, ru, pool, noTones) {
+    const key = noTones ? pyBare : pyKey, P = s => String(s || '').split('/')[0].trim();
+    const right = { py: P(py), ru: String(ru || '') }, id = o => key(o.py) + '|' + norm(o.ru);
+    const seen = new Set([id(right)]), pick = [];
+    const add = o => { if (o && o.py && o.ru && !seen.has(id(o)) && pick.length < 3) { seen.add(id(o)); pick.push(o); } };
+    const oth = pool.map(o => ({ py: P(o.py), ru: String(o.ru || '') })).filter(o => o.py && o.ru && key(o.py) !== key(right.py) && norm(o.ru) !== norm(right.ru)).sort(() => Math.random() - 0.5);
+    const tone = noTones ? null : pyTones(right.py, 1)[0];
+    add(tone ? { py: tone, ru: right.ru } : oth[0] && { py: oth[0].py, ru: right.ru });
+    add(oth[1] && { py: right.py, ru: oth[1].ru });
+    if (tone) add(oth[0] && { py: oth[0].py, ru: right.ru });
+    oth.forEach(add);
+    return [...pick, right].sort(() => Math.random() - 0.5);
+  }
   // ---- пробный период и коды доступа ----
   // st: { start, until, full }; срок = max(start + 90 дн., until); строка видна за 30 дней до конца
   const TRIAL = 90, WARN = 30, CAB = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -861,14 +876,14 @@ ${text}`;
     if (last < str.length) out.push([str.slice(last), 0]);
     return out;
   }
-  return { pySyl, trial, codeMake, codeCheck, pyMark, pyCheck, pyTones, pyOptions, lesson, lessonGrade, lessonDue, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, FIELDS, guessMap, mapRows, splitForms, importVerbs, importCourse, isVerbEn, vparts, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  return { pySyl, trial, codeMake, codeCheck, pyMark, pyCheck, pyTones, pyOptions, hzOptions, lesson, lessonGrade, lessonDue, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, FIELDS, guessMap, mapRows, splitForms, importVerbs, importCourse, isVerbEn, vparts, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '24.12-11';
+const VERSION = '24.12-12';
 // изучаемые языки: у каждого свои данные (cards_v1 — английский, cards_v1_<код> — остальные) и свой файл синхронизации
 const LANGS = {
   en: { name: 'Английский', flag: '🇬🇧', tts: 'en-US', g: 'en', tat: 'eng', ab: 'англ', demo: 'The weather is lovely today.', po: 'по-английски', gen: 'английского', adj: 'английский', adjPl: 'английские', adjGenPl: 'английских', self: 'English' },
@@ -1348,6 +1363,7 @@ const RAD = Object.fromEntries('一 один;丨 черта;丶 точка;丿 �
 let hzMap = null;
 const HZ = c => (hzMap = hzMap || new Map((document.getElementById('hzdata') || { textContent: '' }).textContent.trim().split('\n').map(l => { const a = l.split('|'); return [a[0], a]; }))).get(c);
 const isHan = ch => /[\u3400-\u9fff\uf900-\ufaff]/.test(ch);
+const mwHtml = t => { const w = String(t || '').split('/')[0].trim(), k = isZh && MW_OF[w]; return k ? `<div class="mwl">сч. <b>${k}</b> ${esc(MW_PY[k] || '')} · 一${k}${esc(w)}</div>` : ''; };
 const hzBtn = t => isZh && isHan(String(t || '')) ? `<button class="mini hzb" data-act="hzShow" data-t="${esc(String(t).split('/')[0].trim())}">字 Разбор</button>` : '';
 function hzPart(x, sem, pho) {
   const d = HZ(x), py = d ? d[5] : '', m = RAD[x];
@@ -1777,7 +1793,7 @@ function addView() {
   $app.innerHTML = `<div class="hdr"><button class="icon back" data-act="back" data-f="${want === VERBS ? 'verbs' : 'topic'}" data-a="${esc(want)}" aria-label="Назад">${svg('back')}</button><h1>${c ? 'Слово' : 'Новое слово'}</h1>${c ? badge(c) : ''}</div>
     <div class="card">
       <div class="lrow"><label for="f_en">${LG.self}</label><span>${sayBtn('x', 'mini').replace('data-t="x"', 'data-t="" data-field="f_en"')}<button class="mini" data-act="trEn">Перевести с русского</button>${c ? hzBtn(c.en) : ''}</span></div>
-      <input id="f_en" value="${esc(c && c.en)}" placeholder="варианты через /, например big / large" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="f_en" value="${esc(c && c.en)}" placeholder="варианты через /, например big / large" autocomplete="off" autocapitalize="off" spellcheck="false">${c ? mwHtml(c.en) : ''}
       <div id="dup" class="warn" hidden></div>
       <div id="fixl" class="muted small" hidden></div>
       <div class="lrow"><label for="f_ru">Русский</label><button class="mini" data-act="trRu">Перевести с ${LG.gen}</button></div>
@@ -2164,7 +2180,12 @@ const COURSE_DE_A2 = [{"t":"Рассказ о себе","g":"weil, dass, denn","
 const COURSE_ZH = [{"t":"Приветствие и вежливость","g":"吗 — вопрос «да/нет»","p":[["привет","你好","nǐ hǎo"],["здравствуйте (вежливо)","您好","nín hǎo"],["доброе утро","早上好","zǎoshang hǎo"],["спасибо","谢谢","xièxie"],["не за что","不客气","bú kèqi"],["пожалуйста (просьба)","请","qǐng"],["извините","对不起","duìbuqǐ"],["ничего страшного","没关系","méi guānxi"],["до свидания","再见","zàijiàn"],["Как дела?","你好吗？","Nǐ hǎo ma?"]]},{"t":"Знакомство","g":"是 — «быть», 不 — «не», 叫 — «зваться»","p":[["я","我","wǒ"],["ты","你","nǐ"],["быть, являться","是","shì"],["не, нет","不","bù"],["друг","朋友","péngyou"],["Китай","中国","Zhōngguó"],["Как тебя зовут?","你叫什么名字？","Nǐ jiào shénme míngzi?"],["Меня зовут Анна.","我叫安娜。","Wǒ jiào Ānnà."],["Я из России.","我是俄罗斯人。","Wǒ shì Éluósīrén."],["Рад познакомиться.","很高兴认识你。","Hěn gāoxìng rènshi nǐ."]]}]; // [рус, иероглифы, пиньинь]
 const COURSE_HSK1 = [{"t":"Люди и знакомство","g":"是 — «быть», 叫 — «зваться»","p":[["я","我","wǒ"],["ты","你","nǐ"],["он","他","tā"],["она","她","tā"],["мы","我们","wǒmen"],["человек","人","rén"],["господин","先生","xiānsheng"],["девушка, мисс","小姐","xiǎojiě"],["друг","朋友","péngyou"],["одноклассник","同学","tóngxué"],["учитель","老师","lǎoshī"],["ученик, студент","学生","xuésheng"],["врач","医生","yīshēng"],["имя","名字","míngzi"],["зваться","叫","jiào"],["быть, являться","是","shì"],["быть знакомым, знать","认识","rènshi"]]},{"t":"Семья и дом","g":"的 — «чей»: 我的家 — мой дом","p":[["папа","爸爸","bàba"],["мама","妈妈","māma"],["сын","儿子","érzi"],["дочь","女儿","nǚ'ér"],["дом, семья","家","jiā"],["собака","狗","gǒu"],["кошка","猫","māo"],["жить","住","zhù"],["стол","桌子","zhuōzi"],["стул","椅子","yǐzi"],["телевизор","电视","diànshì"],["компьютер","电脑","diànnǎo"],["вещь","东西","dōngxi"],["стакан, чашка","杯子","bēizi"]]},{"t":"Числа и деньги","g":"个, 本 — счётные слова: 三个人, 一本书","p":[["один","一","yī"],["два","二","èr"],["три","三","sān"],["четыре","四","sì"],["пять","五","wǔ"],["шесть","六","liù"],["семь","七","qī"],["восемь","八","bā"],["девять","九","jiǔ"],["десять","十","shí"],["ноль","零","líng"],["сколько (до 10)","几","jǐ"],["сколько","多少","duōshao"],["счётное слово (общее)","个","gè"],["счётное слово (книги)","本","běn"],["юань (разг.)","块","kuài"],["несколько, немного","些","xiē"],["лет (возраст)","岁","suì"],["деньги","钱","qián"]]},{"t":"Время","g":"время — перед глаголом: 我明天去","p":[["сегодня","今天","jīntiān"],["завтра","明天","míngtiān"],["вчера","昨天","zuótiān"],["год","年","nián"],["месяц, луна","月","yuè"],["число (дата)","号","hào"],["неделя","星期","xīngqī"],["час (на часах)","点","diǎn"],["минута","分钟","fēnzhōng"],["сейчас","现在","xiànzài"],["время, момент","时候","shíhou"],["утро (до полудня)","上午","shàngwǔ"],["полдень","中午","zhōngwǔ"],["после полудня","下午","xiàwǔ"]]},{"t":"Еда и покупки","g":"想 — «хотеть»: 我想喝茶","p":[["есть (кушать)","吃","chī"],["пить","喝","hē"],["вода","水","shuǐ"],["чай","茶","chá"],["рис (варёный)","米饭","mǐfàn"],["блюдо, овощи","菜","cài"],["фрукты","水果","shuǐguǒ"],["яблоко","苹果","píngguǒ"],["ресторан","饭馆","fànguǎn"],["покупать","买","mǎi"],["магазин","商店","shāngdiàn"],["одежда","衣服","yīfu"],["нравиться","喜欢","xǐhuan"],["хотеть, думать","想","xiǎng"]]},{"t":"Места и транспорт","g":"在 — «находиться»: 我在家","p":[["Китай","中国","Zhōngguó"],["Пекин","北京","Běijīng"],["школа","学校","xuéxiào"],["больница","医院","yīyuàn"],["вокзал","火车站","huǒchēzhàn"],["самолёт","飞机","fēijī"],["такси","出租车","chūzūchē"],["это","这","zhè"],["то","那","nà"],["какой, который","哪","nǎ"],["где","哪儿","nǎr"],["здесь","这儿","zhèr"],["там","那儿","nàr"],["на, верх","上","shàng"],["под, низ","下","xià"],["впереди","前面","qiánmiàn"],["сзади","后面","hòumiàn"],["внутри","里","lǐ"],["находиться, в","在","zài"]]},{"t":"Действия","g":"会 — «уметь», 能 — «мочь»","p":[["идти, ехать (туда)","去","qù"],["приходить","来","lái"],["возвращаться","回","huí"],["смотреть","看","kàn"],["увидеть","看见","kànjiàn"],["слушать","听","tīng"],["говорить","说","shuō"],["читать (вслух)","读","dú"],["писать","写","xiě"],["учиться","学习","xuéxí"],["работать, работа","工作","gōngzuò"],["делать","做","zuò"],["звонить по телефону","打电话","dǎ diànhuà"],["открывать, водить","开","kāi"],["сидеть, ехать на","坐","zuò"],["спать","睡觉","shuìjiào"],["уметь","会","huì"],["мочь","能","néng"],["любить","爱","ài"],["иметь, есть","有","yǒu"],["не иметь, нет","没有","méiyǒu"]]},{"t":"Описание и погода","g":"很 перед прилагательным: 天气很好","p":[["хороший","好","hǎo"],["большой","大","dà"],["маленький","小","xiǎo"],["много","多","duō"],["мало","少","shǎo"],["холодный","冷","lěng"],["жаркий","热","rè"],["радостный","高兴","gāoxìng"],["красивый","漂亮","piàoliang"],["погода","天气","tiānqì"],["идёт дождь","下雨","xià yǔ"],["очень","很","hěn"],["слишком","太","tài"],["все, всё","都","dōu"],["и (между словами)","和","hé"]]},{"t":"Вопросы и частицы","g":"吗 — да/нет, 呢 — «а …?»","p":[["что","什么","shénme"],["кто","谁","shéi"],["как","怎么","zěnme"],["как, каков","怎么样","zěnmeyàng"],["частица вопроса да/нет","吗","ma"],["частица «а …?»","呢","ne"],["частица «чей»","的","de"],["частица завершённости","了","le"],["не (в прошлом)","没","méi"],["не","不","bù"],["немного","一点儿","yìdiǎnr"],["иероглиф","字","zì"],["китайский язык","汉语","Hànyǔ"],["книга","书","shū"],["фильм","电影","diànyǐng"],["алло","喂","wèi"]]}];
 const COURSE_HSK2 = [{"t":"Семья и люди","g":"比 — сравнение: 哥哥比我高","p":[["старший брат","哥哥","gēge"],["старшая сестра","姐姐","jiějie"],["младший брат","弟弟","dìdi"],["младшая сестра","妹妹","mèimei"],["муж","丈夫","zhàngfu"],["жена","妻子","qīzi"],["ребёнок","孩子","háizi"],["мужской","男","nán"],["женский","女","nǚ"],["все (люди)","大家","dàjiā"],["сам, себя","自己","zìjǐ"],["Вы (вежливо)","您","nín"],["оно (о вещах, животных)","它","tā"],["официант","服务员","fúwùyuán"],["день рождения","生日","shēngrì"]]},{"t":"Тело и здоровье","g":"别 — «не надо»: 别说话","p":[["тело, здоровье","身体","shēntǐ"],["глаза","眼睛","yǎnjing"],["заболеть","生病","shēngbìng"],["лекарство","药","yào"],["вставать с постели","起床","qǐchuáng"],["отдыхать","休息","xiūxi"],["мыть, стирать","洗","xǐ"],["бегать (трусцой)","跑步","pǎobù"],["уставший","累","lèi"],["занятой","忙","máng"],["не надо","别","bié"]]},{"t":"Время и порядок","g":"过 — опыт: 我去过北京; 正在 — «сейчас делаю»","p":[["утро","早上","zǎoshang"],["вечер","晚上","wǎnshang"],["час (длительность)","小时","xiǎoshí"],["прошлый год","去年","qùnián"],["время","时间","shíjiān"],["уже","已经","yǐjīng"],["в процессе (сейчас)","正在","zhèngzài"],["сразу, именно","就","jiù"],["ещё","还","hái"],["снова, ещё раз","再","zài"],["вместе","一起","yìqǐ"],["первый","第一","dì yī"],["раз (счётное)","次","cì"],["каждый","每","měi"],["разок, немного","一下","yíxià"],["частица длительности","着","zhe"],["частица опыта","过","guo"]]},{"t":"Еда и покупки","g":"件, 张 — счётные: 一件衣服, 一张票","p":[["яйцо","鸡蛋","jīdàn"],["молоко","牛奶","niúnǎi"],["баранина","羊肉","yángròu"],["рыба","鱼","yú"],["лапша","面条","miàntiáo"],["арбуз","西瓜","xīguā"],["кофе","咖啡","kāfēi"],["вкусный","好吃","hǎochī"],["продавать","卖","mài"],["дешёвый","便宜","piányi"],["дорогой","贵","guì"],["счётное (одежда, дела)","件","jiàn"],["счётное (листы, билеты)","张","zhāng"],["билет","票","piào"],["дарить, провожать","送","sòng"]]},{"t":"Город и дорога","g":"离 — расстояние: 机场离这儿很远","p":[["компания","公司","gōngsī"],["аэропорт","机场","jīchǎng"],["аудитория, класс","教室","jiàoshì"],["комната","房间","fángjiān"],["гостиница","宾馆","bīnguǎn"],["дорога","路","lù"],["автобус","公共汽车","gōnggòng qìchē"],["лодка, корабль","船","chuán"],["далёкий","远","yuǎn"],["близкий","近","jìn"],["от (о расстоянии)","离","lí"],["слева","左边","zuǒbian"],["справа","右边","yòubian"],["рядом","旁边","pángbiān"],["снаружи","外","wài"],["идти (пешком)","走","zǒu"],["прибыть, до","到","dào"],["от, из","从","cóng"],["в направлении","往","wǎng"],["дверь","门","mén"]]},{"t":"Учёба и работа","g":"得 — оценка действия: 说得很好","p":[["ходить на работу","上班","shàngbān"],["экзамен","考试","kǎoshì"],["урок, занятие","课","kè"],["задание, вопрос (в тесте)","题","tí"],["вопрос, проблема","问题","wèntí"],["смысл, значение","意思","yìsi"],["понимать","懂","dǒng"],["знать","知道","zhīdào"],["сообщать","告诉","gàosu"],["спрашивать","问","wèn"],["отвечать","回答","huídá"],["представлять, знакомить","介绍","jièshào"],["готовить(ся)","准备","zhǔnbèi"],["начинать","开始","kāishǐ"],["закончить","完","wán"],["искать","找","zhǎo"],["давать, для","给","gěi"],["позволять, просить","让","ràng"],["помогать","帮助","bāngzhù"],["дело","事情","shìqing"]]},{"t":"Досуг","g":"吧 — «давай»: 我们去吧","p":[["путешествовать","旅游","lǚyóu"],["петь","唱歌","chànggē"],["танцевать","跳舞","tiàowǔ"],["плавать","游泳","yóuyǒng"],["играть в футбол","踢足球","tī zúqiú"],["играть в баскетбол","打篮球","dǎ lánqiú"],["спорт, заниматься спортом","运动","yùndòng"],["играть, развлекаться","玩","wán"],["смеяться","笑","xiào"],["газета","报纸","bàozhǐ"],["мобильный телефон","手机","shǒujī"],["наручные часы","手表","shǒubiǎo"],["ждать","等","děng"],["надевать","穿","chuān"],["входить","进","jìn"],["выходить","出","chū"],["давай (частица)","吧","ba"]]},{"t":"Описание","g":"最 — «самый», 非常 — «очень»","p":[["белый","白","bái"],["чёрный","黑","hēi"],["красный","红","hóng"],["цвет","颜色","yánsè"],["новый","新","xīn"],["длинный","长","cháng"],["высокий","高","gāo"],["быстрый","快","kuài"],["медленный","慢","màn"],["весёлый, счастливый","快乐","kuàilè"],["ясно (о погоде)","晴","qíng"],["пасмурно","阴","yīn"],["снег","雪","xuě"],["неправильный","错","cuò"],["правильный","对","duì"],["действительно","真","zhēn"],["очень, крайне","非常","fēicháng"],["самый","最","zuì"]]},{"t":"Связки и мнения","g":"因为…所以… — «потому что… поэтому…»","p":[["считать, чувствовать","觉得","juéde"],["надеяться","希望","xīwàng"],["можно","可以","kěyǐ"],["хотеть, нужно","要","yào"],["возможно","可能","kěnéng"],["почему","为什么","wèi shénme"],["или (в вопросе)","还是","háishi"],["или","或者","huòzhě"],["но","但是","dànshì"],["потому что","因为","yīnwèi"],["поэтому","所以","suǒyǐ"],["хотя","虽然","suīrán"],["чем (сравнение)","比","bǐ"],["частица результата","得","de"]]}];
-const PACKS = LC === 'de' ? [{ id: 'da1', name: 'Deutsch A1', pre: 'A1 · ', list: COURSE_DE_A1 }, { id: 'da2', name: 'Deutsch A2', pre: 'A2 · ', list: COURSE_DE_A2 }] : LC === 'zh' ? [{ id: 'zh1', name: 'Китайский: старт', pre: 'Старт · ', list: COURSE_ZH }, { id: 'hsk1', name: 'HSK 1', pre: 'HSK 1 · ', list: COURSE_HSK1 }, { id: 'hsk2', name: 'HSK 2', pre: 'HSK 2 · ', list: COURSE_HSK2 }] : !isEn ? [] : [{ id: 'b1', name: 'Курс B1', pre: B1P, list: COURSE_B1 }, { id: 'ge', name: 'General English A2–B1', pre: 'General · ', list: COURSE_GE }, { id: 'be', name: 'Business English A2–B1', pre: 'Business · ', list: COURSE_BE }];
+const COURSE_MW = [{"t":"Основные","g":"число + счётное + слово: 三本书; «два» — 两, не 二","p":[["сч.: общее (люди, многие вещи)","个","gè"],["сч.: книги, тетради","本","běn"],["сч.: плоское (бумага, стол, билет)","张","zhāng"],["сч.: с ручкой (стул, нож, зонт)","把","bǎ"],["сч.: животные, одна из пары","只","zhī"],["сч.: длинное (рыба, дорога, брюки)","条","tiáo"],["сч.: одежда, дела","件","jiàn"],["сч.: машины, велосипеды","辆","liàng"],["сч.: техника (компьютер, телевизор)","台","tái"],["сч.: магазины, рестораны, фирмы","家","jiā"],["сч.: люди (вежливо)","位","wèi"],["сч.: члены семьи","口","kǒu"],["сч.: пара (обувь, палочки)","双","shuāng"],["сч.: кусок; юань","块","kuài"],["сч.: ручки, карандаши","支","zhī"],["сч.: чашка, стакан (чего-то)","杯","bēi"],["сч.: бутылка (чего-то)","瓶","píng"],["сч.: миска (чего-то)","碗","wǎn"],["сч.: раз (сколько раз)","次","cì"],["сч.: вид, сорт","种","zhǒng"],["сч.: урок (занятие)","节","jié"],["сч.: фильмы","部","bù"],["сч.: самолёты","架","jià"],["сч.: горы, здания, мосты","座","zuò"],["сч.: песни, стихи","首","shǒu"],["сч.: комнаты","间","jiān"],["сч.: письма","封","fēng"],["сч.: деревья","棵","kē"],["сч.: цветы","朵","duǒ"],["несколько, немного","些","xiē"]]},{"t":"Сколько чего","g":"这/那 + счётное + слово: 这本书 — эта книга","p":[["три книги","三本书","sān běn shū"],["один человек","一个人","yí ge rén"],["два друга","两个朋友","liǎng ge péngyou"],["эта книга","这本书","zhè běn shū"],["та кошка","那只猫","nà zhī māo"],["две собаки","两只狗","liǎng zhī gǒu"],["одна рыба","一条鱼","yì tiáo yú"],["одни брюки","一条裤子","yì tiáo kùzi"],["эта одежда","这件衣服","zhè jiàn yīfu"],["чашка чая","一杯茶","yì bēi chá"],["две чашки кофе","两杯咖啡","liǎng bēi kāfēi"],["бутылка воды","一瓶水","yì píng shuǐ"],["одна машина","一辆车","yí liàng chē"],["два велосипеда","两辆自行车","liǎng liàng zìxíngchē"],["один учитель (вежливо)","一位老师","yí wèi lǎoshī"],["в семье три человека","三口人","sān kǒu rén"],["пара обуви","一双鞋","yì shuāng xié"],["пара палочек","一双筷子","yì shuāng kuàizi"],["десять юаней","十块钱","shí kuài qián"],["кусок торта","一块蛋糕","yí kuài dàngāo"],["одна ручка","一支笔","yì zhī bǐ"],["один компьютер","一台电脑","yì tái diànnǎo"],["один ресторан","一家饭馆","yì jiā fànguǎn"],["один раз","一次","yí cì"],["два раза","两次","liǎng cì"],["такой (этот вид)","这种","zhè zhǒng"],["миска риса","一碗米饭","yì wǎn mǐfàn"],["лист бумаги","一张纸","yì zhāng zhǐ"],["один билет","一张票","yì zhāng piào"],["один стул","一把椅子","yì bǎ yǐzi"],["один зонт","一把伞","yì bǎ sǎn"],["сколько книг","几本书","jǐ běn shū"],["сколько людей","几个人","jǐ ge rén"]]}];
+// счётное слово для существительного (китайский): слово → знак; строка «сч.» в карточке, ответе и уроке
+const MW_PY = {"个":"gè","本":"běn","张":"zhāng","把":"bǎ","只":"zhī","条":"tiáo","件":"jiàn","辆":"liàng","台":"tái","家":"jiā","位":"wèi","口":"kǒu","双":"shuāng","块":"kuài","支":"zhī","杯":"bēi","瓶":"píng","碗":"wǎn","次":"cì","种":"zhǒng","节":"jié","部":"bù","架":"jià","座":"zuò","首":"shǒu","间":"jiān","封":"fēng","棵":"kē","朵":"duǒ","些":"xiē"};
+const MW = {"本":"书 词典 杂志 课本 护照","张":"桌子 床 纸 票 照片 地图 卡 床单","把":"椅子 伞 刀 钥匙 勺子","只":"猫 狗 鸟 鸡 手 眼睛 耳朵 熊猫 羊","条":"鱼 河 路 裤子 裙子 街 船 新闻 腿","件":"衣服 事 事情 衬衫 礼物 毛衣 行李","辆":"车 汽车 自行车 出租车 公共汽车 火车","台":"电脑 电视 电视机 冰箱 空调 洗衣机","家":"商店 饭馆 医院 公司 银行 宾馆 超市 饭店 书店 咖啡馆","双":"鞋 筷子 袜子 手套","支":"笔 铅笔","位":"老师 先生 客人 经理 医生","部":"电影 手机","架":"飞机","座":"山 楼 桥 城市","首":"歌 诗","间":"房间 教室 办公室 厕所","封":"信 邮件","棵":"树","朵":"花","节":"课","块":"手表 蛋糕 面包 黑板 糖","碗":"米饭 面条 汤","杯":"茶 咖啡 水 牛奶 果汁 啤酒","瓶":"酒","种":"颜色 水果 菜","个":"人 朋友 同学 学生 名字 儿子 女儿 苹果 杯子 东西 学校 国家 问题 星期 月 字 汉字 手机号 电话 孩子 哥哥 姐姐 弟弟 妹妹 小姐 机场 鸡蛋 公园 办法 词 句子 故事 地方 包 碗 盘子 西瓜 香蕉 照相机 年级 班 季节 中国人 门 小时 菜单 邻居 丈夫 妻子 同事 爷爷 奶奶 叔叔 阿姨 女孩 男孩 帽子 电梯 动物 水平 计划 节目 词语 礼拜 周末 城"};
+const MW_OF = {}; Object.keys(MW).forEach(k => MW[k].split(' ').forEach(w => { MW_OF[w] = k; }));
+const PACKS = LC === 'de' ? [{ id: 'da1', name: 'Deutsch A1', pre: 'A1 · ', list: COURSE_DE_A1 }, { id: 'da2', name: 'Deutsch A2', pre: 'A2 · ', list: COURSE_DE_A2 }] : LC === 'zh' ? [{ id: 'zh1', name: 'Китайский: старт', pre: 'Старт · ', list: COURSE_ZH }, { id: 'hsk1', name: 'HSK 1', pre: 'HSK 1 · ', list: COURSE_HSK1 }, { id: 'hsk2', name: 'HSK 2', pre: 'HSK 2 · ', list: COURSE_HSK2 }, { id: 'mw', name: 'Счётные слова', pre: 'Счётные · ', list: COURSE_MW }] : !isEn ? [] : [{ id: 'b1', name: 'Курс B1', pre: B1P, list: COURSE_B1 }, { id: 'ge', name: 'General English A2–B1', pre: 'General · ', list: COURSE_GE }, { id: 'be', name: 'Business English A2–B1', pre: 'Business · ', list: COURSE_BE }];
 const b1Deck = (p, c) => p.pre + c.t;
 const b1Has = (p, c) => db.decks.includes(b1Deck(p, c));
 // добавить тему курса: тема + фразы карточками по порядку (от простого к сложному)
@@ -2502,7 +2523,7 @@ function writeView() {
   body += lesTag(it);
   if (!fb) body += `<input id="wr_in" style="margin-top:18px" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="по-английски">
       <button data-act="wrOk" style="width:100%;margin-top:10px">ОК</button>`;
-  else body += `<div class="fb ${fb.ok ? 'good' : 'err'}" style="margin-top:14px;text-align:left">${fb.ok ? 'Верно!' : `${fb.typed ? 'Ваш ответ: ' + esc(fb.typed) + '<br>' : ''}Правильно: <b style="font-size:18px">${many ? wdiffHtml(fb.typed, it.en) : diffHtml(fb.typed, it.en)}</b>`}${hzBtn(it.en) ? `<div style="margin-top:8px">${hzBtn(it.en)}</div>` : ''}</div>
+  else body += `<div class="fb ${fb.ok ? 'good' : 'err'}" style="margin-top:14px;text-align:left">${fb.ok ? 'Верно!' : `${fb.typed ? 'Ваш ответ: ' + esc(fb.typed) + '<br>' : ''}Правильно: <b style="font-size:18px">${many ? wdiffHtml(fb.typed, it.en) : diffHtml(fb.typed, it.en)}</b>`}${hzBtn(it.en) ? `<div style="margin-top:8px">${hzBtn(it.en)}</div>` : ''}${mwHtml(it.en)}</div>
       ${fb.ok ? '' : `<button data-act="wrNext" style="width:100%;margin-top:10px">Дальше</button><button class="sec" data-act="wrFix" style="width:100%;margin-top:8px">Засчитать (опечатка)</button>`}`;
   $app.innerHTML = `<div class="rtop"><button class="icon" data-act="wrQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button>
       <div class="muted small" style="flex:1;text-align:right">${esc(W.title)} · ${nd} / ${all} · встреча ${lv + 1}</div></div>
@@ -2744,7 +2765,7 @@ function listenView() {
     ${L.script ? `<div class="prog" style="margin-top:6px"><i style="width:${Math.round(L.i / L.items.length * 100)}%"></i></div>` : ''}
     <div class="card center" style="margin-top:40px;padding:28px 14px"${ph === 'mic' || ph === 'micOn' ? ' data-act="lsMicDone"' : ''}>
       ${k ? `<div class="muted">${KL[k] || ''}${it.n ? (k === 'meet' ? ` · ${it.n} из 2` : ` · ${it.n}-й раз`) : ''}</div>` : ''}
-      <div class="big"><b style="font-size:30px">${esc(top)}</b>${top === it.en ? pyHtml(it.en, 'q') : ''}</div>${top === it.en && hzBtn(it.en) ? `<div style="margin-top:6px">${hzBtn(it.en)}</div>` : ''}${L.script && it.en && it.k !== 'gram' ? lesTag(it) : ''}
+      <div class="big"><b style="font-size:30px">${esc(top)}</b>${top === it.en ? pyHtml(it.en, 'q') : ''}</div>${top === it.en && hzBtn(it.en) ? `<div style="margin-top:6px">${hzBtn(it.en)}</div>` : ''}${top === it.en ? mwHtml(it.en) : ''}${L.script && it.en && it.k !== 'gram' ? lesTag(it) : ''}
       <div class="${acc ? '' : 'muted'}"${tip && !peek ? ' data-act="lsPeek" role="button"' : ''} style="font-size:18px;margin-top:8px;min-height:1.4em${acc ? ';color:var(--accent);font-weight:600' : ''}${tip && !peek ? ';cursor:pointer;text-decoration:underline dotted' : ''}">${esc(sub)}${sub && sub === it.en ? pyHtml(it.en, 'a') : ''}</div>
       <div class="muted" style="margin-top:22px">${acc ? '' : PH[ph] || ''}</div>
       <div class="prog" style="margin:10px auto 0;max-width:220px${ph === 'mic' || ph === 'micOn' ? ';visibility:hidden' : ''}"><i id="ls_bar" style="width:${['rep', 'rep2', 'say', 'recall', 'sayru', 'think', 'ask', 'speak'].includes(ph) ? 0 : 100}%"></i></div>
@@ -2765,9 +2786,10 @@ const STAGES = {
   3: ['Напиши на слух', 'слушать и писать'],
   4: ['Переведи сам', 'без подсказок'],
   5: ['Узнай слово', 'русское слово — выбрать английское'],
-  6: ['Пиньинь', 'иероглифы — выбрать или написать чтение']
+  6: ['Пиньинь', 'иероглифы — выбрать или написать чтение'],
+  7: ['Иероглиф', 'только иероглиф — выбрать чтение и перевод']
 };
-const ORDER = isZh ? [1, 5, 6, 2, 3, 4] : [1, 5, 2, 3, 4]; // порядок этапов в окне и в тренировке
+const ORDER = isZh ? [1, 5, 6, 7, 2, 3, 4] : [1, 5, 2, 3, 4]; // порядок этапов в окне и в тренировке
 // srs: true — повторение по графику (меняет даты), false — свободная тренировка
 // выбранные этапы запоминаются в настройках
 const myStages = () => { const s = (db.settings.stages || []).filter(x => ORDER.includes(x)); return s.length ? s : ORDER; };
@@ -2808,7 +2830,7 @@ function beginWords(ids, srs, want) {
   let stages = (want || myStages()).slice().sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   if (db.cards.length < 2) stages = stages.filter(s => s !== 1 && s !== 5);
   if (!canSay) stages = stages.filter(s => s !== 3);
-  if (!ids.some(id => card(id).ipa)) stages = stages.filter(s => s !== 6);
+  if (!ids.some(id => card(id).ipa)) stages = stages.filter(s => s !== 6 && s !== 7);
   if (!stages.length) stages = [4];
   if (stages.includes(2)) fetchExs(ids);
   sess = { kind: 'words', ids, srs, stages, si: 0, queue: stageQ(ids, stages[0]), i: 0, fb: null, wrong: new Set(), answered: new Set(), intro: true };
@@ -2842,7 +2864,7 @@ function beginText(t, type) {
 const TEX = { gap: ['Вставь слово', 'предложение из текста, слово пропущено — впишите его'], order: ['Собери фразу', 'слова перемешаны — нажимайте по порядку'], dict: ['Диктант', 'фраза звучит — напечатайте её'], trans: ['Переведи фразу', 'русский → напечатайте по-английски'] };
 const stageName = s => STAGES[s][0];
 // очередь этапа: в «Пиньинь» — только слова с пиньинем
-const stageQ = (ids, st) => shuffle(st === 6 ? ids.filter(id => (card(id) || {}).ipa) : ids);
+const stageQ = (ids, st) => shuffle(st === 6 || st === 7 ? ids.filter(id => (card(id) || {}).ipa) : ids);
 // «Пиньинь»: новые и недавние слова — выбор из 4, знакомые (ступень 2+) — написать
 const pyChoose = c => !c.seen || (c.stage || 0) < 2;
 const curStage = () => sess.stages[sess.si];
@@ -2901,10 +2923,19 @@ function reviewView() {
   if (!c) { nextItem(); return render(); }
   if (st === 2 && isVerb(c)) st = 4; // у глагола нет фразы с пропуском — пишет три формы
   const ipa = c.ipa ? `<span class="ipa">${isZh ? pyCol(c.ipa) : esc(c.ipa)}</span>` : '';
-  const ans = `<div class="fbrow"><div><b>${esc(c.en)}</b>${ipa}<div class="muted">${esc(c.ru)}</div>${c.example ? `<div class="muted small">${esc(c.example)}</div>` : ''}${hzBtn(c.en) ? `<div style="margin-top:6px">${hzBtn(c.en)}</div>` : ''}</div>${sayBtn(c.en)}</div>`;
+  const ans = `<div class="fbrow"><div><b>${esc(c.en)}</b>${ipa}<div class="muted">${esc(c.ru)}</div>${c.example ? `<div class="muted small">${esc(c.example)}</div>` : ''}${hzBtn(c.en) ? `<div style="margin-top:6px">${hzBtn(c.en)}</div>` : ''}${mwHtml(c.en)}</div>${sayBtn(c.en)}</div>`;
   let body = '';
   const fb = sess.fb;
-  if (st === 6) {
+  if (st === 7) {
+    const py = String(c.ipa).split('/')[0].trim(), mine = x => x.id !== c.id && x.ipa;
+    sess.opts = sess.opts || SRS.hzOptions(py, c.ru, (o => o.length >= 3 ? o : db.cards.filter(mine))(deckCards(c.deck).filter(mine)).map(x => ({ py: x.ipa, ru: x.ru })), !tonesOn());
+    const isR = o => o.py === py && o.ru === c.ru;
+    body = `<div class="big" style="font-size:52px;margin-bottom:10px"><b>${esc(c.en)}</b></div>` + sess.opts.map((o, k) => {
+      const cls = fb ? (isR(o) ? ' right' : k === sess.picked ? ' wrong' : '') : '';
+      return `<button class="opt${cls}" data-act="pick" data-k="${k}"><span class="kn">${k + 1}</span><span><span style="font-size:18px">${fb && isR(o) ? pyCol(o.py) : esc(o.py)}</span> <span class="muted">· ${esc(o.ru)}</span></span></button>`;
+    }).join('');
+    if (fb) body += `<div class="fb ${fb.ok ? 'good' : 'err'}" style="margin-top:10px"><div style="margin-bottom:4px">${fb.ok ? 'Верно!' : 'Неверно. Правильно: <b>' + esc(py) + ' · ' + esc(c.ru) + '</b>'}</div>${ans}</div><button data-act="next">Дальше<span class="kbhint"> (Enter)</span></button>`;
+  } else if (st === 6) {
     const py = String(c.ipa).split('/')[0].trim();
     body = `<div class="big" style="font-size:44px;margin-bottom:2px"><b>${esc(c.en)}</b></div><div class="muted center" style="margin-bottom:8px">${esc(c.ru)}</div>`;
     if (pyChoose(c)) {
@@ -2952,7 +2983,7 @@ function reviewView() {
   const pct = Math.round(sess.i / sess.queue.length * 100);
   $app.innerHTML = top + `<div class="muted small center" style="margin:4px 0">Этап ${sess.si + 1} из ${total} · ${stageName(st)} · ${sess.i + 1} / ${sess.queue.length}</div><div class="prog"><i style="width:${pct}%"></i></div>
     <div class="card">${body}${sess.kind === 'words' && c ? cardTag(c) : ''}</div>
-    <div class="hint center kbhint">${(st === 1 || st === 5 || st === 6 && sess.opts) && !fb ? 'Клавиши 1–4 — выбор ответа' : ''}</div>`;
+    <div class="hint center kbhint">${(st === 1 || st === 5 || st === 7 || st === 6 && sess.opts) && !fb ? 'Клавиши 1–4 — выбор ответа' : ''}</div>`;
   const pin = st === 6 && document.getElementById('ans'), pcv = $app.querySelector('.pyconv');
   if (pin && pcv) pin.oninput = () => { const v = pin.value.trim(); pcv.innerHTML = /\d/.test(v) ? '→ <b style="color:var(--accent);font-size:17px">' + esc(SRS.pyMark(v)) + '</b>' : ''; };
   const a = document.getElementById('ans') || document.getElementById('fix');
@@ -3405,7 +3436,8 @@ const A = {
     const c = card(sess.queue[sess.i]);
     sess.picked = +el.dataset.k;
     const st = curStage();
-    answer(st === 6 ? sess.opts[sess.picked] === String(c.ipa).split('/')[0].trim() : key(sess.opts[sess.picked]) === key(st === 5 ? c.en : c.ru)); render();
+    const o = sess.opts[sess.picked];
+    answer(st === 7 ? o.py === String(c.ipa).split('/')[0].trim() && o.ru === c.ru : st === 6 ? o === String(c.ipa).split('/')[0].trim() : key(sess.opts[sess.picked]) === key(st === 5 ? c.en : c.ru)); render();
   },
   checkAns: () => {
     const v = g('ans').value; if (!v.trim()) { g('ans').focus(); return; }
@@ -3574,7 +3606,7 @@ document.addEventListener('keydown', e => {
   else if (sess.intro) { if (enter) h = A.stageGo; }
   else if (enter && e.target.id === 'fix') h = A.fixCheck;
   else if (sess.fb && enter) h = A.next;
-  else if ((curStage() === 1 || curStage() === 5 || curStage() === 6) && !sess.fb && sess.opts && /^[1-4]$/.test(e.key) && +e.key <= (sess.opts || []).length) h = () => A.pick({ dataset: { k: +e.key - 1 } });
+  else if ((curStage() === 1 || curStage() === 5 || curStage() === 6 || curStage() === 7) && !sess.fb && sess.opts && /^[1-4]$/.test(e.key) && +e.key <= (sess.opts || []).length) h = () => A.pick({ dataset: { k: +e.key - 1 } });
   else if (!sess.fb && enter && e.target.id === 'ans') h = A.checkAns;
   if (h) { e.preventDefault(); h(); }
 });
