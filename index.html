@@ -98,6 +98,9 @@ details.grp>.gb{padding:0 14px 14px}
 .lgh{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;user-select:none}.lgh .nm{flex:1;min-width:0}.lgh b{display:block;font-size:16px}.lgh small{color:var(--muted);font-size:13px}.lgh .sarr{color:var(--muted);width:14px;text-align:center}
 .lgl{border-top:1px solid var(--cline)}.ltr{display:flex;align-items:center;gap:10px;padding:8px 12px 9px 44px;border-bottom:1px solid var(--cline);cursor:pointer;color:var(--text);font-size:15px}.ltr:last-child{border-bottom:0}.ltr .nm{flex:1;min-width:0;overflow-wrap:anywhere}.ltr .muted{white-space:nowrap}
 .sect{color:var(--muted);font-size:13px;font-weight:600;margin:16px 2px 6px}
+.pkstrip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding:2px 48px 4px 2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.pkstrip::-webkit-scrollbar{display:none}
+.pkc{flex:none;width:auto;margin:0;padding:7px 14px;border-radius:18px;background:var(--card);color:var(--text);border:1px solid var(--cline);font-size:14px;white-space:nowrap;min-height:0}.pkc.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.addrow{width:100%;margin:0 0 8px;background:none;color:var(--muted);border:1.5px dashed var(--cline);border-radius:14px;padding:10px;font-size:15px}
 .sect.crs{display:flex;align-items:center;justify-content:space-between;gap:8px}.sect.fold{justify-content:flex-start;gap:6px;cursor:pointer;user-select:none}.sect.fold .stt{flex:1;min-width:0}.sect.fold .sarr{width:14px;flex:none}.sect.fold .pill{font-size:11px;padding:0 6px}.sect.crs .icon{width:30px;height:30px;flex:none}.sect.crs .icon svg{width:18px;height:18px}
 .mp{display:grid;grid-template-columns:1fr minmax(120px,48%);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--cline)}
 .mp select{margin:0;padding:8px}.mph{font-size:12px;font-weight:600;color:var(--muted);padding-top:2px}.mpl{min-width:0}.mpl b{display:block}.mpl .muted{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -184,9 +187,9 @@ body:not(.kb) .kn,body:not(.kb) .kbhint{display:none}
 #nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav);border-top:1px solid var(--cline);padding-bottom:env(safe-area-inset-bottom);z-index:10}
 .nav-in{max-width:560px;margin:0 auto;display:flex;align-items:center;height:62px;padding:0 4px}
 .tab{background:none;color:var(--muted);flex:1;width:auto;margin:0;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;border-radius:10px;min-height:56px;justify-content:center;padding:2px 0}
-.tab svg{width:24px;height:24px}
+.tab svg{width:56px;height:30px;padding:3px 16px;border-radius:15px;box-sizing:border-box;transition:background .15s}
 .tab span{line-height:1.1;text-align:center}.tab span:has(br){font-size:11px}
-.tab.on{color:var(--accent);font-weight:700}
+.tab.on{color:var(--text);font-weight:700}.tab.on svg{background:var(--hl);color:var(--accent)}
 #selbar{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:9;padding:0 12px}
 #selbar .card{max-width:536px;margin:0 auto;padding:10px 12px;box-shadow:0 4px 16px #0004}
 /* окна и подсказки */
@@ -899,7 +902,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '26.12-1';
+const VERSION = '26.12-2';
 // изучаемые языки: у каждого свои данные (cards_v1 — английский, cards_v1_<код> — остальные) и свой файл синхронизации
 const LANGS = {
   en: { name: 'Английский', flag: '🇬🇧', tts: 'en-US', g: 'en', tat: 'eng', ab: 'англ', demo: 'The weather is lovely today.', po: 'по-английски', gen: 'английского', adj: 'английский', adjPl: 'английские', adjGenPl: 'английских', self: 'English' },
@@ -1496,7 +1499,7 @@ window.addEventListener('hashchange', () => {
 { const App = plug('App'); if (App) App.addListener('backButton', () => { if (!$modal.hidden && modalEnd) modalEnd(null); else if (stack.length > 1) history.back(); else App.exitApp(); }); }
 
 let sess = null, selMode = false, sel = new Set(), lastDeck = null, scrollTo = null, topicTab = 'words', topicFor = null, rd = null;
-const TABS = [['home', 'Главная', 'topics'], ['lesson', 'Урок', 'lesson'], ['verbs', 'Глаголы', 'verbs'], ['settings', 'Настройки', 'settings']].filter(t => isEn || t[0] !== 'verbs');
+const TABS = [['home', 'Главная', 'topics'], ['lesson', 'Урок', 'lesson'], ['settings', 'Настройки', 'settings']];
 $nav.innerHTML = `<div class="nav-in">${TABS.map(t => `<button class="tab" data-act="tab" data-v="${t[0]}">${svg(t[2])}<span>${t[1]}</span></button>`).join('')}</div>`;
 
 function render() {
@@ -1519,7 +1522,7 @@ function render() {
   $nav.hidden = !tabbed;
   document.body.classList.toggle('tabbed', tabbed);
   document.body.classList.toggle('selecting', selMode);
-  const cur = R.v === 'settings' || R.v === 'lesson' || R.v === 'verbs' ? R.v : R.v === 'impverbs' ? 'verbs' : 'home';
+  const cur = R.v === 'settings' || R.v === 'lesson' ? R.v : 'home';
   $nav.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
   if (location.hash !== lastHash) { lastHash = location.hash; window.scrollTo(0, 0); }
   if (scrollTo) { const el = document.getElementById(scrollTo); scrollTo = null; if (el) el.scrollIntoView({ block: 'start' }); }
@@ -1530,9 +1533,7 @@ function home() {
   const now = Date.now(), k = SRS.counts(db.cards, now);
   const n = SRS.buildQueue(db.cards, now, newLeft()).length;
   const next = Math.min(...db.cards.filter(c => c.seen && c.due > now).map(c => c.due));
-  const top = !db.cards.length
-    ? `<div class="card"><b>С чего начать</b><div class="hint">Откройте тему и добавьте слова или текст. Или загрузите сразу много слов и фраз из Excel.</div>
-        <div class="btnrow"><button class="sec" data-act="newDeck">Новая тема</button><button class="sec" data-act="goImport">Импорт из Excel</button></div></div>`
+  const top = !db.cards.length ? ''
     : n ? `<div class="due"><b>${n}</b><span>${plural(n, ['слово', 'слова', 'слов'])} пора повторить${k.due && n - k.due ? `<br><small>новых: ${n - k.due}</small>` : ''}</span><button data-act="start">Начать</button></div>`
     : `<div class="rest">На сегодня всё повторено.${isFinite(next) ? ' Следующее повторение: ' + fmtDue(next) + '.' : ''}</div>`;
   $app.innerHTML = `<div class="hdr"><h1>Главная</h1>${myLangs().length > 1 ? `<button class="lpill" data-act="langMenu" aria-label="Язык">${LG.flag} ${LC.toUpperCase()} ▾</button>` : ''}${canSay && db.cards.length ? `<button class="icon fill" data-act="listenAsk" aria-label="Слушать слова" title="Слушать слова">${svg('say')}</button>` : ''}<button class="icon fill" data-act="homeMenu" aria-label="Меню" title="Меню">${svg('more', 3)}</button><button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
@@ -1544,8 +1545,9 @@ function home() {
       const meta = (cs.length ? words(cs.length) + ((tk.learned || lesLearned(cs)) ? ' · задания ' + (tk.learned || 0) + ' · урок ' + lesLearned(cs) : '') : tn ? '' : 'нет слов') + (tn ? (cs.length ? ' · ' : '') + textsN(tn) + (tp.all ? ' · фразы ' + tp.n + ' из ' + tp.all : '') : '');
       const pill = tk.due ? `<span class="pill" title="Пора повторить">${tk.due}</span>` : cs.length && tk.learned === cs.length ? '<span class="pill done">✓</span>' : '';
       return `<div class="tcard" data-act="openDeck" data-d="${esc(d)}"><div class="tm"><div class="tname">${esc(d)}</div><div class="tmeta">${meta}</div>${cs.length ? bar(tk) : ''}${tp.all ? pbar(tp.n, tp.all, cs.length ? 'ph' : '') : ''}</div>${pill}</div>`;
-    }).join('')))(db.decks.filter(d => !isB1(d) && d !== VERBS && !crsOf(d))))(lessonDone())}${PACKS.map(p => b1Block(p, now)).join('')}${crsBlocks(now)}
+    }).join('') + '<button class="addrow" data-act="newDeck">＋ Новая тема</button>'))(db.decks.filter(d => !isB1(d) && d !== VERBS && !crsOf(d))))(lessonDone())}${packsArea(now)}${crsBlocks(now)}
     ${db.cards.length ? `<div class="legend2">${STS.map(s => `<span><i class="dot" style="background:var(--s-${s})"></i>${ST[s].toLowerCase()}</span>`).join('')}<span><span class="pill" style="font-size:11px;padding:0 6px">5</span> повторить</span></div>` : ''}`;
+  const pk = $app.querySelector('.pkc.on'); if (pk) pk.parentElement.scrollLeft = pk.offsetLeft - pk.parentElement.offsetLeft - 24;
 }
 
 // ---- Тема ----
@@ -2203,7 +2205,7 @@ const COURSE_MW = [{"t":"Основные","g":"число + счётное + с
 const MW_PY = {"个":"gè","本":"běn","张":"zhāng","把":"bǎ","只":"zhī","条":"tiáo","件":"jiàn","辆":"liàng","台":"tái","家":"jiā","位":"wèi","口":"kǒu","双":"shuāng","块":"kuài","支":"zhī","杯":"bēi","瓶":"píng","碗":"wǎn","次":"cì","种":"zhǒng","节":"jié","部":"bù","架":"jià","座":"zuò","首":"shǒu","间":"jiān","封":"fēng","棵":"kē","朵":"duǒ","些":"xiē"};
 const MW = {"本":"书 词典 杂志 课本 护照","张":"桌子 床 纸 票 照片 地图 卡 床单","把":"椅子 伞 刀 钥匙 勺子","只":"猫 狗 鸟 鸡 手 眼睛 耳朵 熊猫 羊","条":"鱼 河 路 裤子 裙子 街 船 新闻 腿","件":"衣服 事 事情 衬衫 礼物 毛衣 行李","辆":"车 汽车 自行车 出租车 公共汽车 火车","台":"电脑 电视 电视机 冰箱 空调 洗衣机","家":"商店 饭馆 医院 公司 银行 宾馆 超市 饭店 书店 咖啡馆","双":"鞋 筷子 袜子 手套","支":"笔 铅笔","位":"老师 先生 客人 经理 医生","部":"电影 手机","架":"飞机","座":"山 楼 桥 城市","首":"歌 诗","间":"房间 教室 办公室 厕所","封":"信 邮件","棵":"树","朵":"花","节":"课","块":"手表 蛋糕 面包 黑板 糖","碗":"米饭 面条 汤","杯":"茶 咖啡 水 牛奶 果汁 啤酒","瓶":"酒","种":"颜色 水果 菜","个":"人 朋友 同学 学生 名字 儿子 女儿 苹果 杯子 东西 学校 国家 问题 星期 月 字 汉字 手机号 电话 孩子 哥哥 姐姐 弟弟 妹妹 小姐 机场 鸡蛋 公园 办法 词 句子 故事 地方 包 碗 盘子 西瓜 香蕉 照相机 年级 班 季节 中国人 门 小时 菜单 邻居 丈夫 妻子 同事 爷爷 奶奶 叔叔 阿姨 女孩 男孩 帽子 电梯 动物 水平 计划 节目 词语 礼拜 周末 城"};
 const MW_OF = {}; Object.keys(MW).forEach(k => MW[k].split(' ').forEach(w => { MW_OF[w] = k; }));
-const PACKS = LC === 'de' ? [{ id: 'da1', name: 'Deutsch A1', pre: 'A1 · ', list: COURSE_DE_A1 }, { id: 'da2', name: 'Deutsch A2', pre: 'A2 · ', list: COURSE_DE_A2 }] : LC === 'zh' ? [{ id: 'zh1', name: 'Китайский: старт', pre: 'Старт · ', list: COURSE_ZH }, { id: 'hsk1', name: 'HSK 1', pre: 'HSK 1 · ', list: COURSE_HSK1 }, { id: 'hsk2', name: 'HSK 2', pre: 'HSK 2 · ', list: COURSE_HSK2 }, { id: 'mw', name: 'Счётные слова', pre: 'Счётные · ', list: COURSE_MW }] : !isEn ? [] : [{ id: 'b1', name: 'Курс B1', pre: B1P, list: COURSE_B1 }, { id: 'ge', name: 'General English A2–B1', pre: 'General · ', list: COURSE_GE }, { id: 'be', name: 'Business English A2–B1', pre: 'Business · ', list: COURSE_BE }];
+const PACKS = LC === 'de' ? [{ id: 'da1', name: 'Deutsch A1', short: 'A1', pre: 'A1 · ', list: COURSE_DE_A1 }, { id: 'da2', name: 'Deutsch A2', short: 'A2', pre: 'A2 · ', list: COURSE_DE_A2 }] : LC === 'zh' ? [{ id: 'zh1', name: 'Китайский: старт', short: 'Старт', pre: 'Старт · ', list: COURSE_ZH }, { id: 'hsk1', name: 'HSK 1', short: 'HSK 1', pre: 'HSK 1 · ', list: COURSE_HSK1 }, { id: 'hsk2', name: 'HSK 2', short: 'HSK 2', pre: 'HSK 2 · ', list: COURSE_HSK2 }, { id: 'mw', name: 'Счётные слова', short: 'Счётные слова', pre: 'Счётные · ', list: COURSE_MW }] : !isEn ? [] : [{ id: 'b1', name: 'Курс B1', short: 'Курс B1', pre: B1P, list: COURSE_B1 }, { id: 'ge', name: 'General English A2–B1', short: 'General English', pre: 'General · ', list: COURSE_GE }, { id: 'be', name: 'Business English A2–B1', short: 'Business English', pre: 'Business · ', list: COURSE_BE }];
 const b1Deck = (p, c) => p.pre + c.t;
 const b1Has = (p, c) => db.decks.includes(b1Deck(p, c));
 // добавить тему курса: тема + фразы карточками по порядку (от простого к сложному)
@@ -2286,7 +2288,7 @@ const isVerb = c => !!c && c.deck === VERBS;
 const rightOf = c => isVerb(c) ? SRS.vparts(c.en).map(f => f.replace(/[()]/g, '/').split('/')[0].trim()).join(' ') : String(c.en).split('/')[0].trim();
 function verbsView() {
   const cs = deckCards(VERBS), now = Date.now(), k = SRS.counts(cs, now), fresh = Math.min(k.new, newLeft());
-  const hdr = `<div class="hdr"><h1>Неправильные глаголы</h1><button class="icon fill" data-act="verbMenu" aria-label="Меню" title="Меню">${svg('more', 3)}</button></div>`;
+  const hdr = `<div class="hdr"><button class="icon back" data-act="back" data-f="home" data-a="" aria-label="Назад">${svg('back')}</button><h1>Неправильные глаголы</h1><button class="icon fill" data-act="verbMenu" aria-label="Меню" title="Меню">${svg('more', 3)}</button></div>`;
   if (!cs.length) { $app.innerHTML = hdr + `<div class="card"><div class="hint" style="margin-top:0">Загрузите таблицу: три формы, перевод, транскрипция.</div><button data-act="goImpVerbs">Загрузить таблицу</button></div>`; return; }
   const row = c => {
     const f = SRS.vparts(c.en), ip = SRS.vparts(c.ipa || ''), three = ip.length === 3;
@@ -2318,6 +2320,20 @@ const lesLearned = cs => { const r = lsrs(); return cs.filter(c => ((r[lkey(c)] 
 const doneOf = (cs, now) => Math.max(SRS.counts(cs, now).learned || 0, lesLearned(cs));
 const lrnTxt = (cs, now) => `задания ${SRS.counts(cs, now).learned || 0} · урок ${lesLearned(cs)} · из ${cs.length}`;
 const pbar = (n, all, cls) => `<div class="prog pbar${cls ? ' ' + cls : ''}"><i style="width:${all ? Math.round(n / all * 100) : 0}%"></i></div>`;
+// подборки на главной: лента названий (листается), под ней — темы выбранной; «Глаголы» — у английского и немецкого
+const VCHIP = isEn || LC === 'de';
+function verbsCard(now) {
+  const cs = deckCards(VERBS), k = SRS.counts(cs, now);
+  return `<div class="tcard" data-act="goVerbs"><div class="tm"><div class="tname">Неправильные глаголы</div><div class="tmeta">${cs.length ? cs.length + ' · выучено ' + (k.learned || 0) + ' · ' + (isEn ? 'go – went – gone' : 'gehen – ging – gegangen') : 'список пока не загружен'}</div>${cs.length ? bar(k) : ''}</div>${k.due ? `<span class="pill" title="Пора повторить">${k.due}</span>` : ''}</div>`;
+}
+function packsArea(now) {
+  const chips = [...PACKS.map(p => [p.id, secName(p.id, p.short || p.name)]), ...(VCHIP ? [['verbs', 'Глаголы']] : [])];
+  if (!chips.length) return '';
+  let cur = localStorage.getItem('cards_pk_' + LC);
+  if (!chips.some(c => c[0] === cur)) cur = chips[0][0];
+  return `<div class="sect">Подборки</div><div class="pkstrip">${chips.map(([id, t]) => `<button class="pkc${id === cur ? ' on' : ''}" data-act="pkSel" data-id="${id}">${esc(t)}</button>`).join('')}</div>` +
+    (cur === 'verbs' ? verbsCard(now) : b1Block(PACKS.find(p => p.id === cur), now));
+}
 function b1Block(p, now) {
   const on = p.list.filter(c => b1Has(p, c)).length;
   const head = crsHead(p.id, `${secName(p.id, p.name)} · ${on} из ${p.list.length} тем`, dueOf(db.decks.filter(d => packOf(d) === p), now));
@@ -3150,6 +3166,8 @@ const A = {
   edit: el => go('edit', el.dataset.id),
   openDeck: el => go('topic', el.dataset.d),
   b1Add: el => b1Add(el.dataset.p, +el.dataset.i),
+  pkSel: el => { localStorage.setItem('cards_pk_' + LC, el.dataset.id); render(); },
+  goVerbs: () => go('verbs'),
   goHome: () => { imp = null; replace('home'); },
   impAgain: () => { imp = null; render(); window.scrollTo(0, 0); },
   goImport: () => { imp = null; go('import', R.v === 'topic' ? R.arg : ''); },
