@@ -46,6 +46,13 @@ button.opt.wrong{background:var(--bad);border-color:var(--badb)}
 button.sm{width:auto;padding:8px 14px;margin:0}
 button.mini{width:auto;margin:0;padding:4px 10px;font-size:13px;background:var(--sec);color:var(--sec-text);border-radius:8px;display:inline-flex;align-items:center;gap:4px}
 button.mini svg{width:16px;height:16px}
+/* кнопки темы плиткой 2×2: при трёх «Задания» на всю ширину */
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.acts>.act:first-child:nth-last-child(odd){grid-column:1/-1}
+.acts button.act{margin:0;display:grid;grid-template-columns:28px 1fr;column-gap:10px;align-items:center;padding:10px 12px;border-radius:14px;min-height:0}
+.acts .act b{display:block;font-size:16px}.acts .act small{display:block;white-space:normal}
+.acts .act>span:last-child{display:flex;flex-direction:column}
+.acts .ai{width:28px;height:28px;color:var(--accent);display:grid;place-items:center}.acts .ai svg{width:24px!important;height:24px!important}
+.acts .act:not(.sec) .ai{color:inherit}
 button.act{display:flex;align-items:center;gap:10px;text-align:left;padding:7px 12px}button.act svg{width:22px;height:22px;flex:none}button.act span{display:flex;flex-direction:column;gap:0;min-width:0}button.act small{font-size:12px;font-weight:400;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.withic{display:flex;align-items:center;justify-content:center;gap:8px}button.withic svg{width:20px;height:20px}
 .icon{width:38px;height:38px;padding:0;margin:0;border-radius:50%;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none}
@@ -77,7 +84,7 @@ details.help{margin-top:12px;font-size:13px;color:var(--muted)}details.help>summ
 details.grp{background:var(--card);border-radius:14px;margin-bottom:8px;border:1px solid var(--cline);box-shadow:var(--shadow)}
 details.grp>summary{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;list-style:none}
 details.grp>summary::-webkit-details-marker{display:none}
-details.grp>summary .gi{width:22px;text-align:center}
+details.grp>summary .gi{width:26px;height:26px;flex:none;color:var(--accent);display:grid;place-items:center}details.grp>summary .gi svg{width:22px;height:22px}
 details.grp>summary b{flex:1;font-size:15px}
 details.grp>summary .v{color:var(--muted);font-size:13px;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 details.grp>summary::after{content:'›';color:var(--muted);font-size:20px;line-height:1;transition:transform .15s}
@@ -100,6 +107,8 @@ details.grp>.gb{padding:0 14px 14px}
 .sect{color:var(--muted);font-size:13px;font-weight:600;margin:16px 2px 6px}
 .pkstrip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding:2px 48px 4px 2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.pkstrip::-webkit-scrollbar{display:none}
 .pkc{flex:none;width:auto;margin:0;padding:7px 14px;border-radius:18px;background:var(--card);color:var(--text);border:1px solid var(--cline);font-size:14px;white-space:nowrap;min-height:0}.pkc.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.lrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--cline);border-radius:14px;padding:10px 12px;margin-bottom:10px;cursor:pointer}.lrow svg{width:22px;height:22px;color:var(--accent)}.lrow>span:nth-child(2){flex:1;display:flex;flex-direction:column}.lrow small{color:var(--muted);font-size:12px}
+.hhome .tmr{flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .addrow{width:100%;margin:0 0 8px;background:none;color:var(--muted);border:1.5px dashed var(--cline);border-radius:14px;padding:10px;font-size:15px}
 .sect.crs{display:flex;align-items:center;justify-content:space-between;gap:8px}.sect.fold{justify-content:flex-start;gap:6px;cursor:pointer;user-select:none}.sect.fold .stt{flex:1;min-width:0}.sect.fold .sarr{width:14px;flex:none}.sect.fold .pill{font-size:11px;padding:0 6px}.sect.crs .icon{width:30px;height:30px;flex:none}.sect.crs .icon svg{width:18px;height:18px}
 .mp{display:grid;grid-template-columns:1fr minmax(120px,48%);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--cline)}
@@ -134,6 +143,7 @@ b.tn1,b.tn2,b.tn3,b.tn4,b.tn5{font-weight:inherit}.tn1{color:#c0392b}.tn2{color:
 .pyb{font-size:17px}.pyb.off{opacity:.45;text-decoration:line-through}
 .wru{color:var(--muted);margin-left:auto;text-align:right;font-size:14px;max-width:48%;overflow-wrap:anywhere}
 .word .icon{width:30px;height:30px}.word .icon svg{width:18px;height:18px}
+.list .word .wen{flex:1;min-width:0}.list .word .wru{flex:0 0 42%;max-width:42%;margin-left:0}.list .word .icon{flex:none}
 .ipa{color:var(--muted);font-size:13px;font-weight:400;margin-left:6px}
 .dot{width:9px;height:9px;border-radius:50%;flex:none}
 .badge{font-size:12px;padding:3px 9px;border-radius:999px;white-space:nowrap;flex:none;font-weight:600}
@@ -216,14 +226,14 @@ body:not(.kb) .kn,body:not(.kb) .kbhint{display:none}
 .bs .trow{border:0;border-bottom:1px solid var(--cline);border-radius:0;margin:0;background:none;overflow:visible}
 .bs .trow .rt{flex-direction:row;align-items:center;gap:10px;padding:9px 0}.bs .trow .rt>span{display:flex;flex-direction:column;gap:1px}
 .bs .trow .ck{border-left:0;padding:0 2px 0 12px}
-.bs .sic{width:32px;height:32px;flex:none;border-radius:10px;background:var(--hl);display:grid;place-items:center;font-size:16px}
+.bs .sic{width:28px;height:28px;flex:none;color:var(--accent);display:grid;place-items:center;font-size:16px;font-style:normal}.bs .sic svg{width:23px;height:23px}.stint .sic svg{width:44px;height:44px}.stint .sic{color:var(--accent)}
 .bs .trow:has(.chk:not(:checked)) .rt{opacity:.45}
 .bs .chk{appearance:none;-webkit-appearance:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--cline);display:grid;place-items:center;cursor:pointer}
-.stint .sic{width:64px;height:64px;border-radius:20px;background:var(--hl);display:grid;place-items:center;font-size:30px;margin:0 auto 10px}
+.stint .sic{width:52px;height:52px;display:grid;place-items:center;font-size:30px;margin:0 auto 10px}
 .stchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0 4px}.stchips span{font-size:12px;padding:4px 8px;border-radius:8px;background:var(--sec);color:var(--muted)}.stchips .on{background:var(--hl);color:var(--text);font-weight:600}.stchips .done{opacity:.6}
 .stfacts{display:flex;justify-content:center;gap:28px;margin-top:14px;font-size:13px;color:var(--muted)}.stfacts b{display:block;font-size:20px;color:var(--text)}
 .stgo{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));padding:0 16px;max-width:568px;margin:0 auto}.stgo button{width:100%}
-.bs .chk:checked{background:var(--accent);border-color:var(--accent)}.bs .chk:checked::after{content:'✓';color:var(--on-accent);font-size:14px;font-weight:700}
+.bs .chk:checked{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--accent)}
 .merr{color:var(--badb);font-size:14px;min-height:0}
 .picks button{margin-top:6px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:calc(100% - 32px);text-align:center}
@@ -902,7 +912,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '26.12-2';
+const VERSION = '26.12-3';
 // изучаемые языки: у каждого свои данные (cards_v1 — английский, cards_v1_<код> — остальные) и свой файл синхронизации
 const LANGS = {
   en: { name: 'Английский', flag: '🇬🇧', tts: 'en-US', g: 'en', tat: 'eng', ab: 'англ', demo: 'The weather is lovely today.', po: 'по-английски', gen: 'английского', adj: 'английский', adjPl: 'английские', adjGenPl: 'английских', self: 'English' },
@@ -1519,8 +1529,8 @@ function render() {
   const views = { home, topic, add: addView, edit: addView, review: reviewView, listen: listenView, lesson: lessonView, write: writeView, settings: settingsView, text: textView, textnew: textEditView, textedit: textEditView, import: importView, impverbs: importView, impcourse: importView, verbs: verbsView };
   (views[R.v] || home)();
   const tabbed = ['home', 'topic', 'lesson', 'settings', 'text', 'import', 'impverbs', 'impcourse', 'verbs'].includes(R.v);
-  $nav.hidden = !tabbed;
-  document.body.classList.toggle('tabbed', tabbed);
+  $nav.hidden = true; // нижнего меню нет: Настройки — в «⋯» на главной, урок — со строки на главной и из темы
+  document.body.classList.toggle('tabbed', false);
   document.body.classList.toggle('selecting', selMode);
   const cur = R.v === 'settings' || R.v === 'lesson' ? R.v : 'home';
   $nav.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
@@ -1536,9 +1546,8 @@ function home() {
   const top = !db.cards.length ? ''
     : n ? `<div class="due"><b>${n}</b><span>${plural(n, ['слово', 'слова', 'слов'])} пора повторить${k.due && n - k.due ? `<br><small>новых: ${n - k.due}</small>` : ''}</span><button data-act="start">Начать</button></div>`
     : `<div class="rest">На сегодня всё повторено.${isFinite(next) ? ' Следующее повторение: ' + fmtDue(next) + '.' : ''}</div>`;
-  $app.innerHTML = `<div class="hdr"><h1>Главная</h1>${myLangs().length > 1 ? `<button class="lpill" data-act="langMenu" aria-label="Язык">${LG.flag} ${LC.toUpperCase()} ▾</button>` : ''}${canSay && db.cards.length ? `<button class="icon fill" data-act="listenAsk" aria-label="Слушать слова" title="Слушать слова">${svg('say')}</button>` : ''}<button class="icon fill" data-act="homeMenu" aria-label="Меню" title="Меню">${svg('more', 3)}</button><button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
-    <div class="tmr" id="tmr" data-act="timeInfo">${tLine()}</div>
-    ${accLine()}${top}
+  $app.innerHTML = `<div class="hdr hhome"><div class="tmr" id="tmr" data-act="timeInfo">${tLine()}</div>${myLangs().length > 1 ? `<button class="lpill" data-act="langMenu" aria-label="Язык">${LG.flag} ${LC.toUpperCase()} ▾</button>` : ''}<button class="icon fill" data-act="homeMenu" aria-label="Меню" title="Меню">${svg('more', 3)}</button><button class="icon fill" data-act="homePlus" aria-label="Новая тема или импорт" title="Новая тема или импорт">${svg('plus', 2.4)}</button></div>
+    ${accLine()}${top}${lessonRow(now)}
     ${(ld => (own => (own.length ? crsHead('own', secName('own', 'Мои темы') + ' · ' + own.length, dueOf(own, now)) : '') + (secShut('own') ? '' : own.map(d => {
       const cs = deckCards(d), tk = SRS.counts(cs, now), tn = deckTexts(d).length;
       const tp = tn ? textsProg(d, ld) : { n: 0, all: 0 };
@@ -1949,8 +1958,28 @@ function syncCard() {
 // группы настроек: какие открыты — запоминается
 const SOPEN = 'cards_v1_settings_open';
 function openGroups() { try { return JSON.parse(localStorage.getItem(SOPEN)) || []; } catch (e) { return []; } }
+const GI = {
+  access: '<circle cx="7" cy="12" r="4"/><path d="M11 12h10v4M16.5 12v3"/>',
+  look: '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1-.8-1.4-.8-2.3 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+  learn: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+  langs: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  voice: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
+  rem: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  sync: '<path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9z"/><path d="M10 14l2-2 2 2M12 12v5"/>',
+  imp: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+  exp: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 15v4h14v-4"/>',
+  bk: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  s1: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+  s5: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" fill="currentColor"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
+  s2: '<path d="M4 8h5a2.4 2.4 0 1 1 4 0h5v4a2.4 2.4 0 1 1 0 4v4H4z"/>',
+  s3: '<path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  s4: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13.5 7.5l3 3"/>'
+};
+const gIc = k => GI[k] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GI[k]}</svg>` : k;
 function grp(id, icon, title, val, body) {
-  return `<details class="grp" data-g="${id}" ${openGroups().includes(id) ? 'open' : ''}><summary><span class="gi">${icon}</span><b>${title}</b><span class="v">${val}</span></summary><div class="gb">${body}</div></details>`;
+  return `<details class="grp" data-g="${id}" ${openGroups().includes(id) ? 'open' : ''}><summary><span class="gi">${gIc(icon)}</span><b>${title}</b><span class="v">${val}</span></summary><div class="gb">${body}</div></details>`;
 }
 const PACE = { calm: 'спокойный', normal: 'обычный', dense: 'плотный' }, RATE = { slow: 'медленно', normal: 'обычно', fast: 'быстро' };
 function grpVal(id) {
@@ -2044,8 +2073,8 @@ function settingsView() {
   if (canSay && !vlist) loadVoices().then(() => { const el = document.getElementById('s_voice'), er = document.getElementById('s_voice_ru'), h = document.getElementById('ruHint');
     if (el && vlist) el.innerHTML = voiceOpts(s.voice); if (er && vlist) er.innerHTML = ruOpts(s.voiceRu); if (h) h.textContent = ruHint(); });
   const st = syncState(), bk = loadBk();
-  $app.innerHTML = `<div class="hdr"><h1>Настройки</h1></div><div class="testw"><b>Тестовая версия.</b> Для личного использования, не для распространения.</div>${grp('access', '🔑', 'Доступ', accVal(), accBody())}${needPin ? `<button class="opt" data-act="pinShow" style="margin-bottom:8px"><span>📌</span><span style="flex:1">Сохранить как приложение</span><span class="muted">›</span></button>` : ''}
-    ${grp('look', '🎨', 'Оформление', grpVal('look'), `<label for="s_theme">Цветовая схема</label>
+  $app.innerHTML = `<div class="hdr"><button class="icon back" data-act="back" data-f="home" data-a="" aria-label="Назад">${svg('back')}</button><h1>Настройки</h1></div><div class="testw"><b>Тестовая версия.</b> Для личного использования, не для распространения.</div>${grp('access', 'access', 'Доступ', accVal(), accBody())}
+    ${grp('look', 'look', 'Оформление', grpVal('look'), `<label for="s_theme">Цветовая схема</label>
       <select id="s_theme">
         <option value="amber" ${s.theme === 'amber' ? 'selected' : ''}>Янтарь (светлая)</option>
         <option value="honey" ${s.theme === 'honey' ? 'selected' : ''}>Мёд (светлая)</option>
@@ -2053,7 +2082,7 @@ function settingsView() {
         <option value="sky" ${s.theme === 'sky' ? 'selected' : ''}>Небо (светлая)</option>
         <option value="cocoa" ${s.theme === 'cocoa' ? 'selected' : ''}>Какао (тёмная)</option>
       </select>`)}
-    ${grp('learn', '📚', 'Обучение', grpVal('learn'), `<label for="s_new">Новых слов в день</label><input id="s_new" type="number" min="1" max="100" value="${s.newPerDay}">
+    ${grp('learn', 'learn', 'Обучение', grpVal('learn'), `<label for="s_new">Новых слов в день</label><input id="s_new" type="number" min="1" max="100" value="${s.newPerDay}">
       <label for="s_pace">Темп повторений</label>
       <select id="s_pace">
         <option value="calm" ${s.pace === 'calm' ? 'selected' : ''}>Спокойный (реже)</option>
@@ -2074,8 +2103,8 @@ function settingsView() {
         <p>«Переписывать» на повторы не влияет.</p>
         <p><b>Темп</b> «Спокойный» делает промежутки длиннее, «Плотный» — короче. У заданий и урока свой счёт выученного.</p>
       </details>`)}
-    ${grp('langs', '🌐', 'Языки', myLangs().map(c => LANGS[c].name).join(', '), `<div class="picks">${myLangs().map(c => `<button class="opt" data-act="langGo" data-c="${c}"><span style="flex:1">${LANGS[c].flag} ${LANGS[c].name}${c === LC ? ' ✓' : ''}</span><span class="muted">${langCount(c)}</span></button>`).join('')}</div><button class="sec" data-act="langsEdit">Изучаемые языки…</button>${isZh ? `<label style="display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--text)"><input type="checkbox" class="chk" data-act="pyTog" ${pyOn ? 'checked' : ''}>Показывать пиньинь</label><label style="display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--text)"><input type="checkbox" class="chk" data-act="pyColTog" ${pyCl ? 'checked' : ''}>Цвет тонов</label>` : ''}`)}
-    ${grp('voice', '🔊', 'Озвучка', grpVal('voice'), `<label style="display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--text)"><input type="checkbox" class="chk" id="s_say" ${s.autoSay !== false ? 'checked' : ''}>Озвучивать ${LG.adjPl} слова сами</label>
+    ${grp('langs', 'langs', 'Языки', myLangs().map(c => LANGS[c].name).join(', '), `<div class="picks">${myLangs().map(c => `<button class="opt" data-act="langGo" data-c="${c}"><span style="flex:1">${LANGS[c].flag} ${LANGS[c].name}${c === LC ? ' ✓' : ''}</span><span class="muted">${langCount(c)}</span></button>`).join('')}</div><button class="sec" data-act="langsEdit">Изучаемые языки…</button>${isZh ? `<label style="display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--text)"><input type="checkbox" class="chk" data-act="pyTog" ${pyOn ? 'checked' : ''}>Показывать пиньинь</label><label style="display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--text)"><input type="checkbox" class="chk" data-act="pyColTog" ${pyCl ? 'checked' : ''}>Цвет тонов</label>` : ''}`)}
+    ${grp('voice', 'voice', 'Озвучка', grpVal('voice'), `<label style="display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--text)"><input type="checkbox" class="chk" id="s_say" ${s.autoSay !== false ? 'checked' : ''}>Озвучивать ${LG.adjPl} слова сами</label>
       ${canSay ? `<label for="s_voice">Голос для ${LG.gen}</label>
       <div class="row" style="gap:8px;align-items:center;margin-bottom:12px"><select id="s_voice" style="flex:1;margin:0">${voiceOpts(s.voice)}</select>
         <button class="icon fill" data-act="voiceTry" aria-label="Прослушать пример" title="Прослушать пример">${svg('say')}</button></div>
@@ -2085,26 +2114,26 @@ function settingsView() {
       <div id="ruHint" class="muted small" style="margin-bottom:12px">${ruHint()}</div>
       <label for="s_rate">Скорость речи</label>
       <select id="s_rate">${[['slow', 'Медленно'], ['normal', 'Обычно'], ['fast', 'Быстро']].map(([v, t]) => `<option value="${v}" ${(s.rate || 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}`)}
-    ${grp('rem', '🔔', 'Напоминания', grpVal('rem'), `<label>Время напоминаний (можно несколько)</label>
+    ${grp('rem', 'rem', 'Напоминания', grpVal('rem'), `<label>Время напоминаний (можно несколько)</label>
       <div id="rems">${s.reminds.map(remRow).join('')}</div>
       <button class="sec sm" data-act="addRem" style="margin:0 0 6px">＋ Добавить время</button>
       <div class="hint">${plug('LocalNotifications') ? 'Напоминание придёт каждый день в это время.' : `Страница в браузере не может присылать напоминания, когда закрыта. Напоминания работают в приложении для Android: <a href="${APK_URL}" target="_blank" rel="noopener">скачать APK</a>.`}</div>`)}
-    ${grp('sync', '☁', 'Синхронизация', canSync ? (st.err ? 'ошибка' : st.on ? 'включена' : 'выключена') : '', syncCard())}
-    ${grp('imp', '⇪', 'Импорт из таблицы', '', `<button class="sec" data-act="goImport" style="margin-top:0">Слова и фразы в тему</button>
+    ${grp('sync', 'sync', 'Синхронизация', canSync ? (st.err ? 'ошибка' : st.on ? 'включена' : 'выключена') : '', syncCard())}
+    ${grp('imp', 'imp', 'Импорт из таблицы', '', `<button class="sec" data-act="goImport" style="margin-top:0">Слова и фразы в тему</button>
       <button class="sec" data-act="goImpVerbs">Неправильные глаголы</button>
       <button class="sec" data-act="goImpCourse">Курс</button>`)}
-    ${grp('exp', '⇩', 'Экспорт слов и тем', '', `<button class="sec" data-act="expAsk" style="margin-top:0">Экспорт…</button>`)}
-    ${grp('bk', '💾', 'Резервные копии', bk.length ? bk.length + ' автокоп.' : '', `<div class="hint" style="margin:0">Файл со всеми словами, темами, текстами и настройками. Им же можно перенести данные между телефоном и компьютером.</div>
+    ${grp('exp', 'exp', 'Экспорт слов и тем', '', `<button class="sec" data-act="expAsk" style="margin-top:0">Экспорт…</button>`)}
+    ${grp('bk', 'bk', 'Резервные копии', bk.length ? bk.length + ' автокоп.' : '', `<div class="hint" style="margin:0">Файл со всеми словами, темами, текстами и настройками. Им же можно перенести данные между телефоном и компьютером.</div>
       <button class="sec" data-act="export">${native ? 'Сохранить или отправить файл' : 'Скачать файл'}</button>
       <label style="display:block;margin-top:12px" for="imp">Загрузить из файла (.json)</label>
       <input id="imp" type="file" accept=".json,application/json">
       <div style="margin-top:14px"><b>Автокопии</b></div>
       <div class="hint">Копия делается раз в день при открытии, перед импортом, удалением и восстановлением. Хранятся последние 7.</div>
       ${bk.length ? bk.map(b => `<div class="row" style="margin-top:10px"><span class="muted">${fmtTs(b.ts)} · ${esc(b.reason)} · ${b.n} сл.</span><button class="sec sm" data-act="restore" data-ts="${b.ts}">Восстановить</button></div>`).join('') : '<div class="muted" style="margin-top:8px">Пока нет копий.</div>'}`)}
-    ${grp('about', 'ℹ', 'О приложении', VERSION, `<div>Версия <b>${VERSION}</b><span id="appBuild">${appBuild ? ' · сборка ' + appBuild : ''}</span></div>
+    ${grp('about', 'about', 'О приложении', VERSION, `<div>Версия <b>${VERSION}</b><span id="appBuild">${appBuild ? ' · сборка ' + appBuild : ''}</span></div>
       ${native ? `<button data-act="checkUpd">Проверить обновление</button><div id="updRes">${updRes}</div>`
         : `<div class="hint">Приложение для Android — с напоминаниями и озвучкой голосом телефона. Данные в нём свои: перенесите их синхронизацией или резервной копией.</div><a href="${APK_URL}" target="_blank" rel="noopener"><button class="sec">Скачать приложение для Android</button></a>`}`)}
-    ${grp('del', '🗑', 'Удалить все слова', '', `<div class="hint" style="margin:0">Перед удалением делается автокопия, из неё можно восстановить.</div>
+    ${grp('del', 'del', 'Удалить все слова', '', `<div class="hint" style="margin:0">Перед удалением делается автокопия, из неё можно восстановить.</div>
       <button class="bad" data-act="delAll" ${db.cards.length ? '' : 'disabled'}>Удалить все слова (${db.cards.length})</button>`)}`;
 }
 // напоминания сохраняются сразу при изменении времени, добавлении и удалении
@@ -2279,9 +2308,9 @@ const dueTxt = (due, fresh) => [due ? 'повторить ' + due : '', fresh ? 
 // три способа занятий в теме — разные иконки; под названием — сколько выучено
 function actBtns(k, fresh, n, lesson, listen, ld) {
   const due = dueTxt(k.due, fresh), L = lesson ? lesStat(ld) : null, ldue = L ? dueTxt(L.due, L.fresh) : '';
-  return (n ? `<button class="act" data-act="deckTrain">${svg('tasks')}<span><b>Задания${due ? ' · ' + due : ''}</b><small>выучено ${k.learned || 0} из ${n}</small></span></button>` : '') +
-    (L ? `<button class="sec act" data-act="deckLesson">${svg('lesson')}<span><b>Урок${ldue ? ' · ' + ldue : ''}</b><small>выучено ${L.learned} из ${L.all} · пройдено ${L.done}</small></span></button>` : '') +
-    (listen ? `<button class="sec act" data-act="listenAsk">${svg('say')}<span><b>Слушать по кругу</b><small>${ld ? hLine(hStat(listenItems([ld]))) : 'всё подряд, без проверки'}</small></span></button>` : '');
+  return '<div class="acts">' + (n ? `<button class="act" data-act="deckTrain"><span class="ai">${svg('tasks')}</span><span><b>Задания</b><small>${due || 'выучено ' + (k.learned || 0) + ' из ' + n}</small></span></button>` : '') +
+    (L ? `<button class="sec act" data-act="deckLesson"><span class="ai">${svg('lesson')}</span><span><b>Урок</b><small>${ldue || 'пройдено ' + L.done + ' из ' + L.all}</small></span></button>` : '') +
+    (listen ? `<button class="sec act" data-act="listenAsk"><span class="ai">${svg('say')}</span><span><b>Слушать</b><small>${ld ? hLine(hStat(listenItems([ld]))) : 'по кругу'}</small></span></button>` : '') + '</div>';
 }
 const VERBS = 'Неправильные глаголы';
 const isVerb = c => !!c && c.deck === VERBS;
@@ -2325,6 +2354,14 @@ const VCHIP = isEn || LC === 'de';
 function verbsCard(now) {
   const cs = deckCards(VERBS), k = SRS.counts(cs, now);
   return `<div class="tcard" data-act="goVerbs"><div class="tm"><div class="tname">Неправильные глаголы</div><div class="tmeta">${cs.length ? cs.length + ' · выучено ' + (k.learned || 0) + ' · ' + (isEn ? 'go – went – gone' : 'gehen – ging – gegangen') : 'список пока не загружен'}</div>${cs.length ? bar(k) : ''}</div>${k.due ? `<span class="pill" title="Пора повторить">${k.due}</span>` : ''}</div>`;
+}
+// строка урока на главной: повторить фразы из всех тем + открыть урок по нескольким темам
+function lessonRow(now) {
+  if (!canSay) return '';
+  const r = lsrs(), ks = [...new Set(lessonPool(db.decks).map(lkey))];
+  if (!ks.length) return '';
+  const due = ks.filter(k => SRS.lessonDue(r[k], now)).length;
+  return `<div class="lrow" data-act="goLesson">${svg('lesson')}<span><b>Урок${due ? ' · повторить ' + due : ''}</b><small>${due ? 'фразы из всех тем' : 'по нескольким темам'}</small></span><span class="chev">${svg('chev')}</span></div>`;
 }
 function packsArea(now) {
   const chips = [...PACKS.map(p => [p.id, secName(p.id, p.short || p.name)]), ...(VCHIP ? [['verbs', 'Глаголы']] : [])];
@@ -2401,7 +2438,7 @@ function lessonView() {
     }).join('') + `<div class="card">${lessonCtl(S)}
       <button data-act="lessonGo"><b>Начать урок</b><small id="l_sum" style="display:block;opacity:.85;font-size:12px"></small></button>
       <button class="sec" data-act="lessonReset">Пройти заново…</button></div>`;
-  $app.innerHTML = `<div class="hdr"><h1>Урок</h1></div>` + body;
+  $app.innerHTML = `<div class="hdr"><button class="icon back" data-act="back" data-f="home" data-a="" aria-label="Назад">${svg('back')}</button><h1>Урок</h1></div>` + body;
   lessonWire($app);
   // галочки: раздел отмечает свои темы, часть отмечена — полуотметка; ▸/▾ раскрывает раздел (запоминается)
   const bx = () => [...$app.querySelectorAll('.l_d')];
@@ -2823,7 +2860,7 @@ const STAGES = {
   6: ['Пиньинь', 'иероглифы — выбрать или написать чтение'],
   7: ['Иероглиф', 'только иероглиф — выбрать чтение и перевод']
 };
-const STAGE_IC = { 1: '🔊', 2: '✏️', 3: '👂', 4: '💬', 5: '🔁', 6: '拼', 7: '字' };
+const STAGE_IC = { 1: gIc('s1'), 2: gIc('s2'), 3: gIc('s3'), 4: gIc('s4'), 5: gIc('s5'), 6: '拼', 7: '字' };
 const stagesWord = n => n % 10 === 1 && n % 100 !== 11 ? 'этап' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'этапа' : 'этапов';
 const ORDER = isZh ? [1, 5, 6, 7, 2, 3, 4] : [1, 5, 2, 3, 4]; // порядок этапов в окне и в тренировке
 // srs: true — повторение по графику (меняет даты), false — свободная тренировка
@@ -3139,7 +3176,6 @@ const A = {
     const mo = dKey(td).slice(0, 7), rows = [['Сегодня', tFmt(tSum(k => k === dKey(td)))], ['Вчера', tFmt(tSum(k => k === dKey(y)))], ['Эта неделя', tFmt(tSum(k => k >= tWeek()))], ['Этот месяц', tFmt(tSum(k => k.startsWith(mo)))], ['Всего', tFmt(tSum(() => true))], ['Дней подряд', tStreak()]];
     modal({ title: 'Время занятий', html: `<div class="trows">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>` });
   },
-  pinShow: () => pinShow(false),
   hzShow: el => hzShow(el.dataset.t),
   accShow: () => { const o = new Set(openGroups()); o.add('access'); localStorage.setItem(SOPEN, JSON.stringify([...o])); if (R.v === 'settings') render(); else go('settings'); setTimeout(() => { const d = document.querySelector('[data-g="access"]'); if (d) d.scrollIntoView({ block: 'center' }); }, 50); },
   accCopy: () => { const d = devId(); (navigator.clipboard ? navigator.clipboard.writeText(d) : Promise.reject()).then(() => toast('Номер скопирован'), () => toast(d)); },
@@ -3215,9 +3251,10 @@ const A = {
   lsPeek: () => { if (!lis) return; lis.peek = lis.cur || lis.items[lis.i]; listenView(); },
   langGo: el => switchLang(el.dataset.c),
   langsEdit: () => langsEdit(),
-  homeMenu: async () => { if (await menuM('Главная', [['del', 'Удалить темы…', 'bad']]) === 'del') delDecksAsk(); },
+  homeMenu: async () => { const v = await menuM('Меню', [['set', 'Настройки'], ['del', 'Удалить темы…', 'bad']]); if (v === 'set') go('settings'); else if (v === 'del') delDecksAsk(); },
+  goLesson: () => go('lesson'),
   homePlus: async () => {
-    const v = await menuM('Добавить', [['deck', 'Новая тема'], ['import', 'Импорт слов из таблицы'], ['course', 'Загрузить курс']]);
+    const v = await menuM('Добавить', [['course', 'Загрузить раздел'], ['deck', 'Новая тема'], ['import', 'Импорт слов из таблицы']]);
     if (v === 'deck') A.newDeck(); else if (v === 'import') A.goImport(); else if (v === 'course') A.goImpCourse();
   },
   start: () => beginWords(SRS.buildQueue(db.cards, Date.now(), newLeft()).slice(0, 20), true),
@@ -3235,9 +3272,9 @@ const A = {
   openText: el => go('text', el.dataset.id),
   deckMenu: async () => {
     const d = R.arg;
-    const v = await menuM(d, [['rename', 'Переименовать'], ['import', 'Импорт в эту тему'], ['select', 'Выбрать слова (тренировать, слушать, перенести, удалить)'], ['export', 'Экспорт'], ['del', 'Удалить тему', 'bad']]);
+    const v = await menuM(d, [['rename', 'Переименовать'], ['import', 'Импорт в эту тему'], ['select', 'Выбрать слова (тренировать, слушать, перенести, удалить)'], ['delw', 'Удалить слова…'], ['export', 'Экспорт'], ['del', 'Удалить тему', 'bad']]);
     if (v === 'rename') A.renameDeck(); else if (v === 'import') A.goImport(); else if (v === 'export') exportAsk(d); else if (v === 'del') A.delDeck();
-    else if (v === 'select') { topicTab = 'words'; selMode = true; sel.clear(); render(); }
+    else if (v === 'select' || v === 'delw') { topicTab = 'words'; selMode = true; sel.clear(); render(); if (v === 'delw') toast('Отметьте слова и нажмите «Удалить»'); }
   },
   deckTrain: async () => {
     const d = R.v === 'verbs' ? VERBS : R.arg, cs = deckCards(d), now = Date.now();
