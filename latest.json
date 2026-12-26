@@ -1,6 +1,7 @@
 {
-  "version": "26.12-4",
-  "versionCode": 67,
+  "version": "26.12-5",
+  "versionCode": 68,
   "apkUrl": "https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/download/apk-latest/EnglishTrainer.apk",
-  "size": 5986137
+  "size": 4740253,
+  "sha256": "29891e2fddab59267632595132f3d8e538e7543062b8ed349c12faaa216bb2ea"
 }

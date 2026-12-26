@@ -384,7 +384,7 @@ const SRS = (() => {
     const seen = new Set(cards.map(c => key(c.en)));
     const res = { added: [], skipped: [], empty: 0, phrases: [] };
     const NAMES = {
-      ru: ['русский', 'russian', 'ru', 'перевод'], en: ['английский', 'english', 'en'],
+      ru: ['русский', 'russian', 'ru', 'перевод'], en: ['английский', 'english', 'en', 'немецкий', 'german', 'deutsch', 'китайский', 'chinese', 'иероглифы'],
       ipa: ['транскрипция', 'transcription', 'ipa', 'пиньинь', 'pinyin'], example: ['пример', 'example'], deck: ['тема', 'theme', 'deck', 'колода', 'topic'],
       type: ['тип', 'type', 'вид']
     };
@@ -424,11 +424,11 @@ const SRS = (() => {
     course: [['topic', 'Тема курса', 1], ['gram', 'Грамматика'], ['ru', 'Русский', 1], ['en', 'Английский', 1]]
   };
   const HN = {
-    en: ['английский', 'english', 'en', 'англ', 'англ.', 'word', 'слово'], ru: ['русский', 'russian', 'ru', 'перевод', 'translation', 'рус', 'рус.'],
+    en: ['английский', 'english', 'en', 'англ', 'англ.', 'word', 'слово', 'немецкий', 'german', 'deutsch', 'китайский', 'chinese', 'иероглифы', '汉字'], ru: ['русский', 'russian', 'ru', 'перевод', 'translation', 'рус', 'рус.'],
     ipa: ['транскрипция', 'transcription', 'ipa', 'произношение', 'пиньинь', 'pinyin'], example: ['пример', 'example', 'примеры', 'examples'], type: ['тип', 'type', 'вид'],
-    v1: ['1 форма', 'форма 1', 'первая форма', 'infinitive', 'инфинитив', 'v1', 'base form', 'глагол', 'verb'],
-    v2: ['2 форма', 'форма 2', 'вторая форма', 'past simple', 'past', 'v2', 'прошедшее'],
-    v3: ['3 форма', 'форма 3', 'третья форма', 'past participle', 'participle', 'v3', 'причастие'],
+    v1: ['1 форма', 'форма 1', 'первая форма', 'infinitive', 'infinitiv', 'инфинитив', 'v1', 'base form', 'глагол', 'verb'],
+    v2: ['2 форма', 'форма 2', 'вторая форма', 'past simple', 'past', 'v2', 'прошедшее', 'präteritum', 'praeteritum', 'imperfekt', 'претерит'],
+    v3: ['3 форма', 'форма 3', 'третья форма', 'past participle', 'participle', 'v3', 'причастие', 'partizip ii', 'partizip 2', 'partizip', 'perfekt', 'причастие ii', 'причастие 2'],
     forms: ['формы', 'три формы', 'forms'],
     ipa1: ['транскрипция 1', 'транскрипция 1 формы', 'ipa 1', 'ipa1'], ipa2: ['транскрипция 2', 'транскрипция 2 формы', 'ipa 2', 'ipa2'], ipa3: ['транскрипция 3', 'транскрипция 3 формы', 'ipa 3', 'ipa3'],
     topic: ['тема', 'тема курса', 'topic', 'theme', 'урок', 'lesson', 'раздел'], gram: ['грамматика', 'grammar', 'правило']
@@ -711,11 +711,13 @@ const SRS = (() => {
     try { const u = new URL(url); u.searchParams.set('t', sec + 's'); return u.toString(); } catch (e) { return url; }
   }
   // запрос для ИИ: выбрать из текста слова и фразы, ответ — таблица для импорта
-  function aiPrompt(deck, text) {
-    return `Ниже текст на английском. Выбери из него 15–30 полезных слов и устойчивых выражений для изучающего английский (уровень B1–B2) и 5–10 полезных фраз целиком.
+  // L: { on: 'английском', gen: 'английского', adj: 'Английский', verb: ' (глаголы с to)' }
+  function aiPrompt(deck, text, L) {
+    L = L || { on: 'английском', gen: 'английского', adj: 'Английский', verb: ' (глаголы с to)' };
+    return `Ниже текст на ${L.on}. Выбери из него 15–30 полезных слов и устойчивых выражений для изучающего ${L.adj.toLowerCase()} и 5–10 полезных фраз целиком.
 Верни ТОЛЬКО таблицу без пояснений, в формате CSV с разделителем «;» и такой первой строкой:
-Тема;Английский;Русский;Пример;Тип
-Тема — «${deck}». Английский — слово в словарной форме (глаголы с to). Русский — короткий перевод. Пример — предложение из этого текста, где есть это слово. Тип — «слово» или «фраза» (для фраз пример оставь пустым).
+Тема;${L.adj};Русский;Пример;Тип
+Тема — «${deck}». ${L.adj} — слово в словарной форме${L.verb}. Русский — короткий перевод. Пример — предложение из этого текста, где есть это слово. Тип — «слово» или «фраза» (для фраз пример оставь пустым).
 
 Текст:
 ${text}`;
@@ -737,7 +739,7 @@ ${text}`;
     const cards = pick(a.cards, b.cards), texts = pick(a.texts, b.texts);
     const used = new Set([...cards, ...texts].map(x => String(x.deck || '').toLowerCase()));
     const decks = mergeDecks([...(a.decks || []), ...(b.decks || [])], []).filter(d => used.has(d.toLowerCase()) || !((delDecks[d] || 0) > (deckTs[d] || 0)));
-    const out = Object.assign({}, a, { cards, texts, courses: pick(a.courses, b.courses), decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs, heard: mx(a.heard, b.heard), time: mx(a.time, b.time) });
+    const out = Object.assign({}, a, { cards, texts, courses: pick(a.courses, b.courses), decks: decks.length ? decks : ['Мои'], del, delDecks, deckTs, heard: mx(a.heard, b.heard), time: mx(a.time, b.time), td: Object.keys(Object.assign({}, a.td, b.td)).reduce((o, d) => { o[d] = mx((a.td || {})[d], (b.td || {})[d]); return o; }, {}) });
     const la = (a.settings || {}).lesson, lb = (b.settings || {}).lesson;
     if (la || lb) out.settings = Object.assign({}, a.settings, { lesson: Object.assign({}, la, mergeLesson(la || {}, lb || {})) });
     return out;
@@ -921,7 +923,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '26.12-4';
+const VERSION = '26.12-5';
 // изучаемые языки: у каждого свои данные (cards_v1 — английский, cards_v1_<код> — остальные) и свой файл синхронизации
 const LANGS = {
   en: { name: 'Английский', flag: '🇬🇧', tts: 'en-US', g: 'en', tat: 'eng', ab: 'англ', demo: 'The weather is lovely today.', po: 'по-английски', gen: 'английского', adj: 'английский', adjPl: 'английские', adjGenPl: 'английских', self: 'English' },
@@ -946,12 +948,12 @@ const lsKey = (c, k) => c === 'en' ? k : k + '_' + c;
 const KEY = lsKey(LC, 'cards_v1');
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; // местный день
-const def = () => ({ cards: [], decks: ['Мои'], texts: [], settings: { reminds: ['20:00'], newPerDay: 10, pace: 'normal', theme: 'amber', autoSay: true }, stats: { day: today(), newDone: 0 } });
+const def = () => ({ cards: [], decks: ['Мои'], texts: [], settings: { reminds: [], newPerDay: 10, pace: 'normal', theme: 'amber', autoSay: true }, stats: { day: today(), newDone: 0 } });
 // старое одиночное время remind -> список reminds
 const fixSettings = d => {
   const old = d.settings || {};
   const s = Object.assign(def().settings, old);
-  if (!Array.isArray(old.reminds) || !old.reminds.length) s.reminds = [old.remind || '20:00'];
+  if (!Array.isArray(old.reminds)) s.reminds = old.remind ? [old.remind] : [];
   delete s.remind; d.settings = s; return d;
 };
 // список тем db.decks (в т.ч. пустые) + темы карточек и текстов; имя темы в том же написании, что в списке
@@ -961,8 +963,8 @@ function normDb(d) {
   d.texts = Array.isArray(d.texts) ? d.texts : [];
   d.courses = Array.isArray(d.courses) ? d.courses : [];
   const list = SRS.mergeDecks(d.decks, []);
-  // данные из файла или с Диска: id без кавычек и скобок, ссылки — только http(s)
-  [...d.cards, ...d.texts].forEach(c => { if (/["'<>&]/.test(c.id)) c.id = String(c.id).replace(/["'<>&]/g, ''); if (c.src && !/^https?:\/\//i.test(c.src)) c.src = ''; });
+  // данные из файла или с Диска: id без кавычек и скобок, ссылки — без исполняемых схем
+  [...d.cards, ...d.texts].forEach(c => { if (/["'<>&]/.test(c.id)) c.id = String(c.id).replace(/["'<>&]/g, ''); if (c.src && /^\s*(javascript|data|vbscript):/i.test(c.src)) c.src = ''; });
   [...d.cards, ...d.texts].forEach(c => { c.deck = SRS.canonDeck(list, c.deck); if (!list.includes(c.deck)) list.push(c.deck); });
   d.decks = list.length ? list : ['Мои'];
   d.stats = d.stats || def().stats;
@@ -989,7 +991,7 @@ function b1Migrate(d) {
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)) || def(); } catch (e) { // запись повреждена: она откладывается отдельно, берётся последняя автокопия
   try { localStorage.setItem(KEY + '_bad', localStorage.getItem(KEY)); } catch (x) {}
-  try { db = JSON.parse(JSON.parse(localStorage.getItem(KEY + '_backups'))[0].data); } catch (x) { db = def(); }
+  try { db = JSON.parse(JSON.parse(localStorage.getItem(lsKey(LC, 'cards_v1_backups')))[0].data); } catch (x) { db = def(); }
 }
 normDb(db);
 const THEMES = ['amber', 'honey', 'lemon', 'sky', 'cocoa'];
@@ -1040,7 +1042,12 @@ function switchLang(c) {
   let t; try { t = JSON.parse(localStorage.getItem(lsKey(c, 'cards_v1'))); } catch (e) {}
   t = t || def();
   const own = t.settings || {};
+  // общие — оформление, напоминания, темп, вид урока; своё у языка — голос, выбор тем, названия разделов и прогресс урока
   t.settings = Object.assign({}, db.settings, { voice: own.voice || '' });
+  ['listen', 'secNames', 'secFold', 'impMap', 'lessonB1'].forEach(k => { if (own[k]) t.settings[k] = own[k]; else delete t.settings[k]; });
+  const les = Object.assign({}, db.settings.lesson), ol = own.lesson || {};
+  ['srs', 'done', 'decks', 'wlv', 'wbad', 'rst', 'open'].forEach(k => { if (ol[k]) les[k] = ol[k]; else delete les[k]; });
+  t.settings.lesson = les;
   try { localStorage.setItem(lsKey(c, 'cards_v1'), JSON.stringify(t)); localStorage.setItem(LKEY, c); } catch (e) { return toast('Не удалось сохранить'); }
   location.reload();
 }
@@ -1192,7 +1199,13 @@ async function inflateRaw(bytes) {
   return new Uint8Array(await new Response(s).arrayBuffer());
 }
 // ---- Экспорт слов и фраз по темам: Excel, CSV, текст ----
-const EXP_HEAD = ['Английский', 'Транскрипция', 'Русский', 'Тема'];
+const isUrl = s => /^https?:\/\//i.test(s || '');
+const LGA = LG.adj[0].toUpperCase() + LG.adj.slice(1); // «Немецкий»
+if (!isEn) { // подписи колонок импорта — под изучаемый язык
+  SRS.FIELDS.words[0][1] = LGA; SRS.FIELDS.course[3][1] = LGA;
+  if (LC === 'de') ['1 форма (Infinitiv)', '2 форма (Präteritum)', '3 форма (Partizip II)'].forEach((t, i) => { SRS.FIELDS.verbs[i][1] = t; });
+}
+const EXP_HEAD = [LGA, 'Транскрипция', 'Русский', 'Тема'];
 const expRows = ds => ds.flatMap(d => [...deckCards(d).map(c => [c.en, c.ipa || '', c.ru || '', d]),
   ...deckTexts(d).filter(t => t.kind === 'phrases').flatMap(t => (t.items || []).map(p => [p.en, '', p.ru || '', d]))]).filter(r => r[0]);
 function crc32(b) {
@@ -1242,7 +1255,7 @@ async function saveFile(name, data, mime) {
       let b64 = ''; if (bin) { for (let i = 0; i < data.length; i += 0x8000) b64 += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000)); b64 = btoa(b64); }
       const w = await FS.writeFile(bin ? { path: name, data: b64, directory: 'CACHE' } : { path: name, data, directory: 'CACHE', encoding: 'utf8' });
       await SH.share({ title: name, files: [w.uri] });
-    } catch (e) { toast('Не удалось сохранить файл'); }
+    } catch (e) { if (!/cancel/i.test(e && e.message || '')) toast('Не удалось сохранить файл'); }
     return;
   }
   const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([data], { type: mime })); l.download = name; l.click();
@@ -1569,6 +1582,7 @@ function render() {
   document.body.classList.toggle('selecting', selMode);
   const cur = R.v === 'settings' || R.v === 'lesson' ? R.v : 'home';
   $nav.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
+  $app.querySelectorAll('div[data-act]:not([role])').forEach(x => { x.setAttribute('role', 'button'); x.tabIndex = 0; }); // карточки-кнопки: для TalkBack и клавиатуры
   if (location.hash !== lastHash) { lastHash = location.hash; window.scrollTo(0, 0); }
   if (scrollTo) { const el = document.getElementById(scrollTo); scrollTo = null; if (el) el.scrollIntoView({ block: 'start' }); }
 }
@@ -1672,7 +1686,7 @@ function textView() {
   } else {
     const segs = SRS.segments(t.body);
     reader = segs.map(seg => {
-      const head = seg.from !== null ? `<div class="seghead">${mmss(seg.from)}–${mmss(seg.from + 600)}${t.src ? ` <a href="${esc(SRS.atTime(t.src, seg.from))}" target="_blank" rel="noopener">▶ смотреть с ${mmss(seg.from)}</a>` : ''}</div>` : '';
+      const head = seg.from !== null ? `<div class="seghead">${mmss(seg.from)}–${mmss(seg.from + 600)}${isUrl(t.src) ? ` <a href="${esc(SRS.atTime(t.src, seg.from))}" target="_blank" rel="noopener">▶ смотреть с ${mmss(seg.from)}</a>` : ''}</div>` : '';
       const paras = seg.text.split(/\n\s*\n/).map(p => {
         const ss = SRS.sentences(p);
         return ss.length ? '<p>' + ss.map(s => { const si = rd.sents.length; rd.sents.push(s); rd.segOf.push(seg.from); return sentHtml(s, si, cs); }).join(' ') + '</p>' : '';
@@ -1682,7 +1696,7 @@ function textView() {
   }
   $app.innerHTML = `<div class="hdr"><button class="icon back" data-act="back" data-f="topic" data-a="${esc(t.deck)}" aria-label="Назад">${svg('back')}</button><h1 class="sm">${esc(t.title)}</h1><button class="icon fill" data-act="textMenu" aria-label="Меню текста">${svg('more', 3)}</button></div>
     <div class="muted small">${esc(t.deck)} · ${textInfo(t)}</div>
-    ${t.src ? `<div style="margin:6px 0"><a href="${esc(t.src)}" target="_blank" rel="noopener">${t.kind === 'video' ? '▶ Открыть видео' : 'Источник'}</a></div>` : ''}
+    ${isUrl(t.src) ? `<div style="margin:6px 0"><a href="${esc(t.src)}" target="_blank" rel="noopener">${t.kind === 'video' ? '▶ Открыть видео' : 'Источник'}</a></div>` : t.src ? `<div class="muted small" style="margin:6px 0">Источник: ${esc(t.src)}</div>` : ''}
     <button data-act="textEx">Упражнения по тексту</button>
     ${t.kind !== 'phrases' ? '<div class="hint" style="margin:8px 0">Нажмите на слово, чтобы добавить его в слова темы. Жёлтым — слова, которые уже есть в теме.</div>' : '<div style="height:10px"></div>'}
     ${reader}
@@ -1723,6 +1737,15 @@ const IMP_TPL = {
   verbs: [['1 форма', '2 форма', '3 форма', 'Перевод', 'Транскрипция 1', 'Транскрипция 2', 'Транскрипция 3'], ['go', 'went', 'gone', 'идти, ехать', 'ɡəʊ', 'went', 'ɡɒn'], ['be', 'was/were', 'been', 'быть', 'biː', 'wɒz/wɜː', 'biːn'], ['buy', 'bought', 'bought', 'покупать', 'baɪ', 'bɔːt', 'bɔːt']],
   course: [['Тема', 'Грамматика', 'Русский', 'Английский'], ['Семья', 'to be, have got', 'у меня есть брат', 'I have a brother'], ['Семья', '', 'у моего брата есть дочь', 'My brother has a daughter'], ['Покупки', 'How much / How many', 'сколько это стоит?', 'How much is it?'], ['Покупки', '', 'сколько у тебя яблок?', 'How many apples do you have?']]
 };
+if (LC === 'de') Object.assign(IMP_TPL, {
+  words: [['Немецкий', 'Русский', 'Транскрипция', 'Пример', 'Тип'], ['der Apfel', 'яблоко', '', 'Ich esse einen Apfel.', 'слово'], ['Wie lange dauert das?', 'Сколько времени это занимает?', '', '', 'фраза']],
+  verbs: [['Infinitiv', 'Präteritum', 'Partizip II', 'Перевод'], ['gehen', 'ging', 'ist gegangen', 'идти'], ['finden', 'fand', 'gefunden', 'находить'], ['anfangen', 'fing an', 'angefangen', 'начинать']],
+  course: [['Тема', 'Грамматика', 'Русский', 'Немецкий'], ['Семья', 'haben', 'у меня есть брат', 'Ich habe einen Bruder'], ['Покупки', 'Fragen', 'сколько это стоит?', 'Was kostet das?']]
+});
+if (isZh) Object.assign(IMP_TPL, {
+  words: [['Китайский', 'Русский', 'Пиньинь', 'Пример', 'Тип'], ['苹果', 'яблоко', 'píngguǒ', '我吃苹果。', 'слово'], ['多少钱？', 'Сколько стоит?', 'duōshao qián', '', 'фраза']],
+  course: [['Тема', 'Грамматика', 'Русский', 'Китайский'], ['Семья', '有', 'у меня есть брат', '我有一个哥哥'], ['Покупки', '多少', 'сколько это стоит?', '这个多少钱？']]
+});
 let imp = null;
 function impState() {
   const kind = IMPK[R.v];
@@ -1941,6 +1964,7 @@ async function gfetch(url, opt, t) {
   if (r.status === 401 || r.status === 403) { tok = null; setSync({ tok: null, exp: 0 }); const e = new Error('нужно войти в Google заново'); e.auth = true; throw e; }
   return r;
 }
+const typing = () => { const a = document.activeElement; return !!a && $app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }; // человек вводит — экран не перерисовывать
 async function syncNow(interactive) {
   if (!canSync || syncing) return;
   syncing = true;
@@ -1979,7 +2003,7 @@ async function syncNow(interactive) {
     }
     setSync({ fileId: id, last: Date.now(), on: true, err: '' });
     if (interactive) toast('Синхронизировано: ' + words(db.cards.length));
-    if (['home', 'topic', 'settings', 'text'].includes(R.v) && $modal.hidden) render();
+    if (['home', 'topic', 'settings', 'text'].includes(R.v) && $modal.hidden && !typing()) render();
   } catch (e) {
     setSync({ err: e.message || String(e) });
     if (interactive) toast('Не удалось синхронизировать: ' + (e.message || e));
@@ -2028,7 +2052,7 @@ function grpVal(id) {
   if (id === 'look') return THEME_NAMES[s.theme] || 'Янтарь';
   if (id === 'learn') return `${s.newPerDay} в день · ${PACE[s.pace] || ''}`;
   if (id === 'voice') return s.autoSay === false ? 'выключена' : `${s.voice ? 'свой голос' : 'авто'} · ${RATE[s.rate || 'normal']}`;
-  if (id === 'rem') return esc(s.reminds.join(', '));
+  if (id === 'rem') return s.reminds.length ? esc(s.reminds.join(', ')) : 'выключены';
   return '';
 }
 function setGrpVal(id) { const el = document.querySelector(`details.grp[data-g="${id}"] .v`); if (el) el.innerHTML = grpVal(id); }
@@ -2049,7 +2073,7 @@ async function fetchLatest() {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const o = await r.json();
   if (!o || typeof o.version !== 'string' || !Number.isInteger(o.versionCode) || o.versionCode < 1 || !apkOk(String(o.apkUrl || ''))) throw new Error('файл обновления повреждён');
-  return { version: o.version, code: o.versionCode, apkUrl: o.apkUrl, size: Number.isInteger(o.size) && o.size > 0 ? o.size : 0 };
+  return { version: o.version, code: o.versionCode, apkUrl: o.apkUrl, size: Number.isInteger(o.size) && o.size > 0 ? o.size : 0, sha: /^[0-9a-f]{64}$/i.test(o.sha256 || '') ? o.sha256.toLowerCase() : '' };
 }
 const mb = n => (n / 1048576).toFixed(1) + ' МБ';
 async function checkUpdate(manual) {
@@ -2079,6 +2103,7 @@ async function installUpdate(info, U) {
     });
     const d = await U.download({ url: info.apkUrl });
     if (info.size && d.size !== info.size) throw new Error('файл скачался не полностью');
+    if (info.sha && d.sha256 && d.sha256 !== info.sha) throw new Error('файл повреждён: контрольная сумма не совпала');
     if (modalEnd) modalEnd(null);
     let res = await U.install();
     while (res && res.needPermission) {
@@ -2180,7 +2205,8 @@ function settingsView() {
 // напоминания сохраняются сразу при изменении времени, добавлении и удалении
 async function saveRems() {
   const reminds = [...new Set([...document.querySelectorAll('.s_rem')].map(i => i.value).filter(Boolean))].sort();
-  db.settings.reminds = reminds.length ? reminds : ['20:00']; save(); setGrpVal('rem');
+  db.settings.reminds = reminds; save(); setGrpVal('rem');
+  if (!reminds.length) { scheduleReminders(false); return toast('Напоминания выключены'); }
   if (plug('LocalNotifications')) toast(await scheduleReminders(true) ? 'Сохранено. Напоминания: ' + db.settings.reminds.join(', ') : 'Сохранено, но уведомления не разрешены в настройках телефона');
   else toast('Сохранено');
 }
@@ -2193,6 +2219,7 @@ async function scheduleReminders(ask) {
     if (p.display !== 'granted') return false;
     const pend = await LN.getPending();
     if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+    if (!db.settings.reminds.length) return true;
     await LN.schedule({ notifications: db.settings.reminds.map((t, i) => { const [h, m] = t.split(':').map(Number); return { id: 100 + i, title: 'Language Trainer', body: 'Пора повторить слова — 5 минут в день', schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } }; }) });
     return true;
   } catch (e) { return false; }
@@ -2207,16 +2234,18 @@ let tLast = Date.now(), tIn = Date.now(), tDirty = 0;
 function tTick() {
   const now = Date.now(), dt = now - tLast; tLast = now;
   const add = lis && lis.playing ? Math.min(dt, 3 * 3600e3) : document.visibilityState === 'visible' && now - tIn < 180e3 ? Math.min(dt, 60e3) : 0;
-  if (add > 0) { const T = db.time = db.time || {}, k = dKey(now); T[k] = (T[k] || 0) + Math.round(add / 1000); tDirty += add; }
+  if (add > 0) { const D = db.td = db.td || {}, T = D[devId()] = D[devId()] || {}, k = dKey(now); // своё у каждого устройства, db.time — накопленное до 26.12-5
+    T[k] = (T[k] || 0) + Math.round(add / 1000); tDirty += add; }
   if (tDirty >= 60e3 || (tDirty && document.visibilityState !== 'visible')) { tDirty = 0; rawSave(); }
   const el = document.getElementById('tmr'); if (el) el.innerHTML = tLine();
 }
-const tSum = f => Object.entries(db.time || {}).reduce((a, [k, v]) => a + (f(k) ? v : 0), 0);
+const tDay = () => { const o = Object.assign({}, db.time); for (const d in (db.td || {})) for (const k in db.td[d]) o[k] = (o[k] || 0) + db.td[d][k]; return o; };
+const tSum = f => Object.entries(tDay()).reduce((a, [k, v]) => a + (f(k) ? v : 0), 0);
 const tFmt = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? h + ' ч' + (m % 60 && h < 10 ? ' ' + String(m % 60).padStart(2, '0') + ' мин' : '') : m + ' мин'; };
 const tWeek = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dKey(d); };
 const tLine = () => { const td = dKey(Date.now()), wk = tWeek(); return `⏱ сегодня <b>${tFmt(tSum(k => k === td))}</b> · неделя <b>${tFmt(tSum(k => k >= wk))}</b> · всего <b>${tFmt(tSum(() => true))}</b>`; };
 function tStreak() {
-  const T = db.time || {}, d = new Date(); let n = 0;
+  const T = tDay(), d = new Date(); let n = 0;
   if (!((T[dKey(d)] || 0) >= 60)) d.setDate(d.getDate() - 1);
   while ((T[dKey(d)] || 0) >= 60) { n++; d.setDate(d.getDate() - 1); }
   return n;
@@ -2232,7 +2261,7 @@ function keepAwake(on) {
   else if (!on && wakeL) { wakeL.release().catch(() => {}); wakeL = null; }
 }
 // экран снова виден — браузер снимает блокировку сна, просим ещё раз
-document.addEventListener('visibilitychange', () => { if (!document.hidden && lis) keepAwake(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && lis && lis.playing) keepAwake(true); });
 const sleepMs = ms => new Promise(r => setTimeout(r, ms));
 function sayP(text, lang) {
   const t = SRS.spoken(text);
@@ -2635,7 +2664,7 @@ function writeView() {
   let body = `<div class="big" style="margin-top:6px"><b style="font-size:24px">${esc(it.ru)}</b></div>`;
   if (!W.mem && !fb) body += `<div style="font-size:19px;margin-top:8px;color:var(--muted)">${esc(it.en)}${pyHtml(it.en, 'a')}</div>`;
   body += lesTag(it);
-  if (!fb) body += `<input id="wr_in" style="margin-top:18px" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="по-английски">
+  if (!fb) body += `<input id="wr_in" style="margin-top:18px" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${LG.po}">
       <button data-act="wrOk" style="width:100%;margin-top:10px">ОК</button>`;
   else body += `<div class="fb ${fb.ok ? 'good' : 'err'}" style="margin-top:14px;text-align:left">${fb.ok ? 'Верно!' : `${fb.typed ? 'Ваш ответ: ' + esc(fb.typed) + '<br>' : ''}Правильно: <b style="font-size:18px">${many ? wdiffHtml(fb.typed, it.en) : diffHtml(fb.typed, it.en)}</b>`}${hzBtn(it.en) ? `<div style="margin-top:8px">${hzBtn(it.en)}</div>` : ''}${mwHtml(it.en)}</div>
       ${fb.ok ? '' : `<button data-act="wrNext" style="width:100%;margin-top:10px">Дальше</button><button class="sec" data-act="wrFix" style="width:100%;margin-top:8px">Засчитать (опечатка)</button>`}`;
@@ -2723,7 +2752,8 @@ if (BGL) BGL.addListener('state', s => {
 });
 function lsStop() { if (!lis) return; if (lis.bg) { lis = null; BGL.stop().catch(() => {}); return; } lis.gen++; lis = null; lsHush(); Mic.close(); keepAwake(false); }
 // время на повтор (с) по числу слов английской фразы; recall — вспомнить самому, поэтому дольше. Та же формула в ListenService
-const pzS = (en, ph, k) => { const w = String(en || '').trim().split(/\s+/).length; return Math.min(25, (k || 1) * (ph === 'rep' || ph === 'rep2' || ph === 'speak' ? 1.5 + 0.6 * w : 2.5 + 0.8 * w)); };
+const pzW = en => { const h = (String(en || '').match(/\p{Script=Han}/gu) || []).length; return h ? Math.max(1, Math.round(h / 1.5)) : String(en || '').trim().split(/\s+/).length; }; // китайский: слово ≈ 1,5 иероглифа
+const pzS = (en, ph, k) => { const w = pzW(en); return Math.min(25, (k || 1) * (ph === 'rep' || ph === 'rep2' || ph === 'speak' ? 1.5 + 0.6 * w : 2.5 + 0.8 * w)); };
 const canMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 // микрофон: ждём, пока человек заговорит и замолчит (громкость, без распознавания слов)
 const Mic = {
@@ -2771,7 +2801,7 @@ const Mic = {
 function lsPaint(ph) { if (!lis) return; lis.ph = ph; if (R.v === 'listen') listenView(); }
 function lsAdvance(d, skip) {
   lis.i += d;
-  if (lis.script && lis.i >= lis.items.length) { lessonMark(0, true); lis.i = lis.items.length - 1; lis.playing = false; lsPaint('done'); return; }
+  if (lis.script && lis.i >= lis.items.length) { lessonMark(0, true); lis.i = lis.items.length - 1; lis.playing = false; Mic.close(); keepAwake(false); lsPaint('done'); return; }
   if (lis.script) lessonMark(lis.i);
   if (!lis.script && d > 0 && !skip) { markHeard(lis.items[lis.i - d]); lis.heard++; }
   if (lis.i >= lis.items.length) { lis.i = 0; lis.round++; lis.items = shuffle(lis.items); }
@@ -2856,9 +2886,10 @@ function lsToggle() {
   if (!lis) return;
   if (lis.bg) return void BGL.toggle().catch(() => {});
   lis.playing = !lis.playing;
-  if (lis.playing) lsRun(); else { lis.gen++; lsHush(); lsPaint('pause'); }
+  if (lis.playing) lsWake(); else { lis.gen++; lsHush(); Mic.close(); keepAwake(false); lsPaint('pause'); }
 }
-function lsJump(d) { if (!lis) return; if (lis.bg) return void BGL.jump({ d }).catch(() => {}); lis.gen++; lsHush(); lsAdvance(d, true); if (lis.ph === 'done' && d > 0) return; lis.playing = true; lsRun(); }
+function lsWake() { keepAwake(true); if (lis.mic && !Mic.an) Mic.open(); lsRun(); }
+function lsJump(d) { if (!lis) return; if (lis.bg) return void BGL.jump({ d }).catch(() => {}); lis.gen++; lsHush(); lsAdvance(d, true); if (lis.ph === 'done' && d > 0) return; lis.playing = true; lsWake(); }
 function listenView() {
   const L = lis, it = L.cur || L.items[L.i], ph = L.ph;
   const PH = { say: 'Слушайте', rep: L.rep2 ? 'Повторите 2 раза…' : 'Повторите вслух…', rep2: 'Повторите второй раз…', ru: 'Перевод', pause: 'Пауза', sayru: 'Слушайте', recall: 'Вспомните ' + LG.po + '…', en: LG.po[0].toUpperCase() + LG.po.slice(1), ask: 'Слушайте', think: 'Вспомните перевод…', mic: '🎤 Говорите…', micOn: '🎤 Слушаю…' };
@@ -2902,7 +2933,7 @@ const STAGES = {
   2: ['Вставь слово в фразу', 'вписать слово в пропуск'],
   3: ['Напиши на слух', 'слушать и писать'],
   4: ['Переведи сам', 'без подсказок'],
-  5: ['Узнай слово', 'русское слово — выбрать английское'],
+  5: ['Узнай слово', 'русское слово — выбрать ' + LG.adj.replace(/ий$/, 'ое')],
   6: ['Пиньинь', 'иероглифы — выбрать или написать чтение'],
   7: ['Иероглиф', 'только иероглиф — выбрать чтение и перевод']
 };
@@ -2982,7 +3013,7 @@ function beginText(t, type) {
   sess = { kind: 'text', type, tid: t.id, items, i: 0, fb: null, wrong: 0, built: [] };
   go('review');
 }
-const TEX = { gap: ['Вставь слово', 'предложение из текста, слово пропущено — впишите его'], order: ['Собери фразу', 'слова перемешаны — нажимайте по порядку'], dict: ['Диктант', 'фраза звучит — напечатайте её'], trans: ['Переведи фразу', 'русский → напечатайте по-английски'] };
+const TEX = { gap: ['Вставь слово', 'предложение из текста, слово пропущено — впишите его'], order: ['Собери фразу', 'слова перемешаны — нажимайте по порядку'], dict: ['Диктант', 'фраза звучит — напечатайте её'], trans: ['Переведи фразу', 'русский → напечатайте ' + LG.po] };
 const stageName = s => STAGES[s][0];
 // очередь этапа: в «Пиньинь» — только слова с пиньинем
 const stageQ = (ids, st) => shuffle(st === 6 || st === 7 ? ids.filter(id => (card(id) || {}).ipa) : ids);
@@ -3129,7 +3160,7 @@ function answer(ok, typed) {
   sess.answered.add(c.id);
   if (!ok) { sess.wrong.add(c.id); sess.queue.push(c.id); } // ошибся: ещё раз в конце этапа
   sess.fb = { ok, typed };
-  try { localStorage.setItem(DRAFT, JSON.stringify({ a: [...sess.answered], w: [...sess.wrong], srs: !!sess.srs })); } catch (e) {} // приложение закроют посреди тренировки — ответы не пропадут
+  try { localStorage.setItem(DRAFT, draftOf()); } catch (e) {} // приложение закроют посреди тренировки — ответы не пропадут
   if (curStage() !== 1) autoSay(c.en);
 }
 function nextItem() {
@@ -3144,11 +3175,14 @@ function nextItem() {
 function recordWords() {
   if (!sess || sess.kind !== 'words' || sess.recorded) return 0;
   sess.recorded = true;
+  localStorage.removeItem(DRAFT);
   return applyAnswers(sess.answered, sess.wrong, sess.srs);
 }
 const DRAFT = KEY + '_draft';
+// id — эта тренировка, t — «ещё идёт» (обновляется): другая вкладка сайта не примет её за прерванную
+const draftOf = () => { sess.did = sess.did || newId('d'); return JSON.stringify({ id: sess.did, t: Date.now(), a: [...sess.answered], w: [...sess.wrong], srs: !!sess.srs }); };
+setInterval(() => { if (sess && sess.kind === 'words' && !sess.recorded && sess.answered.size) try { localStorage.setItem(DRAFT, draftOf()); } catch (e) {} }, 4000);
 function applyAnswers(answered, wrong, srs) {
-  localStorage.removeItem(DRAFT);
   rollDay();
   const now = Date.now();
   let n = 0;
@@ -3191,7 +3225,7 @@ function textReview() {
     body += `<div class="center" style="margin:14px 0"><button class="sm" data-act="sayIt" style="font-size:18px;padding:14px 22px">🔊 Ещё раз</button> <button class="sec sm" data-act="sayIt" data-slow="1">🐢 Медленно</button></div>` + (fb ? '' : typeBox('напечатайте фразу'));
     if (fb) body += `<div class="fb ${fb.ok ? 'good' : 'err'}">${fb.ok ? 'Верно!' : `${fb.typed ? 'Ваш ответ: ' + esc(fb.typed) + '<br>' : ''}Правильно (красным — что пропущено или с ошибкой):<br><b>${wdiffHtml(fb.typed || '', it.sent)}</b>`}</div>`;
   } else {
-    body += `<div class="big" style="font-size:21px"><b>${esc(it.ru)}</b></div>` + (fb ? '' : typeBox('по-английски'));
+    body += `<div class="big" style="font-size:21px"><b>${esc(it.ru)}</b></div>` + (fb ? '' : typeBox());
     if (fb) body += `<div class="fb ${fb.ok ? 'good' : 'err'}">${fb.ok ? 'Верно!' : `${fb.typed ? 'Ваш ответ: ' + esc(fb.typed) + '<br>' : ''}Как в тексте: <b>${wdiffHtml(fb.typed || '', it.sent)}</b>`} ${sayBtn(it.sent, 'mini')}</div>` +
       (!fb.ok && fb.typed ? `<button class="sec" data-act="exOk">Мой перевод тоже верный</button>` : '');
   }
@@ -3252,7 +3286,7 @@ const A = {
   },
   say: el => say(el.dataset.field ? g(el.dataset.field).value : el.dataset.t),
   edit: el => go('edit', el.dataset.id),
-  openDeck: el => go('topic', el.dataset.d),
+  openDeck: el => (/^imp/.test(R.v) ? replace : go)('topic', el.dataset.d), // «Назад» не возвращает на экран импорта
   b1Add: el => b1Add(el.dataset.p, +el.dataset.i),
   pkSel: el => { localStorage.setItem('cards_pk_' + LC, el.dataset.id); render(); },
   goVerbs: () => go('verbs'),
@@ -3304,9 +3338,9 @@ const A = {
   langGo: el => switchLang(el.dataset.c),
   langsEdit: () => langsEdit(),
   homeMenu: async () => { const v = await menuM('Меню', [['set', 'Настройки'], ['del', 'Удалить темы…', 'bad']]); if (v === 'set') go('settings'); else if (v === 'del') delDecksAsk(); },
-  goLesson: () => { // есть что повторить — в уроке сразу отмечены темы с этими фразами
+  goLesson: () => { // есть что повторить — в уроке сразу отмечены темы с этими фразами (выбранные раньше остаются)
     const r = lsrs(), now = Date.now(), ds = db.decks.filter(d => d !== VERBS && lessonPool([d]).some(x => SRS.lessonDue(r[lkey(x)], now)));
-    if (ds.length) { (db.settings.lesson = db.settings.lesson || {}).decks = ds; save(); }
+    if (ds.length) { db.settings.lesson = db.settings.lesson || {}; db.settings.lesson.decks = [...new Set([...(db.settings.lesson.decks || []), ...ds])]; save(); }
     go('lesson');
   },
   homePlus: async () => {
@@ -3421,7 +3455,8 @@ const A = {
     else if (cs.length || ts.length) { if (!await safeSnap('Перед удалением темы')) return; db.cards = db.cards.filter(c => c.deck !== d); db.texts = db.texts.filter(t => t.deck !== d); }
     db.decks = db.decks.filter(x => x !== d);
     if (!db.decks.length) db.decks = ['Мои'];
-    save(); toast('Тема удалена'); replace('home');
+    (db.courses || []).forEach(c => { const n = c.topics.length; c.topics = c.topics.filter(t => crsDeck(c, t) !== d); if (c.topics.length !== n) c.upd = Date.now(); });
+    save(); toast('Тема удалена'); back('home');
   },
   selDone: () => { selMode = false; sel.clear(); render(); },
   selMove: async () => {
@@ -3455,7 +3490,7 @@ const A = {
     const v = await menuM(t.title, [['edit', 'Изменить'], ...(t.kind !== 'phrases' ? [['ai', 'Запрос для ИИ: выбрать слова и фразы']] : []), ['del', 'Удалить', 'bad']]);
     if (v === 'edit') go('textedit', t.id);
     else if (v === 'ai') {
-      const p = SRS.aiPrompt(t.deck, t.kind === 'video' ? SRS.segments(t.body).map(s => s.text).join('\n') : t.body);
+      const p = SRS.aiPrompt(t.deck, t.kind === 'video' ? SRS.segments(t.body).map(s => s.text).join('\n') : t.body, { on: LG.adj.replace(/ий$/, 'ом'), gen: LG.gen, adj: LGA, verb: isEn ? ' (глаголы с to)' : LC === 'de' ? ' (существительные с артиклем)' : '' });
       const r = await modal({ title: 'Запрос для ИИ', text: 'Скопируйте и отправьте в любой чат с ИИ. Ответ (таблицу) вставьте в «Импорт» этой темы.', html: `<textarea id="m_ai" readonly style="min-height:180px">${esc(p)}</textarea>`, buttons: [{ t: 'Закрыть', v: null, cls: 'sec' }, { t: 'Скопировать', v: 'ok' }] });
       if (r) { try { await navigator.clipboard.writeText(p); toast('Скопировано. Ответ вставьте в «Импорт».'); } catch (e) { toast('Не удалось скопировать — выделите текст вручную'); } }
     } else if (v === 'del') {
@@ -3627,8 +3662,8 @@ const A = {
     render();
   },
   // Настройки
-  addRem: () => { const box = g('rems'); if (box.children.length >= 5) return toast('Не больше 5 напоминаний'); box.insertAdjacentHTML('beforeend', remRow('12:00')); saveRems(); },
-  delRem: el => { if (g('rems').children.length > 1) { el.parentElement.remove(); saveRems(); } },
+  addRem: () => { const box = g('rems'); if (box.children.length >= 5) return toast('Не больше 5 напоминаний'); box.insertAdjacentHTML('beforeend', remRow('20:00')); saveRems(); },
+  delRem: el => { el.parentElement.remove(); saveRems(); },
   checkUpd: () => checkUpdate(true),
   voiceTry: () => sayWith(LG.demo, pickEn(g('s_voice').value), rateOf(false, g('s_rate').value)),
   voiceTryRu: () => sayWith('Сегодня прекрасная погода.', pickRu(g('s_voice_ru').value), rateOf(false, g('s_rate').value), 'ru-RU'),
@@ -3726,6 +3761,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'f_ipa') { e.target.dataset.auto = ''; const tg = g('ipaTag'); if (tg) tg.hidden = true; }
 });
 document.addEventListener('keydown', e => {
+  if ($modal.hidden && (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('div[role=button][data-act]')) { e.preventDefault(); e.target.click(); return; }
   if (!$modal.hidden) {
     if (e.key === 'Escape') { e.preventDefault(); modalEnd && modalEnd(null); }
     else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); $modal._enter && $modal._enter(); }
@@ -3798,7 +3834,15 @@ document.addEventListener('change', async e => {
   };
   r.readAsText(t.files[0]);
 });
-{ let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT)); } catch (e) {} if (d && Array.isArray(d.a)) { const n = applyAnswers(d.a, new Set(d.w), d.srs); if (n) toast('Записана прерванная тренировка: ' + words(n)); } }
+{ // тренировка, прерванная закрытием приложения: записать ответы
+  const rd = () => { try { return JSON.parse(localStorage.getItem(DRAFT)); } catch (e) { return null; } }, d = rd();
+  const fix = () => {
+    const c = rd(); if (!c || (c.id === d.id && c.t !== d.t)) return; // уже записана или идёт в другой вкладке
+    if (c.id === d.id) localStorage.removeItem(DRAFT);
+    const n = applyAnswers(d.a, new Set(d.w), d.srs); if (n) { toast('Записана прерванная тренировка: ' + words(n)); if (R && R.v === 'home' && $modal.hidden) render(); }
+  };
+  if (d && Array.isArray(d.a)) { if (native || Date.now() - (d.t || 0) > 12000) fix(); else setTimeout(fix, 9000); }
+}
 render();
 // предупреждение «Тестовая версия» — один раз (и у старых пользователей — один раз после обновления), потом «Сохраните приложение»
 setTimeout(async () => {
@@ -3808,6 +3852,12 @@ setTimeout(async () => {
 }, 800);
 scheduleReminders(false);
 if (syncState().on) syncNow(false);
+// та же база изменилась в другой вкладке сайта: объединить, а не затереть
+window.addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { const d = JSON.parse(e.newValue); db = normDb(Object.assign(SRS.mergeData(d, db), { stats: d.stats })); baseline(); } catch (x) { return; }
+  if (['home', 'topic'].includes(R.v) && !selMode && $modal.hidden) render();
+});
 // уход и возврат: забрать и отдать изменения (во время занятия данные не подменяются)
 document.addEventListener('visibilitychange', () => { const st = syncState(); if (st.on && (document.hidden || (!(sess && !sess.done) && !lis && !wrt && Date.now() - (st.last || 0) > 60000))) syncNow(false); });
 })();
