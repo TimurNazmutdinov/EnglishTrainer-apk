@@ -246,6 +246,18 @@ body.selecting:not(.tabbed) #toast{bottom:calc(170px + var(--sab))}
 #toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:calc(100% - 32px);text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 body:not(.tabbed) #toast{bottom:calc(20px + var(--sab))}
+/* диалог */
+.dwrap{display:flex;flex-direction:column;min-height:calc(100vh - 54px - var(--sab) - var(--sat))}.dlab{margin:10px 0 6px}
+.dopts{background:var(--card);border:1px solid var(--cline);border-radius:14px;overflow:hidden}
+.dopts button{display:flex;align-items:center;gap:12px;margin:0;border-radius:0;padding:13px 14px;background:none;color:var(--text);text-align:left}.dopts button+button{border-top:1px solid var(--cline)}
+.dopts span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dopts u{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line)}
+.dopts .on{background:var(--hl);font-weight:600}.dopts .on u{border:6px solid var(--accent);background:var(--card)}
+.dgo{margin-top:auto}.dttl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dchat{flex:1;display:flex;flex-direction:column;gap:8px;padding:12px 2px}
+.dmsg{max-width:84%;border-radius:16px;padding:9px 12px;cursor:pointer;overflow-wrap:anywhere;line-height:1.35}.dmsg b,.dmsg small,.dmsg .q,.dmsg em{display:block}.dmsg small{color:var(--muted);font-size:14px;margin-top:2px}
+.dmsg.a{align-self:flex-start;background:var(--card);border:1px solid var(--cline);border-bottom-left-radius:4px}.dmsg.b{align-self:flex-end;background:var(--hl);border:1px solid var(--hl);border-bottom-right-radius:4px}
+.dmsg.now{outline:2px solid var(--accent)}.dmsg em{font-style:normal;font-weight:600;font-size:14px;margin-top:3px}
+.dctl{display:flex;gap:8px;position:sticky;bottom:calc(12px + var(--sab));background:var(--bg);padding-top:8px;box-shadow:0 14px 0 var(--bg)}.dctl button{flex:1;margin:0;white-space:nowrap}.dctl .m{flex:2}
 </style>
 </head>
 <body>
@@ -928,7 +940,7 @@ if (typeof module !== 'undefined') module.exports = SRS;
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '26.12-7';
+const VERSION = '26.12-8';
 // изучаемые языки: у каждого свои данные (cards_v1 — английский, cards_v1_<код> — остальные) и свой файл синхронизации
 const LANGS = {
   en: { name: 'Английский', flag: '🇬🇧', tts: 'en-US', g: 'en', tat: 'eng', ab: 'англ', demo: 'The weather is lovely today.', po: 'по-английски', gen: 'английского', adj: 'английский', adjPl: 'английские', adjGenPl: 'английских', self: 'English' },
@@ -1086,7 +1098,7 @@ function devId() {
 const acc = () => SRS.trial({ start: +localStorage.getItem('cards_trial0'), until: +localStorage.getItem('cards_until') || 0, full: localStorage.getItem('cards_full') === '1' }, Date.now());
 const accOver = () => acc().kind === 'over';
 // после срока закрыты тренировки, урок, прослушивание и добавление
-const LOCK = new Set(['start', 'stageGo', 'deckTrain', 'selTrain', 'deckLesson', 'lessonGo', 'listenAsk', 'selListen', 'textEx', 'exAgain', 'addToDeck', 'addText', 'newDeck', 'newDeckField', 'homePlus', 'goImport', 'goImpVerbs', 'goImpCourse', 'impGo', 'b1Add', 'addTo', 'saveCard', 'saveText']);
+const LOCK = new Set(['start', 'stageGo', 'deckTrain', 'selTrain', 'deckLesson', 'lessonGo', 'listenAsk', 'selListen', 'textEx', 'exAgain', 'addToDeck', 'addText', 'newDeck', 'newDeckField', 'homePlus', 'goImport', 'goImpVerbs', 'verbsAdd', 'goImpCourse', 'impGo', 'b1Add', 'dlgOpen', 'dlgGo', 'addTo', 'saveCard', 'saveText']);
 function accLine() {
   const a = acc();
   if (a.kind === 'over') return `<div class="lockw" data-act="accShow"><b>Пробный период закончился.</b> Можно смотреть темы и сохранить данные (экспорт). Для продолжения введите код — Настройки → Доступ ›</div>`;
@@ -1375,6 +1387,7 @@ const newCard = data => Object.assign({ id: newId(), stage: 0, due: 0, seen: fal
 const newLeft = () => { rollDay(); return Math.max(0, db.settings.newPerDay - db.stats.newDone); };
 
 const I = {
+  dlg: '<path d="M3 5h12a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 15 14H9l-4 3.5V14H3a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 3 5z"/><path d="M19.5 9.5H21a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-1V21l-3.5-3.5H12"/>',
   lesson: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z"/><path d="M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/>',
   verbs: '<rect x="3" y="9" width="12" height="12" rx="2"/><path d="M7 9V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/><path d="M11 5V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-1"/>',
   tasks: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 4.5M3.5 12l1.5 1.5 2.5-3M3.5 18l1.5 1.5 2.5-3"/>',
@@ -1573,15 +1586,16 @@ function render() {
   // ушли из тренировки кнопкой «назад» — результат всё равно записываем
   if (R.v !== 'review' && sess && sess.kind === 'words' && !sess.done) { const n = recordWords(); sess = null; if (n) toast('Результат записан: ' + words(n)); }
   if (R.v !== 'listen' && lis) lsStop();
+  if (R.v !== 'dialog' && dlg) dlgStop();
   if (R.v === 'listen' && !lis) return replace('home');
   if (R.v !== 'write' && wrt) wrEnd();
   if (R.v === 'write' && !wrt) return replace('home');
   if (R.v === 'review' && !sess) return replace('home');
   if (R.v === 'edit' && !card(R.arg)) return replace('home');
-  if (R.v === 'topic' && !db.decks.includes(R.arg)) return replace('home');
+  if ((R.v === 'topic' || R.v === 'dialog') && !db.decks.includes(R.arg)) return replace('home');
   if ((R.v === 'text' || R.v === 'textedit') && !textById(R.arg)) return replace('home');
   if (R.v !== 'topic') selMode = false;
-  const views = { home, topic, add: addView, edit: addView, review: reviewView, listen: listenView, lesson: lessonView, write: writeView, settings: settingsView, text: textView, textnew: textEditView, textedit: textEditView, import: importView, impverbs: importView, impcourse: importView, verbs: verbsView };
+  const views = { home, topic, dialog: dialogView, add: addView, edit: addView, review: reviewView, listen: listenView, lesson: lessonView, write: writeView, settings: settingsView, text: textView, textnew: textEditView, textedit: textEditView, import: importView, impverbs: importView, impcourse: importView, verbs: verbsView };
   (views[R.v] || home)();
   const tabbed = ['home', 'topic', 'lesson', 'settings', 'text', 'import', 'impverbs', 'impcourse', 'verbs'].includes(R.v);
   $nav.hidden = true; // нижнего меню нет: Настройки — в «⋯» на главной, урок — со строки на главной и из темы
@@ -2240,7 +2254,7 @@ const dKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String
 let tLast = Date.now(), tIn = Date.now(), tDirty = 0;
 function tTick() {
   const now = Date.now(), dt = now - tLast; tLast = now;
-  const add = lis && lis.playing ? Math.min(dt, 3 * 3600e3) : document.visibilityState === 'visible' && now - tIn < 180e3 ? Math.min(dt, 60e3) : 0;
+  const add = (lis && lis.playing) || (dlg && dlg.playing) ? Math.min(dt, 3 * 3600e3) : document.visibilityState === 'visible' && now - tIn < 180e3 ? Math.min(dt, 60e3) : 0;
   if (add > 0) { const D = db.td = db.td || {}, T = D[devId()] = D[devId()] || {}, k = dKey(now); // своё у каждого устройства, db.time — накопленное до 26.12-5
     T[k] = (T[k] || 0) + Math.round(add / 1000); tDirty += add; }
   if (tDirty >= 60e3 || (tDirty && document.visibilityState !== 'visible')) { tDirty = 0; rawSave(); }
@@ -2270,14 +2284,14 @@ function keepAwake(on) {
 // экран снова виден — браузер снимает блокировку сна, просим ещё раз
 document.addEventListener('visibilitychange', () => { if (!document.hidden && lis && lis.playing) keepAwake(true); });
 const sleepMs = ms => new Promise(r => setTimeout(r, ms));
-function sayP(text, lang) {
+function sayP(text, lang, o) { // o — свой голос и высота (диалог)
   const t = SRS.spoken(text);
   if (!canSay || !t) return Promise.resolve();
-  const en = lang !== 'ru-RU', v = en ? pickEn() : pickRu(), rate = rateOf();
+  const en = lang !== 'ru-RU', v = o ? o.v : en ? pickEn() : pickRu(), rate = rateOf();
   // предохранитель: если телефон не сообщит «договорил» (бывает при включённом микрофоне), не ждать вечно
-  if (TTS) return Promise.race([TTS.speak(ttsOpt(t, v, rate, lang)).catch(() => {}), sleepMs(Math.min(20000, 4000 + t.length * 150 / (rate || 1)))]);
+  if (TTS) return Promise.race([TTS.speak(Object.assign(ttsOpt(t, v, rate, lang), o && o.pitch ? { pitch: o.pitch } : {})).catch(() => {}), sleepMs(Math.min(20000, 4000 + t.length * 150 / (rate || 1)))]);
   return new Promise(res => {
-    const u = utter(t, v, rate, lang);
+    const u = utter(t, v, rate, lang); if (o && o.pitch) u.pitch = o.pitch;
     u.onend = u.onerror = () => res(); speechSynthesis.speak(u); setTimeout(res, 15000);
   });
 }
@@ -2310,13 +2324,33 @@ const COURSE_MW = [{"t":"Основные","g":"число + счётное + с
 const MW_PY = {"个":"gè","本":"běn","张":"zhāng","把":"bǎ","只":"zhī","条":"tiáo","件":"jiàn","辆":"liàng","台":"tái","家":"jiā","位":"wèi","口":"kǒu","双":"shuāng","块":"kuài","支":"zhī","杯":"bēi","瓶":"píng","碗":"wǎn","次":"cì","种":"zhǒng","节":"jié","部":"bù","架":"jià","座":"zuò","首":"shǒu","间":"jiān","封":"fēng","棵":"kē","朵":"duǒ","些":"xiē"};
 const MW = {"本":"书 词典 杂志 课本 护照","张":"桌子 床 纸 票 照片 地图 卡 床单","把":"椅子 伞 刀 钥匙 勺子","只":"猫 狗 鸟 鸡 手 眼睛 耳朵 熊猫 羊","条":"鱼 河 路 裤子 裙子 街 船 新闻 腿","件":"衣服 事 事情 衬衫 礼物 毛衣 行李","辆":"车 汽车 自行车 出租车 公共汽车 火车","台":"电脑 电视 电视机 冰箱 空调 洗衣机","家":"商店 饭馆 医院 公司 银行 宾馆 超市 饭店 书店 咖啡馆","双":"鞋 筷子 袜子 手套","支":"笔 铅笔","位":"老师 先生 客人 经理 医生","部":"电影 手机","架":"飞机","座":"山 楼 桥 城市","首":"歌 诗","间":"房间 教室 办公室 厕所","封":"信 邮件","棵":"树","朵":"花","节":"课","块":"手表 蛋糕 面包 黑板 糖","碗":"米饭 面条 汤","杯":"茶 咖啡 水 牛奶 果汁 啤酒","瓶":"酒","种":"颜色 水果 菜","个":"人 朋友 同学 学生 名字 儿子 女儿 苹果 杯子 东西 学校 国家 问题 星期 月 字 汉字 手机号 电话 孩子 哥哥 姐姐 弟弟 妹妹 小姐 机场 鸡蛋 公园 办法 词 句子 故事 地方 包 碗 盘子 西瓜 香蕉 照相机 年级 班 季节 中国人 门 小时 菜单 邻居 丈夫 妻子 同事 爷爷 奶奶 叔叔 阿姨 女孩 男孩 帽子 电梯 动物 水平 计划 节目 词语 礼拜 周末 城"};
 const MW_OF = {}; Object.keys(MW).forEach(k => MW[k].split(' ').forEach(w => { MW_OF[w] = k; }));
-const PACKS = LC === 'de' ? [{ id: 'da1', name: 'Deutsch A1', short: 'A1', pre: 'A1 · ', list: COURSE_DE_A1 }, { id: 'da2', name: 'Deutsch A2', short: 'A2', pre: 'A2 · ', list: COURSE_DE_A2 }] : LC === 'zh' ? [{ id: 'zh1', name: 'Китайский: старт', short: 'Старт', pre: 'Старт · ', list: COURSE_ZH }, { id: 'hsk1', name: 'HSK 1', short: 'HSK 1', pre: 'HSK 1 · ', list: COURSE_HSK1 }, { id: 'hsk2', name: 'HSK 2', short: 'HSK 2', pre: 'HSK 2 · ', list: COURSE_HSK2 }, { id: 'mw', name: 'Счётные слова', short: 'Счётные слова', pre: 'Счётные · ', list: COURSE_MW }] : !isEn ? [] : [{ id: 'b1', name: 'Курс B1', short: 'Курс B1', pre: B1P, list: COURSE_B1 }, { id: 'ge', name: 'General English A2–B1', short: 'General English', pre: 'General · ', list: COURSE_GE }, { id: 'be', name: 'Business English A2–B1', short: 'Business English', pre: 'Business · ', list: COURSE_BE }];
+// наборы по уровням: слова, фразы, диалог (d) и текст (x). Встроенные + новые с сайта (web/sets/<язык>.json, раз в день)
+const SETS = isEn ? [{"t":"A1 · Мой день","g":"Present Simple: распорядок дня, at, in, on","p":[["просыпаться","wake up","ˌweɪk ˈʌp","I wake up at seven."],["вставать","get up","ˌɡet ˈʌp","She gets up early."],["принимать душ","have a shower","ˌhæv ə ˈʃaʊə","I have a shower every morning."],["одеваться","get dressed","ˌɡet ˈdrest","He gets dressed quickly."],["завтракать","have breakfast","ˌhæv ˈbrekfəst","We have breakfast at eight."],["выходить из дома","leave home","ˌliːv ˈhəʊm","I leave home at half past eight."],["обедать","have lunch","ˌhæv ˈlʌntʃ","They have lunch at work."],["приходить домой","come home","ˌkʌm ˈhəʊm","He comes home at six."],["готовить ужин","cook dinner","ˌkʊk ˈdɪnə","My dad cooks dinner on Fridays."],["ложиться спать","go to bed","ˌɡəʊ tə ˈbed","I go to bed at eleven."],["утро","morning","ˈmɔːnɪŋ","Good morning!"],["день (после обеда)","afternoon","ˌɑːftəˈnuːn","I study in the afternoon."],["вечер","evening","ˈiːvnɪŋ","We watch TV in the evening."],["ночь","night","naɪt","I sleep well at night."],["всегда","always","ˈɔːlweɪz","She is always busy."],["обычно","usually","ˈjuːʒuəli","I usually walk to work."],["иногда","sometimes","ˈsʌmtaɪmz","Sometimes I get up late."],["никогда","never","ˈnevə","He never drinks coffee."],["рано","early","ˈɜːli","It's too early."],["поздно","late","leɪt","Don't be late!"],["Во сколько ты встаёшь?","What time do you get up?"],["Я встаю в половине седьмого","I get up at half past six"],["Я езжу на работу на автобусе","I go to work by bus"],["Вечером я обычно дома","I'm usually at home in the evening"],["По выходным я сплю допоздна","At weekends I sleep late"],["Что ты делаешь после работы?","What do you do after work?"]],"d":{"t":"Обычный день","a":"Анна","b":"Том","l":[["What time do you get up, Tom?","Во сколько ты встаёшь, Том?"],["I usually get up at seven.","Обычно я встаю в семь."],["Do you have breakfast at home?","Ты завтракаешь дома?"],["Yes, always. Then I go to work by bus.","Да, всегда. Потом я еду на работу на автобусе."],["When do you come home?","Когда ты приходишь домой?"],["At six. I cook dinner and watch TV.","В шесть. Я готовлю ужин и смотрю телевизор."],["Do you go to bed late?","Ты ложишься поздно?"],["No, never. I go to bed at ten.","Нет, никогда. Я ложусь в десять."]]},"x":["My day","I usually wake up at seven o'clock. I have a shower, get dressed and have breakfast. I leave home at half past eight and go to work by bus. I have lunch at one o'clock with my friends. In the afternoon I answer letters and talk to people. I come home at six. My wife always cooks on Mondays, and I cook on Fridays. In the evening we sometimes watch a film. I never go to bed late, because I get up early."]},{"t":"A2 · В аэропорту","g":"Past Simple, Can I…?, have to","p":[["аэропорт","airport","ˈeəpɔːt","The airport is far from the city."],["рейс, полёт","flight","flaɪt","Our flight is at noon."],["паспорт","passport","ˈpɑːspɔːt","Can I see your passport?"],["посадочный талон","boarding pass","ˈbɔːdɪŋ pɑːs","Show your boarding pass here."],["багаж","luggage","ˈlʌɡɪdʒ","My luggage is heavy."],["чемодан","suitcase","ˈsuːtkeɪs","I've got one suitcase."],["ручная кладь","hand luggage","ˈhænd ˌlʌɡɪdʒ","This bag is my hand luggage."],["регистрироваться","check in","ˌtʃek ˈɪn","We checked in online."],["выход на посадку","gate","ɡeɪt","Go to gate twelve."],["досмотр, безопасность","security","sɪˈkjʊərəti","We went through security quickly."],["таможня","customs","ˈkʌstəmz","He had to wait at customs."],["вылет, отправление","departure","dɪˈpɑːtʃə","Check the departure time."],["прибытие","arrival","əˈraɪvl","Our arrival time is 5 p.m."],["задержанный","delayed","dɪˈleɪd","The flight is delayed."],["приземляться","land","lænd","The plane landed on time."],["взлетать","take off","ˌteɪk ˈɒf","We took off at ten."],["место, сиденье","seat","siːt","Is this seat free?"],["место у окна","window seat","ˈwɪndəʊ siːt","I'd like a window seat."],["проход","aisle","aɪl","I prefer a seat by the aisle."],["ремень безопасности","seat belt","ˈsiːt belt","Fasten your seat belt."],["Где стойка регистрации?","Where is the check-in desk?"],["Можно взять эту сумку на борт?","Can I take this bag on board?"],["Во сколько начинается посадка?","What time does boarding start?"],["Мой чемодан не прибыл","My suitcase hasn't arrived"],["От какого выхода отправляется рейс?","Which gate does the flight leave from?"],["Мне нужно сделать пересадку в Стамбуле","I have to change planes in Istanbul"]],"d":{"t":"Регистрация на рейс","a":"пассажир","b":"сотрудник","l":[["Good morning. I'd like to check in for the flight to Rome.","Доброе утро. Я хотел бы зарегистрироваться на рейс в Рим."],["Good morning. Can I see your passport, please?","Доброе утро. Можно ваш паспорт?"],["Here you are. Can I have a window seat?","Вот, пожалуйста. Можно место у окна?"],["Of course. Have you got any bags to check in?","Конечно. У вас есть багаж для сдачи?"],["Just one suitcase. This is my hand luggage.","Только один чемодан. А это моя ручная кладь."],["Thank you. Here is your boarding pass.","Спасибо. Вот ваш посадочный талон."],["Is the flight on time?","Рейс вылетает вовремя?"],["Yes, boarding starts at ten, gate twelve.","Да, посадка начинается в десять, выход двенадцать."]]},"x":["A lost suitcase","Last summer I flew to Rome. I got to the airport early, checked in and went through security. Our flight was delayed for an hour, so I had a coffee and read a book. We took off at noon and landed at three. Everyone took their luggage, but my suitcase didn't arrive. I had to go to a special desk and fill in a form. The next morning a man brought my suitcase to the hotel. Now I always put some clothes in my hand luggage."]},{"t":"B1 · Аренда жилья","g":"need to, be allowed to, первое условное","p":[["арендовать; аренда","rent","rent","We rent a flat near the centre."],["хозяин жилья","landlord","ˈlændlɔːd","The landlord lives upstairs."],["жилец, арендатор","tenant","ˈtenənt","The last tenant left in May."],["договор","contract","ˈkɒntrækt","Read the contract carefully."],["залог","deposit","dɪˈpɒzɪt","You'll get your deposit back."],["коммунальные счета","bills","bɪlz","Are the bills included?"],["с мебелью","furnished","ˈfɜːnɪʃt","The flat is fully furnished."],["район","neighbourhood","ˈneɪbəhʊd","It's a quiet neighbourhood."],["просторный","spacious","ˈspeɪʃəs","The kitchen is spacious."],["отопление","heating","ˈhiːtɪŋ","The heating doesn't work."],["протекать; протечка","leak","liːk","The tap is leaking."],["ремонтировать, чинить","repair","rɪˈpeə","Who repairs the boiler?"],["сосед по квартире","flatmate","ˈflætmeɪt","My flatmate is a student."],["первый этаж","ground floor","ˌɡraʊnd ˈflɔː","We live on the ground floor."],["свободный, доступный","available","əˈveɪləbl","The room is available from June."],["въезжать","move in","ˌmuːv ˈɪn","When can I move in?"],["съезжать","move out","ˌmuːv ˈaʊt","They moved out last week."],["подписывать","sign","saɪn","Sign here, please."],["заранее, вперёд","in advance","ɪn ədˈvɑːns","You pay a month in advance."],["удобный","convenient","kənˈviːniənt","The location is convenient."],["Квартира ещё свободна?","Is the flat still available?"],["Какой размер залога?","How much is the deposit?"],["Можно с животными?","Are pets allowed?"],["Если что-то сломается, сразу звоните мне","If anything breaks, call me straight away"],["Нужно предупредить за месяц","You need to give a month's notice"],["Мы ищем что-нибудь поближе к центру","We're looking for something closer to the centre"]],"d":{"t":"Осмотр квартиры","a":"арендатор","b":"хозяин","l":[["Hello, I'm calling about the flat. Is it still available?","Здравствуйте, я звоню по поводу квартиры. Она ещё свободна?"],["Yes, it is. Would you like to come and see it?","Да. Хотите приехать посмотреть?"],["Yes, please. Are the bills included in the rent?","Да. Коммунальные платежи входят в аренду?"],["The heating is included, but you pay for electricity.","Отопление входит, а электричество вы оплачиваете сами."],["I see. Am I allowed to keep a cat?","Понятно. Можно держать кошку?"],["Yes, as long as the neighbours don't complain.","Да, если соседи не будут жаловаться."],["When could I move in if I signed the contract this week?","Когда я мог бы въехать, если бы подписал договор на этой неделе?"],["You could move in on the first of March.","Вы могли бы въехать первого марта."]]},"x":["Finding a flat","When I got a job in Leeds, I needed to find a flat quickly. I had been looking for two weeks when I saw an advert for a furnished flat near the station. It was spacious and the neighbourhood was quiet, so I called the landlord the same day. He told me that the heating was included in the rent, but I had to pay a deposit in advance. I read the contract carefully before I signed it. I moved in a week later. The only problem was a leaking tap, but the landlord repaired it the next morning."]},{"t":"B2 · Собеседование","g":"Present Perfect Continuous, косвенные вопросы, would","p":[["соискатель","applicant","ˈæplɪkənt","There were fifty applicants for the job."],["вакансия","vacancy","ˈveɪkənsi","We have a vacancy in sales."],["сильная сторона","strength","streŋθ","Patience is my main strength."],["слабая сторона","weakness","ˈwiːknəs","Everyone has a weakness."],["достижение","achievement","əˈtʃiːvmənt","Tell me about your greatest achievement."],["трудный, но интересный","challenging","ˈtʃælɪndʒɪŋ","I'm looking for a challenging role."],["крайний срок","deadline","ˈdedlaɪn","I work well to tight deadlines."],["рекомендации","references","ˈrefrənsɪz","Could you provide two references?"],["испытательный срок","probation period","prəˈbeɪʃn ˌpɪəriəd","The probation period is three months."],["льготы, соцпакет","benefits","ˈbenɪfɪts","The benefits include health insurance."],["ожидания","expectations","ˌekspekˈteɪʃnz","What are your salary expectations?"],["опыт и образование","background","ˈbækɡraʊnd","She has a background in finance."],["надёжный","reliable","rɪˈlaɪəbl","We need someone reliable."],["гибкий","flexible","ˈfleksəbl","Our working hours are flexible."],["мотивированный","motivated","ˈməʊtɪveɪtɪd","He is a highly motivated person."],["справляться с","cope with","ˈkəʊp wɪð","How do you cope with stress?"],["отвечать за, руководить","be in charge of","bi ɪn ˈtʃɑːdʒ əv","I was in charge of a small team."],["подавать заявку на","apply for","əˈplaɪ fə","She applied for three jobs."],["отказаться, отклонить","turn down","ˌtɜːn ˈdaʊn","He turned down the offer."],["ладить с","get along with","ˌɡet əˈlɒŋ wɪð","I get along with all my colleagues."],["Не могли бы вы немного рассказать о себе?","Could you tell me a bit about yourself?"],["Я работаю в этой области пять лет","I've been working in this field for five years"],["Что привлекло вас в нашей компании?","What attracted you to our company?"],["Я хотел бы узнать, как выглядит обычный день","I'd like to know what a typical day looks like"],["Я бы сказал, что моя главная сильная сторона — внимание к деталям","I'd say my main strength is attention to detail"],["Когда мне ждать от вас ответа?","When can I expect to hear from you?"]],"d":{"t":"На собеседовании","a":"работодатель","b":"соискатель","l":[["Thank you for coming. Could you tell me a bit about yourself?","Спасибо, что пришли. Не могли бы вы немного рассказать о себе?"],["Certainly. I've been working in marketing for six years.","Конечно. Я работаю в маркетинге шесть лет."],["Why are you thinking of leaving your current job?","Почему вы думаете уйти с нынешней работы?"],["I enjoy it, but I'm looking for something more challenging.","Она мне нравится, но я ищу что-то посложнее и поинтереснее."],["How do you cope with tight deadlines?","Как вы справляетесь со сжатыми сроками?"],["I plan my week carefully and deal with urgent tasks first.","Я тщательно планирую неделю и сначала берусь за срочные задачи."],["Is there anything you'd like to ask us?","Хотите ли вы что-нибудь спросить у нас?"],["Yes. I was wondering what the next step would be.","Да. Я хотел бы узнать, каким будет следующий шаг."]]},"x":["The best interview","I have been to many interviews, but one of them was quite unusual. When I arrived, the manager apologised and said that her meeting had been moved. Instead of asking me to wait, she invited me to join it. The team was discussing a project with a very tight deadline, and after ten minutes she asked what I would do in their place. I suggested dividing the work into smaller parts and dealing with the urgent ones first. A week later I was offered the job. The manager told me that she had learned more from that meeting than from any list of questions."]}] : [];
+const setOk = c => c && [c.t, c.g].every(x => typeof x === 'string') && Array.isArray(c.p) && c.p.every(x => Array.isArray(x) && x.length > 1 && x.every(y => typeof y === 'string'))
+  && (!c.x || (Array.isArray(c.x) && c.x.every(y => typeof y === 'string'))) && (!c.d || ([c.d.t, c.d.a, c.d.b].every(y => typeof y === 'string') && Array.isArray(c.d.l) && c.d.l.length && c.d.l.every(x => Array.isArray(x) && x.length > 1 && x.every(y => typeof y === 'string'))));
+const setsMerge = l => { (Array.isArray(l) ? l : []).filter(setOk).forEach(c => { if (!SETS.some(x => x.t === c.t)) SETS.push(c); }); SETS.sort((a, b) => a.t.slice(0, 2).localeCompare(b.t.slice(0, 2))); };
+try { if (isEn) setsMerge(JSON.parse(localStorage.getItem('cards_sets_en'))); } catch (e) {}
+async function setsLoad() {
+  if (!isEn || Date.now() - (+localStorage.getItem('cards_sets_ts') || 0) < 20 * 3600e3) return;
+  try {
+    const r = await fetch(SITE_URL + 'sets/en.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const l = (await r.json()).list, n = SETS.length;
+    localStorage.setItem('cards_sets_en', JSON.stringify(l)); localStorage.setItem('cards_sets_ts', Date.now());
+    setsMerge(l); if (SETS.length !== n && R.v === 'home' && $modal.hidden) render();
+  } catch (e) {} // нет сети — остаются встроенные и сохранённые
+}
+setTimeout(setsLoad, 3000);
+// диалоги к темам курса B1
+const DLG_B1 = {"Путешествия":{"t":"Перед поездкой","a":"Анна","b":"Марк","l":[["Have you ever been to Italy?","Ты когда-нибудь был в Италии?"],["Yes, I went there last year with my friends.","Да, я ездил туда в прошлом году с друзьями."],["Where did you stay?","Где вы останавливались?"],["We stayed in a small hotel near the sea.","Мы жили в маленькой гостинице у моря."],["I've just booked a ticket to Rome.","Я только что забронировала билет в Рим."],["Great! Have you found a hotel yet?","Здорово! Ты уже нашла гостиницу?"],["Not yet. I've been looking for one for a week.","Ещё нет. Я ищу её уже неделю."],["I'll send you the name of ours. It was really good.","Я пришлю тебе название нашей. Она была очень хорошая."]]},"Работа":{"t":"Новая работа","a":"Лена","b":"Том","l":[["You look tired. Have you been working a lot?","Ты выглядишь усталым. Много работаешь?"],["Yes, I've been working late all week.","Да, я всю неделю работаю допоздна."],["How long have you worked there?","Как давно ты там работаешь?"],["I've worked there for three years.","Я работаю там три года."],["Have you thought about changing jobs?","Ты не думал сменить работу?"],["Actually, I had an interview yesterday.","Вообще-то вчера у меня было собеседование."],["Really? How did it go?","Правда? Как всё прошло?"],["It went well, but they haven't called back yet.","Прошло хорошо, но они ещё не перезвонили."]]},"Дом и переезд":{"t":"Новая квартира","a":"Соня","b":"Пол","l":[["How do you like your new flat?","Как тебе новая квартира?"],["I like it, but I'm still getting used to the noise.","Нравится, но я всё ещё привыкаю к шуму."],["Where did you use to live?","Где ты жил раньше?"],["We used to live in a small village.","Раньше мы жили в маленькой деревне."],["Why did you move?","Почему вы переехали?"],["My wife found a job in the city.","Моя жена нашла работу в городе."],["Do you miss your old house?","Ты скучаешь по старому дому?"],["Sometimes. We used to have a big garden.","Иногда. У нас раньше был большой сад."]]},"Еда и рестораны":{"t":"В ресторане","a":"гость","b":"официант","l":[["Good evening. I've booked a table for two.","Добрый вечер. Я забронировал столик на двоих."],["Good evening. Come this way, please. Here is the menu.","Добрый вечер. Пройдите сюда, пожалуйста. Вот меню."],["Thank you. What would you recommend?","Спасибо. Что вы посоветуете?"],["The fish is very good today.","Рыба сегодня очень хорошая."],["I'll have the fish with a salad, please. No onions.","Мне рыбу с салатом, пожалуйста. Без лука."],["Of course. Would you like anything to drink?","Конечно. Хотите что-нибудь выпить?"],["Just some water. And can we have the bill straight away?","Только воды. И можно сразу счёт?"],["No problem. I'll bring it with your order.","Без проблем. Принесу его вместе с заказом."]]},"Здоровье и спорт":{"t":"У врача","a":"врач","b":"пациент","l":[["Good morning. What's the problem?","Доброе утро. Что вас беспокоит?"],["I've had a headache since yesterday.","У меня со вчерашнего дня болит голова."],["Do you have a temperature?","У вас есть температура?"],["No, but I feel very tired.","Нет, но я чувствую сильную усталость."],["You should rest more. Do you sleep well?","Вам нужно больше отдыхать. Вы хорошо спите?"],["Not really. I have to get up at five.","Не очень. Мне приходится вставать в пять."],["Take these pills twice a day. You mustn't take them on an empty stomach.","Принимайте эти таблетки два раза в день. Их нельзя пить натощак."],["All right. Do I have to stay at home?","Хорошо. Мне обязательно сидеть дома?"]]},"Планы и выходные":{"t":"Планы на субботу","a":"Катя","b":"Джек","l":[["What are you doing at the weekend?","Что ты делаешь на выходных?"],["I'm meeting some friends on Saturday. We're going to the cinema.","В субботу я встречаюсь с друзьями. Мы идём в кино."],["Sounds good. What time does the film start?","Звучит хорошо. Во сколько начинается фильм?"],["It starts at seven. Would you like to come?","Он начинается в семь. Хочешь пойти?"],["I'd love to, but I'm going to clean my flat.","С удовольствием, но я собираюсь убирать квартиру."],["You can do that on Sunday!","Это можно сделать в воскресенье!"],["You're right. I'll come with you.","Ты прав. Я пойду с вами."],["Great, I'll buy you a ticket.","Отлично, я куплю тебе билет."]]},"Покупки и деньги":{"t":"В магазине одежды","a":"покупатель","b":"продавец","l":[["Excuse me, have you got this jacket in a bigger size?","Извините, у вас есть эта куртка большего размера?"],["Yes, here you are. Would you like to try it on?","Да, вот, пожалуйста. Хотите примерить?"],["It fits better, but it's too expensive for me.","Она сидит лучше, но для меня слишком дорогая."],["This one is cheaper and just as warm.","Вот эта дешевле и такая же тёплая."],["I like it. How much is it?","Мне нравится. Сколько она стоит?"],["It's sixty pounds. It's our most popular jacket.","Шестьдесят фунтов. Это наша самая популярная куртка."],["I'll take it. Can I return it if it doesn't fit my son?","Я беру. Можно её вернуть, если она не подойдёт сыну?"],["Of course. Just keep the receipt.","Конечно. Просто сохраните чек."]]},"Город и транспорт":{"t":"Как добраться","a":"турист","b":"прохожий","l":[["Excuse me, how do I get to the old town?","Извините, как мне добраться до старого города?"],["You need to take the number five bus.","Вам нужен автобус номер пять."],["Where are the tickets sold?","Где продаются билеты?"],["They're sold at the machine over there.","Они продаются вон в том автомате."],["Is the metro station open?","Станция метро открыта?"],["No, it's being repaired at the moment.","Нет, её сейчас ремонтируют."],["How long does it take by bus?","Сколько времени ехать на автобусе?"],["About twenty minutes. Get off at the third stop.","Минут двадцать. Выходите на третьей остановке."]]},"Люди и отношения":{"t":"Старый друг","a":"Ира","b":"Сэм","l":[["Who's the man who is standing by the window?","Кто тот мужчина, который стоит у окна?"],["That's Ben, the friend I work with.","Это Бен, друг, с которым я работаю."],["Have you known each other for a long time?","Вы давно знакомы?"],["We've known each other since school.","Мы знаем друг друга со школы."],["What's he like?","Какой он?"],["He's the kind of person who always helps.","Он из тех людей, которые всегда помогают."],["Do you ever argue?","Вы когда-нибудь ссоритесь?"],["Sometimes, but we always make up the next day.","Иногда, но всегда миримся на следующий день."]]},"Технологии":{"t":"Служба поддержки","a":"клиент","b":"оператор","l":[["Hello. My internet isn't working.","Здравствуйте. У меня не работает интернет."],["Have you tried turning the router off and on again?","Вы пробовали выключить и снова включить роутер?"],["Yes, I have, but it didn't help.","Да, но это не помогло."],["If you open the settings, you'll see a red button.","Если вы откроете настройки, вы увидите красную кнопку."],["I can see it. What will happen if I press it?","Вижу. Что будет, если я её нажму?"],["The router will restart. Wait until the light turns green.","Роутер перезагрузится. Подождите, пока лампочка станет зелёной."],["It's green now. The internet is back!","Теперь она зелёная. Интернет снова есть!"],["Great. If anything goes wrong, call us again.","Отлично. Если что-то пойдёт не так, позвоните нам снова."]]},"Мечты и выбор":{"t":"Если бы…","a":"Оля","b":"Крис","l":[["What would you do if you won a million?","Что бы ты сделал, если бы выиграл миллион?"],["I'd buy a house by the sea.","Я бы купил дом у моря."],["Would you quit your job?","Ты бы уволился?"],["No, I wouldn't. I'd get bored at home. And you?","Нет. Дома мне стало бы скучно. А ты?"],["If I had more money, I'd travel all year.","Если бы у меня было больше денег, я бы путешествовала круглый год."],["Where would you go first?","Куда бы ты поехала сначала?"],["To Spain. I wish I spoke Spanish.","В Испанию. Жаль, что я не говорю по-испански."],["If I were you, I'd start learning it now.","На твоём месте я бы начал учить его сейчас."]]},"Истории и новости":{"t":"Вчера вечером","a":"Маша","b":"Дэн","l":[["Why were you late yesterday?","Почему ты вчера опоздал?"],["I was walking to the station when it started to rain.","Я шёл к станции, когда начался дождь."],["Did you have an umbrella?","У тебя был зонт?"],["No, I had left it at home. So I went back.","Нет, я оставил его дома. Поэтому я вернулся."],["And then you missed the train?","А потом ты опоздал на поезд?"],["Yes. When I got there, it had already left.","Да. Когда я туда добрался, он уже ушёл."],["Anna said that you hadn't called her.","Анна сказала, что ты ей не позвонил."],["My phone had died. I told her about it this morning.","У меня сел телефон. Я рассказал ей об этом сегодня утром."]]},"Учёба и языки":{"t":"Как учить язык","a":"студент","b":"преподаватель","l":[["I'm afraid of making mistakes when I speak.","Я боюсь делать ошибки, когда говорю."],["Everybody makes mistakes. You need to practise speaking more.","Все делают ошибки. Вам нужно больше практиковаться в речи."],["What do you suggest doing at home?","Что вы предлагаете делать дома?"],["I suggest watching films with subtitles.","Я предлагаю смотреть фильмы с субтитрами."],["I enjoy watching films, but I keep forgetting the words.","Я люблю смотреть фильмы, но всё время забываю слова."],["Try to review them every day.","Старайтесь повторять их каждый день."],["I hope to pass the exam in May.","Я надеюсь сдать экзамен в мае."],["You will, if you don't give up.","Сдадите, если не бросите."]]},"Природа и погода":{"t":"Поход в горы","a":"Вера","b":"Ник","l":[["Let's go hiking tomorrow.","Давай завтра пойдём в поход."],["I'm not sure. It might rain in the evening.","Не уверен. Вечером может пойти дождь."],["What does the forecast say?","Что говорит прогноз?"],["It says it may be sunny in the morning.","Говорит, что утром может быть солнечно."],["Then we could leave early, at about seven.","Тогда мы могли бы выйти пораньше, часов в семь."],["Good idea. We might see some deer in the forest.","Хорошая мысль. Может быть, мы увидим в лесу оленей."],["Take a warm jacket. It could be cold up there.","Возьми тёплую куртку. Наверху может быть холодно."],["I will. And I'll take an umbrella, just in case.","Возьму. И зонт возьму на всякий случай."]]}};
+const dlgOf = d => { const c = b1Of(d); return c ? c.d || (packOf(d).id === 'b1' && DLG_B1[c.t]) || null : null; };
+const PACKS = LC === 'de' ? [{ id: 'da1', name: 'Deutsch A1', short: 'A1', pre: 'A1 · ', list: COURSE_DE_A1 }, { id: 'da2', name: 'Deutsch A2', short: 'A2', pre: 'A2 · ', list: COURSE_DE_A2 }] : LC === 'zh' ? [{ id: 'zh1', name: 'Китайский: старт', short: 'Старт', pre: 'Старт · ', list: COURSE_ZH }, { id: 'hsk1', name: 'HSK 1', short: 'HSK 1', pre: 'HSK 1 · ', list: COURSE_HSK1 }, { id: 'hsk2', name: 'HSK 2', short: 'HSK 2', pre: 'HSK 2 · ', list: COURSE_HSK2 }, { id: 'mw', name: 'Счётные слова', short: 'Счётные слова', pre: 'Счётные · ', list: COURSE_MW }] : !isEn ? [] : [{ id: 'b1', name: 'Курс B1', short: 'Курс B1', pre: B1P, list: COURSE_B1 }, { id: 'ge', name: 'General English A2–B1', short: 'General English', pre: 'General · ', list: COURSE_GE }, { id: 'be', name: 'Business English A2–B1', short: 'Business English', pre: 'Business · ', list: COURSE_BE }, { id: 'set', name: 'Наборы A1–B2', short: 'Наборы', pre: 'Наборы · ', list: SETS }];
 const b1Deck = (p, c) => p.pre + c.t;
 const b1Has = (p, c) => db.decks.includes(b1Deck(p, c));
 // добавить тему курса: тема + фразы карточками по порядку (от простого к сложному)
 function b1Add(pid, i) {
   const p = PACKS.find(x => x.id === pid), c = p.list[i], d = createDeck(b1Deck(p, c)), ids = new Set(db.cards.map(x => x.id));
-  c.p.forEach(([ru, en, ipa], j) => { const id = b1Id(d, j); if (!ids.has(id)) db.cards.push(newCard({ id, en, ru, ipa: ipa || '', example: '', deck: d })); });
+  c.p.forEach(([ru, en, ipa, ex], j) => { const id = b1Id(d, j); if (!ids.has(id)) db.cards.push(newCard({ id, en, ru, ipa: ipa || '', example: ex || '', deck: d })); });
+  const tid = b1Id(d, 'text'); if (c.x && !textById(tid)) db.texts.push({ id: tid, deck: d, created: Date.now(), kind: 'text', title: c.x[0], src: '', body: c.x[1], items: [] });
   save(); go('topic', d);
 }
 const b1Of = d => (p => p && p.list.find(c => b1Deck(p, c) === d))(packOf(d));
@@ -2386,14 +2420,177 @@ function actBtns(k, fresh, n, lesson, listen, ld) {
   const due = dueTxt(k.due, fresh), L = lesson ? lesStat(ld) : null, ldue = L ? dueTxt(L.due, L.fresh) : '';
   return '<div class="acts">' + (n ? `<button class="act" data-act="deckTrain"><span class="ai">${svg('tasks')}</span><span><b>Задания</b><small>${due || 'выучено ' + (k.learned || 0) + ' из ' + n}</small></span></button>` : '') +
     (L ? `<button class="sec act" data-act="deckLesson"><span class="ai">${svg('lesson')}</span><span><b>Урок</b><small>${ldue || 'пройдено ' + L.done + ' из ' + L.all}</small></span></button>` : '') +
-    (listen ? `<button class="sec act" data-act="listenAsk"><span class="ai">${svg('say')}</span><span><b>Слушать</b><small>по кругу</small></span></button>` : '') + '</div>';
+    (listen ? `<button class="sec act" data-act="listenAsk"><span class="ai">${svg('say')}</span><span><b>Слушать</b><small>по кругу</small></span></button>` : '')
+    + (canSay && dlgOf(ld) ? `<button class="sec act" data-act="dlgOpen"><span class="ai">${svg('dlg')}</span><span><b>Диалог</b><small>по ролям</small></span></button>` : '') + '</div>';
 }
 const VERBS = 'Неправильные глаголы';
 const isVerb = c => !!c && c.deck === VERBS;
 const rightOf = c => isVerb(c) ? SRS.vparts(c.en).map(f => f.replace(/[()]/g, '/').split('/')[0].trim()).join(' ') : String(c.en).split('/')[0].trim();
+// немецкие неправильные глаголы; «(ist)» — Perfekt с sein
+const VERB_DE = LC !== 'de' ? [] : `
+backen – backte – gebacken|печь
+befehlen – befahl – befohlen|приказывать
+beginnen – begann – begonnen|начинать(ся)
+beißen – biss – gebissen|кусать
+bekommen – bekam – bekommen|получать
+beschreiben – beschrieb – beschrieben|описывать
+besitzen – besaß – besessen|владеть
+bestehen – bestand – bestanden|сдать (экзамен); состоять
+betrügen – betrog – betrogen|обманывать
+beweisen – bewies – bewiesen|доказывать
+biegen – bog – gebogen|гнуть; поворачивать
+bieten – bot – geboten|предлагать
+binden – band – gebunden|связывать, завязывать
+bitten – bat – gebeten|просить
+blasen – blies – geblasen|дуть
+bleiben – blieb – geblieben|оставаться (ist)
+braten – briet – gebraten|жарить
+brechen – brach – gebrochen|ломать
+brennen – brannte – gebrannt|гореть
+bringen – brachte – gebracht|приносить, привозить
+denken – dachte – gedacht|думать
+dürfen – durfte – gedurft|мочь (иметь разрешение)
+einladen – lud ein – eingeladen|приглашать
+empfehlen – empfahl – empfohlen|рекомендовать
+entscheiden – entschied – entschieden|решать
+erfahren – erfuhr – erfahren|узнавать
+erfinden – erfand – erfunden|изобретать
+erschrecken – erschrak – erschrocken|испугаться (ist)
+essen – aß – gegessen|есть, кушать
+fahren – fuhr – gefahren|ехать (ist)
+fallen – fiel – gefallen|падать (ist)
+fangen – fing – gefangen|ловить
+finden – fand – gefunden|находить
+fliegen – flog – geflogen|летать (ist)
+fliehen – floh – geflohen|убегать, спасаться (ist)
+fließen – floss – geflossen|течь (ist)
+fressen – fraß – gefressen|есть (о животных)
+frieren – fror – gefroren|мёрзнуть
+geben – gab – gegeben|давать
+gefallen – gefiel – gefallen|нравиться
+gehen – ging – gegangen|идти (ist)
+gelingen – gelang – gelungen|удаваться (ist)
+gelten – galt – gegolten|действовать, считаться
+genießen – genoss – genossen|наслаждаться
+geschehen – geschah – geschehen|случаться, происходить (ist)
+gewinnen – gewann – gewonnen|выигрывать
+gießen – goss – gegossen|лить, поливать
+graben – grub – gegraben|копать
+greifen – griff – gegriffen|хватать
+haben – hatte – gehabt|иметь
+halten – hielt – gehalten|держать; останавливаться
+hängen – hing – gehangen|висеть
+heben – hob – gehoben|поднимать
+heißen – hieß – geheißen|называться, зваться
+helfen – half – geholfen|помогать
+kennen – kannte – gekannt|знать, быть знакомым
+klingen – klang – geklungen|звучать
+kommen – kam – gekommen|приходить, приезжать (ist)
+können – konnte – gekonnt|мочь, уметь
+kriechen – kroch – gekrochen|ползти (ist)
+laden – lud – geladen|грузить; заряжать
+lassen – ließ – gelassen|оставлять; позволять
+laufen – lief – gelaufen|бежать, идти пешком (ist)
+leiden – litt – gelitten|страдать
+leihen – lieh – geliehen|одалживать
+lesen – las – gelesen|читать
+liegen – lag – gelegen|лежать
+lügen – log – gelogen|лгать
+messen – maß – gemessen|измерять
+mögen – mochte – gemocht|любить, нравиться
+müssen – musste – gemusst|быть должным
+nehmen – nahm – genommen|брать
+nennen – nannte – genannt|называть
+pfeifen – pfiff – gepfiffen|свистеть
+raten – riet – geraten|советовать; угадывать
+reiben – rieb – gerieben|тереть
+reißen – riss – gerissen|рвать
+reiten – ritt – geritten|ездить верхом (ist)
+rennen – rannte – gerannt|бежать, мчаться (ist)
+riechen – roch – gerochen|пахнуть; нюхать
+rufen – rief – gerufen|звать, кричать
+schaffen – schuf – geschaffen|создавать, творить
+scheinen – schien – geschienen|светить; казаться
+schieben – schob – geschoben|двигать, толкать
+schießen – schoss – geschossen|стрелять
+schlafen – schlief – geschlafen|спать
+schlagen – schlug – geschlagen|бить
+schleichen – schlich – geschlichen|красться (ist)
+schließen – schloss – geschlossen|закрывать
+schmelzen – schmolz – geschmolzen|таять (ist)
+schneiden – schnitt – geschnitten|резать
+schreiben – schrieb – geschrieben|писать
+schreien – schrie – geschrien|кричать
+schweigen – schwieg – geschwiegen|молчать
+schwimmen – schwamm – geschwommen|плавать (ist)
+schwören – schwor – geschworen|клясться
+sehen – sah – gesehen|видеть
+sein – war – gewesen|быть (ist)
+senden – sandte – gesandt|посылать
+singen – sang – gesungen|петь
+sinken – sank – gesunken|тонуть; снижаться (ist)
+sitzen – saß – gesessen|сидеть
+sollen – sollte – gesollt|быть должным (по чьей-то просьбе)
+sprechen – sprach – gesprochen|говорить, разговаривать
+springen – sprang – gesprungen|прыгать (ist)
+stechen – stach – gestochen|колоть, жалить
+stehen – stand – gestanden|стоять
+stehlen – stahl – gestohlen|красть
+steigen – stieg – gestiegen|подниматься (ist)
+sterben – starb – gestorben|умирать (ist)
+stinken – stank – gestunken|вонять
+stoßen – stieß – gestoßen|толкать
+streichen – strich – gestrichen|красить; вычёркивать
+streiten – stritt – gestritten|спорить, ссориться
+tragen – trug – getragen|нести; носить
+treffen – traf – getroffen|встречать
+treiben – trieb – getrieben|заниматься (спортом); гнать
+treten – trat – getreten|ступать (ist)
+trinken – trank – getrunken|пить
+tun – tat – getan|делать
+überweisen – überwies – überwiesen|переводить (деньги)
+unterhalten – unterhielt – unterhalten|развлекать; содержать
+unterscheiden – unterschied – unterschieden|различать
+unterschreiben – unterschrieb – unterschrieben|подписывать
+verbieten – verbot – verboten|запрещать
+verbinden – verband – verbunden|соединять
+verderben – verdarb – verdorben|портить
+vergessen – vergaß – vergessen|забывать
+vergleichen – verglich – verglichen|сравнивать
+verlassen – verließ – verlassen|покидать
+verlieren – verlor – verloren|терять; проигрывать
+vermeiden – vermied – vermieden|избегать
+verschwinden – verschwand – verschwunden|исчезать (ist)
+versprechen – versprach – versprochen|обещать
+verstehen – verstand – verstanden|понимать
+verzeihen – verzieh – verziehen|прощать
+wachsen – wuchs – gewachsen|расти (ist)
+waschen – wusch – gewaschen|мыть, стирать
+weisen – wies – gewiesen|указывать
+werben – warb – geworben|рекламировать; вербовать
+werden – wurde – geworden|становиться (ist)
+werfen – warf – geworfen|бросать
+wiegen – wog – gewogen|весить, взвешивать
+wissen – wusste – gewusst|знать (факт)
+wollen – wollte – gewollt|хотеть
+ziehen – zog – gezogen|тянуть
+zwingen – zwang – gezwungen|заставлять
+anfangen – fing an – angefangen|начинать(ся)
+ankommen – kam an – angekommen|прибывать (ist)
+anrufen – rief an – angerufen|звонить (по телефону)
+aufstehen – stand auf – aufgestanden|вставать (ist)
+`.trim().split('\n').map(l => l.split('|'));
+const vHave = () => new Set(deckCards(VERBS).map(c => SRS.vparts(c.en)[0].trim().toLowerCase()));
+const verbsMissing = () => { const h = vHave(); return VERB_DE.filter(v => !h.has(v[0].split(' – ')[0])).length; };
+function verbsAdd() {
+  const d = createDeck(VERBS), h = vHave(), ids = new Set(db.cards.map(c => c.id)); let n = 0;
+  VERB_DE.forEach(([en, ru]) => { const v = en.split(' – ')[0], id = 'dv_' + v.replace(/ /g, '_'); if (h.has(v) || ids.has(id)) return; db.cards.push(newCard({ id, en, ru, ipa: '', example: '', deck: d })); n++; });
+  save(); toast('Добавлено глаголов: ' + n); render();
+}
 function verbsView() {
   const cs = deckCards(VERBS), now = Date.now(), k = SRS.counts(cs, now), fresh = Math.min(k.new, newLeft());
   const hdr = `<div class="hdr"><button class="icon back" data-act="back" data-f="home" data-a="" aria-label="Назад">${svg('back')}</button><h1>Неправильные глаголы</h1><button class="icon fill" data-act="verbMenu" aria-label="Меню" title="Меню">${svg('more', 3)}</button></div>`;
+  if (!cs.length && VERB_DE.length) { $app.innerHTML = hdr + `<div class="card"><div class="hint" style="margin-top:0">${VERB_DE.length} неправильных глаголов: три формы и перевод.</div><button data-act="verbsAdd">Добавить список</button><button class="sec" data-act="goImpVerbs">Загрузить свою таблицу</button></div>`; return; }
   if (!cs.length) { $app.innerHTML = hdr + `<div class="card"><div class="hint" style="margin-top:0">Загрузите таблицу: три формы, перевод, транскрипция.</div><button data-act="goImpVerbs">Загрузить таблицу</button></div>`; return; }
   const row = c => {
     const f = SRS.vparts(c.en), ip = SRS.vparts(c.ipa || ''), three = ip.length === 3;
@@ -2429,7 +2626,7 @@ const pbar = (n, all, cls) => `<div class="prog pbar${cls ? ' ' + cls : ''}"><i 
 const VCHIP = isEn || LC === 'de';
 function verbsCard(now) {
   const cs = deckCards(VERBS), k = SRS.counts(cs, now);
-  return `<div class="tcard" data-act="goVerbs"><div class="tm"><div class="tname">Неправильные глаголы</div><div class="tmeta">${cs.length ? cs.length + ' · выучено ' + (k.learned || 0) + ' · ' + (isEn ? 'go – went – gone' : 'gehen – ging – gegangen') : 'список пока не загружен'}</div>${cs.length ? bar(k) : ''}</div>${k.due ? `<span class="pill" title="Пора повторить">${k.due}</span>` : ''}</div>`;
+  return `<div class="tcard" data-act="goVerbs"><div class="tm"><div class="tname">Неправильные глаголы</div><div class="tmeta">${cs.length ? cs.length + ' · выучено ' + (k.learned || 0) + ' · ' + (isEn ? 'go – went – gone' : 'gehen – ging – gegangen') : VERB_DE.length ? VERB_DE.length + ' · gehen – ging – gegangen' : 'список пока не загружен'}</div>${cs.length ? bar(k) : ''}</div>${k.due ? `<span class="pill" title="Пора повторить">${k.due}</span>` : ''}</div>`;
 }
 // строка урока на главной: повторить фразы из всех тем + открыть урок по нескольким темам
 function lessonRow(now) {
@@ -2935,6 +3132,98 @@ function listenView() {
   if (['rep', 'rep2', 'recall', 'think', 'speak'].includes(ph)) { const b = document.getElementById('ls_bar'); b.offsetWidth; b.style.transition = `width ${pzS(it.en, ph, L.pz)}s linear`; b.style.width = '100%'; }
 }
 
+// ---- Диалог: реплики пузырями; «Слушать» — два голоса, роль — приложение говорит за собеседника и ждёт вас ----
+let dlg = null;
+const dlgS = () => { try { return Object.assign({ m: 'all', ru: 1 }, JSON.parse(localStorage.getItem('cards_dlg'))); } catch (e) { return { m: 'all', ru: 1 }; } };
+const dlgSet = o => localStorage.setItem('cards_dlg', JSON.stringify(Object.assign(dlgS(), o)));
+// второй голос: другой английский (…-network и …-local — один и тот же голос); нет другого — тот же, но ниже
+function dlgVoices() {
+  const a = pickEn(), base = v => String(v.id).toLowerCase().replace(/[-_ ]?(network|local)$/, '');
+  const b = a && enVoices().filter(v => base(v) !== base(a) && !/language$/i.test(v.id)).sort((x, y) => (y.lang === a.lang) - (x.lang === a.lang) || vScore(y) - vScore(x))[0];
+  return [{ v: a }, b ? { v: b } : { v: a, pitch: 0.75 }];
+}
+function dialogView() {
+  const D = dlgOf(R.arg);
+  if (!D || !canSay) return replace('home');
+  if (dlg && dlg.d !== R.arg) dlgStop();
+  if (dlg) return dlgPaint();
+  const S = dlgS(), opt = (m, t) => `<button role="radio" aria-checked="${S.m === m}" class="${S.m === m ? 'on' : ''}" data-act="dlgMode" data-v="${m}"><u></u><span>${t}</span></button>`;
+  $app.innerHTML = `<div class="dwrap"><div class="hdr"><button class="icon back" data-act="back" data-f="topic" data-a="${esc(R.arg)}" aria-label="Назад">${svg('back')}</button><h1>Диалог</h1></div>
+    <div class="card" data-notr><b>${esc(D.t)}</b><div class="muted small">${D.l.length} ${(plural(D.l.length, ['реплика', 'реплики', 'реплик']))} · ${esc(D.a)}, ${esc(D.b)}</div></div>
+    <div class="muted small dlab">Как заниматься</div>
+    <div class="dopts" role="radiogroup" data-notr>${opt('all', ('Слушать'))}${opt('a', ('Я —') + ' ' + esc(D.a))}${opt('b', ('Я —') + ' ' + esc(D.b))}</div>
+    <div class="muted small dlab">Показывать перевод</div>
+    <div class="seg"><button class="${S.ru ? 'on' : ''}" data-act="dlgRu" data-v="1">Всегда</button><button class="${S.ru ? '' : 'on'}" data-act="dlgRu" data-v="0">По нажатию</button></div>
+    <button class="dgo" data-act="dlgGo">Начать</button></div>`;
+}
+function dlgGo() {
+  const S = dlgS();
+  if (dlg) dlgStop();
+  dlg = { d: R.arg, D: dlgOf(R.arg), me: S.m === 'a' ? 0 : S.m === 'b' ? 1 : -1, ru: !!S.ru, open: new Set(), i: 0, shown: -1, playing: true, ph: '', gen: 0, rev: false, hint: false, vs: dlgVoices() };
+  dlgWake(); dlgRun();
+}
+function dlgWake() {
+  const G = dlg; keepAwake(true);
+  if (G.me >= 0 && canMic && !Mic.an) G.mic = Mic.open().then(() => { if (dlg !== G || !G.playing) Mic.close(); });
+}
+function dlgStop() { if (!dlg) return; dlg.gen++; dlg = null; lsHush(); Mic.close(); keepAwake(false); }
+async function dlgRun() {
+  const G = dlg, g = ++G.gen, ok = () => dlg === G && G.gen === g && G.playing;
+  while (ok()) {
+    const en = G.D.l[G.i][0], who = G.i % 2;
+    if (who === G.me) {
+      if (!G.rev) { // своя реплика: ждём голос; без микрофона — кнопку «Дальше»
+        G.ph = 'me'; dlgPaint();
+        if (G.mic) await G.mic;
+        let said = false;
+        while (ok() && Mic.an && !said) said = await Mic.wait(60000, ok, null, 15000);
+        if (!ok() || !said) return;
+        G.rev = true;
+      }
+      G.ph = 'rev'; dlgPaint(); await sleepMs(1500);
+    } else { G.ph = 'say'; dlgPaint(); await sayP(en, LG.tts, G.vs[who]); if (!ok()) return; await sleepMs(500); }
+    if (!ok() || !dlgStep(1)) return;
+  }
+}
+function dlgStep(d) {
+  const G = dlg; G.rev = G.hint = false;
+  if (G.i + d >= G.D.l.length) { G.i = G.D.l.length - 1; G.gen++; G.playing = false; G.ph = 'done'; Mic.close(); keepAwake(false); dlgPaint(); return false; }
+  G.i = Math.max(0, G.i + d); return true;
+}
+function dlgToggle() {
+  const G = dlg; if (!G) return;
+  G.playing = !G.playing;
+  if (G.playing) { dlgWake(); dlgRun(); } else { G.gen++; G.ph = 'pause'; lsHush(); Mic.close(); keepAwake(false); dlgPaint(); }
+}
+function dlgJump(d) { const G = dlg; if (!G) return; G.gen++; lsHush(); if (!dlgStep(d)) return; if (!G.playing) { G.playing = true; dlgWake(); } dlgRun(); }
+// роль: «Дальше» на своей реплике — ответил, на чужой — пропустить, после паузы — продолжить
+function dlgNext() { const G = dlg; if (!G) return; if (!G.playing) return dlgToggle(); if (G.ph !== 'me') return dlgJump(1); G.rev = true; dlgRun(); }
+// нажатие на реплику: показать перевод и повторить её
+async function dlgTap(i) {
+  const G = dlg; if (!G || (i === G.i && i % 2 === G.me && !G.rev && !G.hint && G.ph !== 'done')) return;
+  const g = ++G.gen; lsHush(); G.open.add(i); dlgPaint();
+  await sayP(G.D.l[i][0], LG.tts, G.vs[i % 2]);
+  if (dlg === G && G.gen === g && G.playing) dlgRun();
+}
+function dlgPaint() {
+  const G = dlg; if (!G || R.v !== 'dialog') return;
+  const n = G.D.l.length, done = G.ph === 'done';
+  const lines = G.D.l.slice(0, G.i + 1).map(([en, ru], i) => {
+    const wait = i === G.i && i % 2 === G.me && !G.rev && !done, cls = (i % 2 ? 'b' : 'a') + (i === G.i && !done ? ' now' : '');
+    return wait ? `<div class="dmsg ${cls}" data-act="dlgTap" data-i="${i}">${G.hint ? `<b>${esc(en)}</b>` : ''}<span class="q">${esc(ru)}</span><em>${('Говорите…')}</em></div>`
+      : `<div class="dmsg ${cls}" data-act="dlgTap" data-i="${i}"><b>${esc(en)}</b>${G.ru || G.open.has(i) ? `<small>${esc(ru)}</small>` : ''}</div>`;
+  }).join('');
+  const ctl = done ? `<button class="sec" data-act="dlgGo">Ещё раз</button><button data-act="dlgQuit">Готово</button>`
+    : G.me < 0 ? `<button class="sec" data-act="dlgJump" data-d="-1" aria-label="Предыдущая реплика">⏮</button><button class="m" data-act="dlgToggle">${G.playing ? 'Пауза' : 'Продолжить'}</button><button class="sec" data-act="dlgJump" data-d="1" aria-label="Следующая реплика">⏭</button>`
+    : `<button class="sec" data-act="dlgHint" ${G.ph === 'me' && !G.hint ? '' : 'disabled'}>Подсказка</button><button class="m" data-act="dlgNext">Дальше</button>`;
+  $app.innerHTML = `<div class="dwrap"><div class="rtop"><button class="icon" data-act="dlgQuit" aria-label="Закончить" title="Закончить">${svg('close')}</button><b class="dttl" data-notr>${esc(G.D.t)}</b><span class="muted small">${G.i + 1} / ${n}</span></div>
+    <div class="prog"><i style="width:${Math.round((done ? n : G.i) / n * 100)}%"></i></div>
+    <div class="dchat" data-notr>${lines}</div><div class="dctl">${ctl}</div></div>`;
+  $app.querySelectorAll('.dmsg').forEach(x => { x.setAttribute('role', 'button'); x.tabIndex = 0; });
+  if (G.shown !== G.i || done || G.ph === 'rev') { G.shown = G.i; window.scrollTo(0, document.documentElement.scrollHeight); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && dlg && dlg.playing) dlgToggle(); }); // свернули — пауза
+
 // ---- Тренировка слов: 4 этапа по очереди ----
 const STAGES = {
   1: ['Узнай перевод', 'слово звучит — выбрать перевод'],
@@ -3297,6 +3586,13 @@ const A = {
   openDeck: el => (/^imp/.test(R.v) ? replace : go)('topic', el.dataset.d), // «Назад» не возвращает на экран импорта
   b1Add: el => b1Add(el.dataset.p, +el.dataset.i),
   pkSel: el => { localStorage.setItem('cards_pk_' + LC, el.dataset.id); render(); },
+  dlgOpen: () => go('dialog', R.arg),
+  dlgMode: el => { dlgSet({ m: el.dataset.v }); render(); },
+  dlgRu: el => { dlgSet({ ru: +el.dataset.v }); render(); },
+  dlgGo: () => dlgGo(), dlgToggle: () => dlgToggle(), dlgNext: () => dlgNext(),
+  dlgJump: el => dlgJump(+el.dataset.d), dlgTap: el => dlgTap(+el.dataset.i),
+  dlgHint: () => { if (dlg && dlg.ph === 'me') { dlg.hint = true; dlgPaint(); } },
+  dlgQuit: () => { dlgStop(); render(); },
   goVerbs: () => go('verbs'),
   goHome: () => { imp = null; replace('home'); },
   impAgain: () => { imp = null; render(); window.scrollTo(0, 0); },
@@ -3305,10 +3601,11 @@ const A = {
   goImpCourse: () => { imp = null; go('impcourse'); },
   impGo: () => impGo(),
   impTpl: () => saveFile({ words: 'words_template', verbs: 'verbs_template', course: 'course_template' }[imp.kind] + '.xlsx', makeXlsx(IMP_TPL[imp.kind]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+  verbsAdd: () => verbsAdd(),
   verbMenu: async () => {
     const has = deckCards(VERBS).length;
-    const v = await menuM('Неправильные глаголы', [['import', 'Загрузить таблицу'], ...(has ? [['export', 'Экспорт'], ['del', 'Удалить все глаголы', 'bad']] : [])]);
-    if (v === 'import') A.goImpVerbs(); else if (v === 'export') exportAsk(VERBS);
+    const v = await menuM('Неправильные глаголы', [...(verbsMissing() ? [['add', 'Добавить встроенный список']] : []), ['import', 'Загрузить таблицу'], ...(has ? [['export', 'Экспорт'], ['del', 'Удалить все глаголы', 'bad']] : [])]);
+    if (v === 'add') verbsAdd(); else if (v === 'import') A.goImpVerbs(); else if (v === 'export') exportAsk(VERBS);
     else if (v === 'del' && await confirmM('Удалить все глаголы?', 'Перед удалением будет сделана автокопия, из неё можно восстановить в «Настройках».', 'Удалить', 'bad')) {
       if (!await safeSnap('Перед удалением глаголов')) return; db.cards = db.cards.filter(c => !isVerb(c)); db.decks = db.decks.filter(d => d !== VERBS); if (!db.decks.length) db.decks = ['Мои']; save(); render();
     }
