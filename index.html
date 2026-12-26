@@ -25,7 +25,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent}
 #app{max-width:560px;margin:0 auto;min-height:100vh;padding:14px 14px 40px;padding-top:calc(14px + env(safe-area-inset-top))}
 body.tabbed #app{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
-body.selecting #app{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+body.selecting #app{padding-bottom:calc(200px + env(safe-area-inset-bottom))}
 h1{font-size:21px;margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
 h1.sm{font-size:17px}
 h2{font-size:18px;margin:0 0 10px}
@@ -107,7 +107,7 @@ details.grp>.gb{padding:0 14px 14px}
 .sect{color:var(--muted);font-size:13px;font-weight:600;margin:16px 2px 6px}
 .pkstrip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding:2px 48px 4px 2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.pkstrip::-webkit-scrollbar{display:none}
 .pkc{flex:none;width:auto;margin:0;padding:7px 14px;border-radius:18px;background:var(--card);color:var(--text);border:1px solid var(--cline);font-size:14px;white-space:nowrap;min-height:0}.pkc.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
-.lrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--cline);border-radius:14px;padding:10px 12px;margin-bottom:10px;cursor:pointer}.lrow svg{width:22px;height:22px;color:var(--accent)}.lrow>span:nth-child(2){flex:1;display:flex;flex-direction:column}.lrow small{color:var(--muted);font-size:12px}
+.lesrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--cline);border-radius:14px;padding:10px 12px;margin-bottom:10px;cursor:pointer}.lesrow svg{width:22px;height:22px;color:var(--accent)}.lesrow>span:nth-child(2){flex:1;display:flex;flex-direction:column}.lesrow small{color:var(--muted);font-size:12px}
 .hhome .tmr{flex:1;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .addrow{width:100%;margin:0 0 8px;background:none;color:var(--muted);border:1.5px dashed var(--cline);border-radius:14px;padding:10px;font-size:15px}
 .sect.crs{display:flex;align-items:center;justify-content:space-between;gap:8px}.sect.fold{justify-content:flex-start;gap:6px;cursor:pointer;user-select:none}.sect.fold .stt{flex:1;min-width:0}.sect.fold .sarr{width:14px;flex:none}.sect.fold .pill{font-size:11px;padding:0 6px}.sect.crs .icon{width:30px;height:30px;flex:none}.sect.crs .icon svg{width:18px;height:18px}
@@ -200,7 +200,8 @@ body:not(.kb) .kn,body:not(.kb) .kbhint{display:none}
 .tab svg{width:56px;height:30px;padding:3px 16px;border-radius:15px;box-sizing:border-box;transition:background .15s}
 .tab span{line-height:1.1;text-align:center}.tab span:has(br){font-size:11px}
 .tab.on{color:var(--text);font-weight:700}.tab.on svg{background:var(--hl);color:var(--accent)}
-#selbar{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:9;padding:0 12px}
+body.selecting:not(.tabbed) #toast{bottom:calc(170px + env(safe-area-inset-bottom))}
+#selbar{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;padding:0 12px}
 #selbar .card{max-width:536px;margin:0 auto;padding:10px 12px;box-shadow:0 4px 16px #0004}
 /* окна и подсказки */
 #modal{position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -234,6 +235,7 @@ body:not(.kb) .kn,body:not(.kb) .kbhint{display:none}
 .stfacts{display:flex;justify-content:center;gap:28px;margin-top:14px;font-size:13px;color:var(--muted)}.stfacts b{display:block;font-size:20px;color:var(--text)}
 .stgo{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));padding:0 16px;max-width:568px;margin:0 auto}.stgo button{width:100%}
 .bs .chk:checked{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--accent)}
+[data-theme="cocoa"] .bs .chk:checked{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f1611' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--accent)}
 .merr{color:var(--badb);font-size:14px;min-height:0}
 .picks button{margin-top:6px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:calc(100% - 32px);text-align:center}
@@ -268,7 +270,7 @@ const SRS = (() => {
     for (const v0 of variants(en)) {
       for (const v of [v0, v0.replace(/^to\s+/i, '')]) {
         if (!v || v.length < 2) continue;
-        const re = new RegExp('(?<![A-Za-z])' + rx(v) + "(?:s|es|ed|d|ing)?(?![A-Za-z])", 'i');
+        const re = new RegExp('(?<![A-Za-zÀ-ÖØ-öø-ž])' + rx(v) + "(?:s|es|ed|d|ing)?(?![A-Za-zÀ-ÖØ-öø-ž])", 'i');
         const m = sentence.match(re);
         if (m) return { text: sentence.slice(0, m.index) + '____' + sentence.slice(m.index + m[0].length), word: m[0] };
       }
@@ -278,13 +280,16 @@ const SRS = (() => {
   // неправильный глагол: «go – went – gone»; у формы варианты через / или в скобках: «was/were», «burnt (burned)»
   const vparts = en => String(en || '').split(/\s+[–—]\s+/);
   const isVerbEn = en => { const p = vparts(en); return p.length === 3 && p.every(x => x.trim() && x.trim().split(/\s+/).length <= 3); };
+  // что произносить: первый вариант; у глагола — первый вариант каждой формы («was/were» → was)
+  const spoken = en => isVerbEn(en) ? vparts(en).map(f => f.replace(/[()]/g, '/').split('/')[0].trim()).filter(Boolean).join(', ') : String(en || '').split('/')[0].trim();
   const fvars = f => String(f).replace(/[()]/g, '/').split(/[\/,]/).map(v => norm(v)).filter(Boolean);
   const clozeOf = card => { const r = card && clozeIn(card.example, card.en); return r ? r.text : null; };
   // ответ: варианты через /, «to » в начале можно не писать; extra — ещё одна верная форма
   function check(answer, en, extra) {
     const a = norm(answer);
     if (!a) return false;
-    if (isVerbEn(en)) { const w = a.split(' '); return w.length === 3 && vparts(en).every((f, i) => fvars(f).includes(w[i])); }
+    // три формы: любое сочетание вариантов; форма может быть из двух слов (нем. «ist gegangen», «fing an»)
+    if (isVerbEn(en)) return vparts(en).map(fvars).reduce((p, vs) => p.flatMap(x => vs.map(v => (x + ' ' + v).trim())), ['']).includes(a);
     const strip = s => s.replace(/^to /, '');
     return [...variants(en), ...(extra ? [extra] : [])].some(v => { const n = norm(v); return n === a || strip(n) === strip(a); });
   }
@@ -321,8 +326,10 @@ const SRS = (() => {
     }
     return { marks: out, full: norm(typed) === norm(right) };
   }
+  // срок наступает в 4 утра нужного дня, а не ровно через 24 часа (занимался в 20:05 — завтра в 20:00 слово уже ждёт)
+  const dueAt = (now, iv) => { const d = new Date(now - 4 * 3600000); d.setDate(d.getDate() + Math.round(iv / DAY)); d.setHours(4, 0, 0, 0); return d.getTime(); };
   function grade(card, ok, now, pace) {
-    if (ok) { card.stage += 1; card.due = now + interval(card.stage, pace); }
+    if (ok) { card.stage += 1; card.due = dueAt(now, interval(card.stage, pace)); }
     else { card.stage = 0; card.due = now + 10 * 60000; card.lapses = (card.lapses || 0) + 1; }
     card.seen = true;
     return card;
@@ -607,12 +614,12 @@ const SRS = (() => {
   // ответ Tatoeba -> до 6 коротких предложений со словом и русским переводом [{ en, ru }]
   // без имён и названий: заглавная буква в середине (кроме I) — пропускаем
   const hasNames = t => t.split(/\s+/).slice(1).some(w => /^[^A-Za-z]*[A-Z]/.test(w) && !/^[^A-Za-z]*I(?![A-Za-z])/.test(w));
-  function pickExs(d, en, have) {
+  function pickExs(d, en, have, caps) { // caps: заглавная в середине — не имя (немецкие существительные)
     const out = (have || []).slice();
     for (const s of (d && Array.isArray(d.data) ? d.data : [])) {
       const t = String(s && s.text || '').trim(), n = t.split(/\s+/).length;
       const tr = ((s && s.translations) || []).flat().find(x => x && x.lang === 'rus' && x.text);
-      if (!tr || n < 3 || n > 14 || hasNames(t) || !clozeIn(t, en) || out.some(o => o.en === t)) continue;
+      if (!tr || n < 3 || n > 14 || (!caps && hasNames(t)) || !clozeIn(t, en) || out.some(o => o.en === t)) continue;
       out.push({ en: t, ru: String(tr.text).trim() });
       if (out.length >= 6) break;
     }
@@ -690,7 +697,7 @@ const SRS = (() => {
   }
   // слова и разделители: [{ w: true/false, t: 'text', i: смещение }]
   function tokens(s) {
-    const out = [], re = /[A-Za-z0-9][A-Za-z0-9'’-]*/g; let last = 0, m;
+    const out = [], re = /[A-Za-zÀ-ÖØ-öø-ž0-9][A-Za-zÀ-ÖØ-öø-ž0-9'’-]*/g; let last = 0, m;
     while ((m = re.exec(s))) {
       if (m.index > last) out.push({ w: false, t: s.slice(last, m.index), i: last });
       out.push({ w: true, t: m[0], i: m.index }); last = m.index + m[0].length;
@@ -720,10 +727,12 @@ ${text}`;
     const mx = (x, y) => { const o = Object.assign({}, x || {}); for (const k in (y || {})) o[k] = Math.max(o[k] || 0, y[k]); return o; };
     const del = mx(a.del, b.del), delDecks = mx(a.delDecks, b.delDecks), deckTs = mx(a.deckTs, b.deckTs);
     const pick = (la, lb) => {
-      const m = new Map();
-      (la || []).forEach(x => m.set(x.id, x));
-      (lb || []).forEach(x => { const y = m.get(x.id); if (!y || (x.upd || 0) > (y.upd || 0)) m.set(x.id, x); });
-      return [...m.values()].filter(x => !((del[x.id] || 0) >= (x.upd || 0) && del[x.id]));
+      const m = new Map(), alive = x => !(del[x.id] && del[x.id] >= (x.upd || 0));
+      // фраза встроенного курса (id одинаков на всех устройствах), добавленная заново и нетронутая, не затирает начатую; сброс вручную (rs) — затирает
+      const raw = x => /^(b1|lv|iv)_/.test(x.id) && !x.seen && !x.lapses && !x.rs;
+      (la || []).filter(alive).forEach(x => m.set(x.id, x));
+      (lb || []).filter(alive).forEach(x => { const y = m.get(x.id); if (!y || (raw(x) !== raw(y) ? raw(y) : (x.upd || 0) > (y.upd || 0))) m.set(x.id, x); });
+      return [...m.values()];
     };
     const cards = pick(a.cards, b.cards), texts = pick(a.texts, b.texts);
     const used = new Set([...cards, ...texts].map(x => String(x.deck || '').toLowerCase()));
@@ -766,10 +775,10 @@ ${text}`;
   // письменная ошибка — снова 1 (завтра); повтор раньше срока ступень не меняет
   function lessonGrade(r, ok, now, pace) {
     const s = r ? r[0] : 0;
-    if (!ok) return [1, now + interval(1, pace), now];
+    if (!ok) return [1, dueAt(now, interval(1, pace)), now];
     if (r && r[1] > now) return r;
     const n = s + 1;
-    return [n, now + interval(n, pace), now]; // [ступень, срок, когда изменено — для синхронизации]
+    return [n, dueAt(now, interval(n, pace)), now]; // [ступень, срок, когда изменено — для синхронизации]
   }
   const lessonDue = (r, now) => !!r && r[1] <= now;
   // o.gaps — когда новое звучит снова; o.every — новое не чаще, чем раз в столько шагов; o.kind — вид шага знакомства
@@ -905,14 +914,14 @@ ${text}`;
     if (last < str.length) out.push([str.slice(last), 0]);
     return out;
   }
-  return { pySyl, trial, codeMake, codeCheck, pyMark, pyCheck, pyTones, pyOptions, hzOptions, lesson, lessonGrade, lessonDue, mergeData, interval, check, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, FIELDS, guessMap, mapRows, splitForms, importVerbs, importCourse, isVerbEn, vparts, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
+  return { pySyl, trial, codeMake, codeCheck, pyMark, pyCheck, pyTones, pyOptions, hzOptions, lesson, lessonGrade, dueAt, lessonDue, mergeData, interval, check, spoken, diff, wordDiff, grade, buildQueue, options, clozeIn, clozeOf, norm, parseCSV, importRows, FIELDS, guessMap, mapRows, splitForms, importVerbs, importCourse, isVerbEn, vparts, isPhrase, parseTranslation, parseIpa, parseGoogle, parseWikiTr, alsoWords, parseWikiIpa, ipaTidy, ipaKeys, ipaWords, pickExs, pushBackup, status, isDue, mergeDecks, canonDeck, counts, segments, sentences, parsePhrases, tokens, atTime, aiPrompt, LEARNED, DAY };
 })();
 if (typeof module !== 'undefined') module.exports = SRS;
 </script>
 
 <script id="ui">
 if (typeof document !== 'undefined') (() => {
-const VERSION = '26.12-3';
+const VERSION = '26.12-4';
 // изучаемые языки: у каждого свои данные (cards_v1 — английский, cards_v1_<код> — остальные) и свой файл синхронизации
 const LANGS = {
   en: { name: 'Английский', flag: '🇬🇧', tts: 'en-US', g: 'en', tat: 'eng', ab: 'англ', demo: 'The weather is lovely today.', po: 'по-английски', gen: 'английского', adj: 'английский', adjPl: 'английские', adjGenPl: 'английских', self: 'English' },
@@ -936,7 +945,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 const lsKey = (c, k) => c === 'en' ? k : k + '_' + c;
 const KEY = lsKey(LC, 'cards_v1');
 const APK_URL = 'https://github.com/TimurNazmutdinov/EnglishTrainer-apk/releases/latest';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; // местный день
 const def = () => ({ cards: [], decks: ['Мои'], texts: [], settings: { reminds: ['20:00'], newPerDay: 10, pace: 'normal', theme: 'amber', autoSay: true }, stats: { day: today(), newDone: 0 } });
 // старое одиночное время remind -> список reminds
 const fixSettings = d => {
@@ -952,6 +961,8 @@ function normDb(d) {
   d.texts = Array.isArray(d.texts) ? d.texts : [];
   d.courses = Array.isArray(d.courses) ? d.courses : [];
   const list = SRS.mergeDecks(d.decks, []);
+  // данные из файла или с Диска: id без кавычек и скобок, ссылки — только http(s)
+  [...d.cards, ...d.texts].forEach(c => { if (/["'<>&]/.test(c.id)) c.id = String(c.id).replace(/["'<>&]/g, ''); if (c.src && !/^https?:\/\//i.test(c.src)) c.src = ''; });
   [...d.cards, ...d.texts].forEach(c => { c.deck = SRS.canonDeck(list, c.deck); if (!list.includes(c.deck)) list.push(c.deck); });
   d.decks = list.length ? list : ['Мои'];
   d.stats = d.stats || def().stats;
@@ -976,7 +987,10 @@ function b1Migrate(d) {
   });
 }
 let db;
-try { db = JSON.parse(localStorage.getItem(KEY)) || def(); } catch (e) { db = def(); }
+try { db = JSON.parse(localStorage.getItem(KEY)) || def(); } catch (e) { // запись повреждена: она откладывается отдельно, берётся последняя автокопия
+  try { localStorage.setItem(KEY + '_bad', localStorage.getItem(KEY)); } catch (x) {}
+  try { db = JSON.parse(JSON.parse(localStorage.getItem(KEY + '_backups'))[0].data); } catch (x) { db = def(); }
+}
 normDb(db);
 const THEMES = ['amber', 'honey', 'lemon', 'sky', 'cocoa'];
 const THEME_NAMES = { amber: 'Янтарь', honey: 'Мёд', lemon: 'Лимон', sky: 'Небо', cocoa: 'Какао' };
@@ -1000,7 +1014,23 @@ function track() {
   baseDecks.forEach(d => { if (!db.decks.includes(d)) db.delDecks[d] = now; });
   baseDecks = new Set(db.decks);
 }
-const rawSave = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Не удалось сохранить: память недоступна'); } };
+// памяти браузера ~5 МБ на всё: если не хватает, уступают место самые старые автокопии (всех языков)
+function dropOldBk(skip) {
+  let b = null;
+  try {
+    Object.keys(localStorage).filter(k => /^cards_v1(_[a-z]+)?_backups(_[a-z]+)?$/.test(k) && k !== skip).forEach(k => {
+      let l = []; try { l = JSON.parse(localStorage.getItem(k)) || []; } catch (e) {}
+      const ts = l.length ? l[l.length - 1].ts : 0; if (!b || ts < b.ts) b = { k, l, ts };
+    });
+    if (!b) return false;
+    b.l.pop(); if (b.l.length) localStorage.setItem(b.k, JSON.stringify(b.l)); else localStorage.removeItem(b.k);
+    return true;
+  } catch (e) { return false; }
+}
+const rawSave = () => {
+  const s = JSON.stringify(db);
+  for (;;) { try { localStorage.setItem(KEY, s); return true; } catch (e) { if (!dropOldBk()) { toast('Не удалось сохранить: память заполнена. Сделайте резервную копию в файл'); return false; } } }
+};
 const save = () => { track(); rawSave(); if (typeof syncSoon === 'function') syncSoon(); };
 baseline();
 // смена языка: общие настройки (цвета, напоминания, урок) переносятся, голос у языка свой; затем перезагрузка
@@ -1033,7 +1063,7 @@ const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 const needPin = !native && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
 // ---- пробный период (у устройства, localStorage): cards_trial0 — начало, cards_until — продлено до, cards_full — постоянный, cards_codes — введённые коды ----
 const ACC_KEY = 'SwjjdRJQkzwatNcn';
-if (!localStorage.getItem('cards_trial0')) localStorage.setItem('cards_trial0', String(Date.now()));
+if (!(+localStorage.getItem('cards_trial0') > Date.UTC(2026, 11, 1))) localStorage.setItem('cards_trial0', String(Date.now()));
 function devId() {
   let d = localStorage.getItem('cards_dev');
   if (!d) { const a = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', r = crypto.getRandomValues(new Uint8Array(8)); d = [...r].map(x => a[x & 31]).join(''); localStorage.setItem('cards_dev', d); }
@@ -1083,8 +1113,13 @@ const BKEY = lsKey(LC, 'cards_v1_backups');
 const loadBk = () => { try { return JSON.parse(localStorage.getItem(BKEY)) || []; } catch (e) { return []; } };
 const fmtTs = ts => new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 function snap(reason) {
-  try { localStorage.setItem(BKEY, JSON.stringify(SRS.pushBackup(loadBk(), { ts: Date.now(), reason, n: db.cards.length, data: JSON.stringify(db) }, 7))); } catch (e) {}
+  // примеры из интернета (exs) в копию не идут — подгрузятся заново
+  const data = JSON.stringify(db, (k, v) => k === 'exs' || k === 'exsV' ? undefined : v);
+  let l = SRS.pushBackup(loadBk(), { ts: Date.now(), reason, n: db.cards.length, data }, 7);
+  for (;;) { try { localStorage.setItem(BKEY, JSON.stringify(l)); return true; } catch (e) { if (l.length > 1) l = l.slice(0, -1); else if (!dropOldBk(BKEY)) return false; } }
 }
+// перед удалением и заменой данных: если копия не поместилась — спросить
+const safeSnap = async reason => snap(reason) || !!await confirmM('Нет места для автокопии', 'Копия не поместилась в память. Продолжить без неё?', 'Продолжить', 'bad');
 { const last = loadBk()[0]; if (db.cards.length && !(last && new Date(last.ts).toDateString() === new Date().toDateString())) snap('Авто'); }
 
 // транскрипция одного слова: пробуем само слово и его начальные формы
@@ -1376,7 +1411,7 @@ function sayWith(t, v, rate, lang) {
   speechSynthesis.cancel(); speechSynthesis.speak(utter(t, v, rate, lang));
 }
 function say(text, slow) {
-  const t = String(text || '').split('/')[0].trim();
+  const t = SRS.spoken(text);
   if (!canSay || !t) return;
   sayWith(t, pickEn(), rateOf(slow));
 }
@@ -1912,19 +1947,25 @@ async function syncNow(interactive) {
   try {
     let t = await getToken(interactive);
     if (!t) return;
-    let id = syncState().fileId, remote = null;
-    if (!id) {
-      const r = await gfetch(DRIVE + '/files?spaces=drive&fields=files(id)&q=' + encodeURIComponent(`name='${SYNC_FILE}' and trashed=false`), {}, t);
+    let id = syncState().fileId, ids = id ? [id] : [];
+    // файлы по имени, самый старый — общий для всех устройств; если их несколько, данные объединяются в него
+    const look = async () => {
+      const r = await gfetch(DRIVE + '/files?spaces=drive&orderBy=createdTime&fields=files(id)&q=' + encodeURIComponent(`name='${SYNC_FILE}' and trashed=false`), {}, t);
       if (!r.ok) throw new Error('Диск ответил ' + r.status);
-      const j = await r.json(); id = j.files && j.files[0] ? j.files[0].id : null;
-    }
-    if (id) {
-      const r = await gfetch(DRIVE + '/files/' + id + '?alt=media', {}, t);
-      if (r.status === 404) id = null;
-      else if (!r.ok) throw new Error('Диск ответил ' + r.status);
-      else remote = await r.json();
-    }
-    if (remote && Array.isArray(remote.cards)) { db = normDb(SRS.mergeData(db, remote)); baseline(); rawSave(); }
+      return ((await r.json()).files || []).map(x => x.id);
+    };
+    const load = async x => {
+      const r = await gfetch(DRIVE + '/files/' + x + '?alt=media', {}, t);
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('Диск ответил ' + r.status);
+      return r.json();
+    };
+    if (!id || interactive || !syncState().one) { ids = await look(); setSync({ one: 1 }); }
+    let got = []; for (const x of ids) { const d = await load(x); if (d) got.push([x, d]); }
+    if (!got.length && id && !interactive) for (const x of await look()) { const d = await load(x); if (d) got.push([x, d]); } // свой файл удалён — ищем общий
+    id = got.length ? got[0][0] : null;
+    got = got.filter(g => Array.isArray(g[1].cards));
+    if (got.length) { got.forEach(g => { db = normDb(SRS.mergeData(db, g[1])); }); baseline(); rawSave(); }
     const body = JSON.stringify(db);
     if (id) {
       const r = await gfetch(UPLOAD + '/files/' + id + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }, t);
@@ -2058,12 +2099,12 @@ if (plug('ApkUpdater')) {
 function voiceOpts(cur) {
   const b = bestVoice(), vs = enVoices().slice().sort((x, y) => vScore(y) - vScore(x) || x.name.localeCompare(y.name));
   return `<option value="">Автоматически${b ? ' — ' + esc(b.name) : ''}</option>` +
-    vs.map(v => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${/network/i.test(v.name) ? ' (через интернет)' : ''}</option>`).join('');
+    vs.map(v => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${/network/i.test(v.id + ' ' + v.name) ? ' (через интернет)' : ''}</option>`).join('');
 }
 function ruOpts(cur) {
   const b = bestRu(), vs = ruVoices().slice().sort((x, y) => ruScore(y) - ruScore(x) || x.name.localeCompare(y.name));
   return `<option value="">Автоматически${b ? ' — ' + esc(b.name) : ''}</option>` +
-    vs.map(v => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${/network/i.test(v.name) ? ' (через интернет)' : ''}</option>`).join('');
+    vs.map(v => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)} · ${esc(v.lang)}${/network/i.test(v.id + ' ' + v.name) ? ' (через интернет)' : ''}</option>`).join('');
 }
 const ruHint = () => !vlist ? '' : ruVoices().length
   ? 'Если русский звучит плохо — попробуйте другой голос из списка (лучше «через интернет» или Google).'
@@ -2194,7 +2235,7 @@ function keepAwake(on) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && lis) keepAwake(true); });
 const sleepMs = ms => new Promise(r => setTimeout(r, ms));
 function sayP(text, lang) {
-  const t = String(text || '').split('/')[0].trim();
+  const t = SRS.spoken(text);
   if (!canSay || !t) return Promise.resolve();
   const en = lang !== 'ru-RU', v = en ? pickEn() : pickRu(), rate = rateOf();
   // предохранитель: если телефон не сообщит «договорил» (бывает при включённом микрофоне), не ждать вечно
@@ -2286,7 +2327,7 @@ async function delDecksAsk(only, title) {
   if (!r || !r.data.length) return;
   const del = new Set(r.data), nc = db.cards.filter(c => del.has(c.deck)).length, nt = db.texts.filter(t => del.has(t.deck)).length;
   if (!await confirmM(`Удалить ${del.size} ${plural(del.size, ['тему', 'темы', 'тем'])}?`, `Вместе с ними: ${words(nc)}${nt ? ', ' + textsN(nt) : ''}. Перед удалением будет сделана автокопия, из неё можно восстановить в «Настройках».`, 'Удалить', 'bad')) return;
-  snap('Перед удалением тем');
+  if (!await safeSnap('Перед удалением тем')) return;
   db.cards = db.cards.filter(c => !del.has(c.deck)); db.texts = db.texts.filter(t => !del.has(t.deck)); db.decks = db.decks.filter(d => !del.has(d));
   if (!db.decks.length) db.decks = ['Мои'];
   // курс без оставшихся тем удаляется целиком
@@ -2321,7 +2362,7 @@ function verbsView() {
   if (!cs.length) { $app.innerHTML = hdr + `<div class="card"><div class="hint" style="margin-top:0">Загрузите таблицу: три формы, перевод, транскрипция.</div><button data-act="goImpVerbs">Загрузить таблицу</button></div>`; return; }
   const row = c => {
     const f = SRS.vparts(c.en), ip = SRS.vparts(c.ipa || ''), three = ip.length === 3;
-    return `<div class="vrow" data-act="say" data-t="${esc(f.join(', '))}" data-q="${esc((c.en + ' ' + c.ru).toLowerCase())}">${dot(c)}
+    return `<div class="vrow" data-act="say" data-t="${esc(c.en)}" data-q="${esc((c.en + ' ' + c.ru).toLowerCase())}">${dot(c)}
       <div class="vf">${f.map((x, i) => `<span><b>${esc(x)}</b><i>${three ? esc(ip[i]) : ''}</i></span>`).join('')}</div>
       <button class="icon" data-act="edit" data-id="${c.id}" aria-label="Изменить" title="Изменить">✎</button>
       ${c.ipa && !three ? `<div class="vru">${esc(c.ipa)}</div>` : ''}<div class="vru">${esc(c.ru)}</div></div>`;
@@ -2358,10 +2399,10 @@ function verbsCard(now) {
 // строка урока на главной: повторить фразы из всех тем + открыть урок по нескольким темам
 function lessonRow(now) {
   if (!canSay) return '';
-  const r = lsrs(), ks = [...new Set(lessonPool(db.decks).map(lkey))];
+  const r = lsrs(), ks = [...new Set(lessonPool(db.decks.filter(d => d !== VERBS)).map(lkey))];
   if (!ks.length) return '';
   const due = ks.filter(k => SRS.lessonDue(r[k], now)).length;
-  return `<div class="lrow" data-act="goLesson">${svg('lesson')}<span><b>Урок${due ? ' · повторить ' + due : ''}</b><small>${due ? 'фразы из всех тем' : 'по нескольким темам'}</small></span><span class="chev">${svg('chev')}</span></div>`;
+  return `<div class="lesrow" data-act="goLesson">${svg('lesson')}<span><b>Урок${due ? ' · повторить ' + due : ''}</b><small>${due ? 'фразы из всех тем' : 'по нескольким темам'}</small></span><span class="chev">${svg('chev')}</span></div>`;
 }
 function packsArea(now) {
   const chips = [...PACKS.map(p => [p.id, secName(p.id, p.short || p.name)]), ...(VCHIP ? [['verbs', 'Глаголы']] : [])];
@@ -2526,7 +2567,7 @@ function beginWrite(C, decks) {
   if (!fresh.length && !old.length) fresh = pool; // по новой, «пройдено» не сбрасывается
   // новые: с ошибками в прошлый раз, потом реже пройденные; внутри — по порядку темы
   const ord = fresh.map((x, i) => ({ x, i, b: bad.has(lkey(x)) ? 0 : 1, l: lv[lkey(x)] || 0 })).sort((a, b) => a.b - b.b || a.l - b.l || a.i - b.i);
-  const items = [...old, ...ord.slice(0, C.n || 8).map(o => o.x)].map(x => ({ en: x.en, ru: x.ru, d: x.d, k: lkey(x), st: 0, bad: false, first: null, done: false }));
+  const items = [...old, ...ord.slice(0, C.n || 8).map(o => o.x)].map(x => ({ en: x.en, ru: x.ru, d: x.d, ipa: x.ipa, k: lkey(x), st: 0, bad: false, first: null, done: false }));
   wrt = { items, q: items.map((x, i) => i), cur: -1, fb: null, mem: !!C.mem, say: C.wsay !== false, title: decks.length === 1 ? (b1Of(decks[0]) ? packTail(decks[0]) : decks[0]) : 'Урок', saved: false };
   wrPick(); go('write');
 }
@@ -2574,6 +2615,8 @@ function wrSave(final) {
     // переписывание — только знакомство (ступень 1, если ступени ещё нет), как в устном уроке
     if (W.mem && (it.done || it.bad)) srs[it.k] = SRS.lessonGrade(srs[it.k], !it.bad, now, db.settings.pace);
     else if (!W.mem && it.done && !srs[it.k]) srs[it.k] = SRS.lessonGrade(null, true, now, db.settings.pace);
+    // повтор в срок переписыванием: ступень та же, следующий раз — через её срок (иначе каждый день одни и те же слова)
+    else if (!W.mem && it.done && SRS.lessonDue(srs[it.k], now)) srs[it.k] = [srs[it.k][0], SRS.dueAt(now, SRS.interval(srs[it.k][0], db.settings.pace)), now];
   });
   S.wbad = [...bad]; S.done = [...done];
   save();
@@ -2659,7 +2702,7 @@ function beginListen(items, title, o) {
     const LN = plug('LocalNotifications'); // уведомление с кнопками управления
     if (LN) LN.checkPermissions().then(p => p.display !== 'granted' && LN.requestPermissions()).catch(() => {});
     const ve = pickEn(), vr = pickRu();
-    BGL.start({ items: lis.items, title, script, pz: lis.pz, after: lis.after, ord: lis.ord, rep2: lis.rep2, click: lis.click, noRu: lis.noRu, rate: rateOf(), voiceEn: ve ? ve.name : '', voiceRu: vr ? vr.name : '', langEn: LG.tts })
+    BGL.start({ items: lis.items, title, script, pz: lis.pz, after: lis.after, ord: lis.ord, rep2: lis.rep2, click: lis.click, noRu: lis.noRu, rate: rateOf(), voiceEn: ve ? ve.id : '', voiceRu: vr ? vr.id : '', langEn: LG.tts })
       .catch(e => { toast('Не удалось начать: ' + (e && e.message || e)); lis = null; back('home'); });
     go('listen');
     return;
@@ -2684,19 +2727,22 @@ const pzS = (en, ph, k) => { const w = String(en || '').trim().split(/\s+/).leng
 const canMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 // микрофон: ждём, пока человек заговорит и замолчит (громкость, без распознавания слов)
 const Mic = {
-  st: null, ctx: null, an: null, buf: null, floor: 0,
+  st: null, ctx: null, an: null, buf: null, floor: 0, n: 0,
   async open() {
     if (this.an) return true;
+    const n = ++this.n;
     try {
-      this.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (n !== this.n) { st.getTracks().forEach(t => t.stop()); return false; } // вышли, пока микрофон открывался
+      this.st = st;
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       this.an = this.ctx.createAnalyser(); this.an.fftSize = 1024;
       this.ctx.createMediaStreamSource(this.st).connect(this.an);
       this.buf = new Float32Array(this.an.fftSize);
       return true;
-    } catch (e) { this.close(); return false; }
+    } catch (e) { if (n === this.n) this.close(); return false; }
   },
-  close() { if (this.st) this.st.getTracks().forEach(t => t.stop()); if (this.ctx) this.ctx.close().catch(() => {}); this.st = this.ctx = this.an = null; },
+  close() { this.n++; if (this.st) this.st.getTracks().forEach(t => t.stop()); if (this.ctx) this.ctx.close().catch(() => {}); this.st = this.ctx = this.an = null; },
   lvl() { this.an.getFloatTimeDomainData(this.buf); let s = 0; for (const v of this.buf) s += v * v; return Math.sqrt(s / this.buf.length); },
   // true — сказал и замолчал (или нажали на карточку); false — так и не заговорил за noVoice мс (или микрофона нет)
   // конец речи: 0,7 с голос заметно тише своей же речи (в шумной комнате фон выше порога тишины); не дольше maxTalk
@@ -2887,7 +2933,7 @@ async function trainAsk(title, sets) {
         e.stopPropagation();
         const b = sets.find(s => s.v === x.dataset.v);
         if (b.v === 'choose') { modalEnd(null); topicTab = 'words'; selMode = true; sel.clear(); render(); return; }
-        cur = b; m.querySelectorAll('.seg').forEach(y => y.classList.toggle('on', y === x));
+        cur = b; m.querySelectorAll('.seg[data-v]').forEach(y => y.classList.toggle('on', y === x));
       });
       m._enter = () => ok.click();
     }
@@ -2957,7 +3003,7 @@ function clozeFor(c) {
 }
 // примеры из Tatoeba (с русским переводом) для слов без них; один раз на карточку, в фоне.
 // Сначала фразы, озвученные носителями (самые естественные), если их меньше двух — написанные носителями и одобренные
-const EXS_V = 2;
+const EXS_V = LC === 'de' ? 3 : 2;
 async function fetchExs(ids) {
   let n = 0;
   for (const id of ids) {
@@ -2970,7 +3016,7 @@ async function fetchExs(ids) {
       for (const f of ['has_audio=yes', 'is_native=yes&is_unapproved=no&is_orphan=no']) {
         const r = await fetch(base + f);
         if (!r.ok) continue;
-        exs = SRS.pickExs(await r.json(), c.en, exs);
+        exs = SRS.pickExs(await r.json(), c.en, exs, LC === 'de');
         if (exs.length >= 2) break;
       }
       const live = card(id);
@@ -3083,6 +3129,7 @@ function answer(ok, typed) {
   sess.answered.add(c.id);
   if (!ok) { sess.wrong.add(c.id); sess.queue.push(c.id); } // ошибся: ещё раз в конце этапа
   sess.fb = { ok, typed };
+  try { localStorage.setItem(DRAFT, JSON.stringify({ a: [...sess.answered], w: [...sess.wrong], srs: !!sess.srs })); } catch (e) {} // приложение закроют посреди тренировки — ответы не пропадут
   if (curStage() !== 1) autoSay(c.en);
 }
 function nextItem() {
@@ -3097,13 +3144,18 @@ function nextItem() {
 function recordWords() {
   if (!sess || sess.kind !== 'words' || sess.recorded) return 0;
   sess.recorded = true;
+  return applyAnswers(sess.answered, sess.wrong, sess.srs);
+}
+const DRAFT = KEY + '_draft';
+function applyAnswers(answered, wrong, srs) {
+  localStorage.removeItem(DRAFT);
   rollDay();
   const now = Date.now();
   let n = 0;
-  sess.answered.forEach(id => {
+  answered.forEach(id => {
     const c = card(id); if (!c) return;
-    const ok = !sess.wrong.has(id);
-    if (!sess.srs && c.seen && ok) return;
+    const ok = !wrong.has(id);
+    if (!srs && c.seen && ok) return;
     if (!c.seen) db.stats.newDone++;
     SRS.grade(c, ok, now, db.settings.pace); n++;
   });
@@ -3187,7 +3239,7 @@ const A = {
     if (r.kind === 'E' && used.includes(id)) { msg.textContent = 'Этот код уже введён'; return; }
     localStorage.setItem('cards_codes', [...used, id].join(','));
     if (r.kind === 'F') localStorage.setItem('cards_full', '1');
-    else localStorage.setItem('cards_until', String(Math.max(acc().end || 0, Date.now() + 90 * SRS.DAY)));
+    else localStorage.setItem('cards_until', String(Math.max(acc().end || 0, Date.now()) + 90 * SRS.DAY));
     render(); toast(r.kind === 'F' ? 'Доступ: постоянный' : 'Продлено до ' + new Date(acc().end).toLocaleDateString('ru-RU'));
   },
   pyColTog: () => { pyCl = !pyCl; localStorage.setItem('cards_pycol', pyCl ? '1' : '0'); render(); },
@@ -3216,7 +3268,7 @@ const A = {
     const v = await menuM('Неправильные глаголы', [['import', 'Загрузить таблицу'], ...(has ? [['export', 'Экспорт'], ['del', 'Удалить все глаголы', 'bad']] : [])]);
     if (v === 'import') A.goImpVerbs(); else if (v === 'export') exportAsk(VERBS);
     else if (v === 'del' && await confirmM('Удалить все глаголы?', 'Перед удалением будет сделана автокопия, из неё можно восстановить в «Настройках».', 'Удалить', 'bad')) {
-      snap('Перед удалением глаголов'); db.cards = db.cards.filter(c => !isVerb(c)); db.decks = db.decks.filter(d => d !== VERBS); if (!db.decks.length) db.decks = ['Мои']; save(); render();
+      if (!await safeSnap('Перед удалением глаголов')) return; db.cards = db.cards.filter(c => !isVerb(c)); db.decks = db.decks.filter(d => d !== VERBS); if (!db.decks.length) db.decks = ['Мои']; save(); render();
     }
   },
   secFold: el => { const f = db.settings.secFold = db.settings.secFold || {}, id = el.dataset.id; if (f[id]) delete f[id]; else f[id] = 1; save(); render(); },
@@ -3238,7 +3290,7 @@ const A = {
     if (v === 'import') { imp = { kind: 'course', rows: null, map: [], header: false, deck: '', name: c.name, res: null }; go('impcourse'); return; }
     if (v === 'deltop') return delDecksAsk(ds, 'Удалить темы: ' + name);
     if (v !== 'del' || !await confirmM('Удалить курс «' + name + '» целиком?', `Удалятся темы курса и их фразы (${words(db.cards.filter(x => ds.includes(x.deck)).length)}).${b1 ? ' Курс встроен: темы можно будет добавить заново.' : ''} Перед удалением будет сделана автокопия.`, 'Удалить', 'bad')) return;
-    snap('Перед удалением курса');
+    if (!await safeSnap('Перед удалением курса')) return;
     const del = new Set(ds);
     db.cards = db.cards.filter(x => !del.has(x.deck)); db.texts = db.texts.filter(x => !del.has(x.deck)); db.decks = db.decks.filter(d => !del.has(d)); if (!db.decks.length) db.decks = ['Мои'];
     if (c) { db.courses = db.courses.filter(x => x !== c); db.del[c.id] = Date.now(); }
@@ -3252,7 +3304,11 @@ const A = {
   langGo: el => switchLang(el.dataset.c),
   langsEdit: () => langsEdit(),
   homeMenu: async () => { const v = await menuM('Меню', [['set', 'Настройки'], ['del', 'Удалить темы…', 'bad']]); if (v === 'set') go('settings'); else if (v === 'del') delDecksAsk(); },
-  goLesson: () => go('lesson'),
+  goLesson: () => { // есть что повторить — в уроке сразу отмечены темы с этими фразами
+    const r = lsrs(), now = Date.now(), ds = db.decks.filter(d => d !== VERBS && lessonPool([d]).some(x => SRS.lessonDue(r[lkey(x)], now)));
+    if (ds.length) { (db.settings.lesson = db.settings.lesson || {}).decks = ds; save(); }
+    go('lesson');
+  },
   homePlus: async () => {
     const v = await menuM('Добавить', [['course', 'Загрузить раздел'], ['deck', 'Новая тема'], ['import', 'Импорт слов из таблицы']]);
     if (v === 'deck') A.newDeck(); else if (v === 'import') A.goImport(); else if (v === 'course') A.goImpCourse();
@@ -3288,7 +3344,7 @@ const A = {
     trainAsk('Задания: ' + d, btns);
   },
   selTrain: () => { const ids = [...sel]; if (ids.length) trainAsk('Тренировка: выбранные слова (' + ids.length + ')', [{ t: '', v: 'sel', srs: false, ids: () => ids }]); },
-  selListen: () => { const ids = [...sel]; if (ids.length) beginListen(ids.map(card).filter(Boolean).map(c => ({ en: c.en, ru: c.ru })), 'Выбранные слова'); },
+  selListen: () => { const ids = [...sel]; if (ids.length) beginListen(ids.map(card).filter(Boolean).map(c => ({ en: c.en, ru: c.ru, ipa: c.ipa, d: c.deck })), 'Выбранные слова'); },
   listenAsk: () => listenAsk(R.v === 'topic' ? R.arg : R.v === 'verbs' ? VERBS : null),
   lsToggle: () => lsToggle(),
   lsMicDone: () => { Mic.cut = true; }, // нажали на карточку — договорил
@@ -3337,13 +3393,17 @@ const A = {
     if (h1) setTimeout(() => alertM('Прослушано', `<div class="mist">Слов за этот раз: <b>${L.heard}</b></div><div class="mist">Полных кругов: <b>${L.h0.rounds === h1.rounds ? h1.rounds : L.h0.rounds + ' → ' + h1.rounds}</b></div><div class="mist">Не дослушано в круге ${h1.rounds + 1}: <b>${h1.mn < h1.mx ? h1.left : 0}</b></div><div class="mist">Ещё ни разу не слушали: <b>${h1.never}</b></div>`), 400); // после возврата: переход закрывает окна
   },
   renameDeck: async () => {
-    const d = R.arg, n = await promptM('Переименовать тему', d);
-    if (!n || n === d) return;
+    const d = R.arg, cr = (db.courses || []).find(c => c.topics.some(t => crsDeck(c, t) === d)), pre = cr ? cr.name + ' · ' : '';
+    let n = await promptM('Переименовать тему', d.slice(pre.length));
+    if (!n || pre + n === d) return;
+    n = pre + n;
     const ex = db.decks.find(x => x !== d && x.toLowerCase() === n.toLowerCase());
     if (ex && !await confirmM('Объединить темы?', `Тема «${esc(ex)}» уже есть. Перенести в неё всё из «${esc(d)}»?`, 'Объединить', '')) return;
     const t = ex || n;
     [...db.cards, ...db.texts].forEach(c => { if (c.deck === d) c.deck = t; });
     db.decks = ex ? db.decks.filter(x => x !== d) : db.decks.map(x => x === d ? n : x);
+    if (cr) { const ct = cr.topics.find(x => crsDeck(cr, x) === d); if (ex) cr.topics = cr.topics.filter(x => x !== ct); else ct.t = n.slice(pre.length); cr.upd = Date.now(); }
+    for (const k in (db.heard || {})) if (k.startsWith(d + '|')) { const k2 = t + k.slice(d.length); db.heard[k2] = Math.max(db.heard[k2] || 0, db.heard[k]); delete db.heard[k]; }
     topicFor = t; save(); toast(ex ? 'Темы объединены' : 'Тема переименована'); replace('topic', t);
   },
   delDeck: async () => {
@@ -3358,7 +3418,7 @@ const A = {
     }
     if (!r) return;
     if (r.v === 'move') { const m = createDeck('Мои'); [...cs, ...ts].forEach(c => c.deck = m); }
-    else if (cs.length || ts.length) { snap('Перед удалением темы'); db.cards = db.cards.filter(c => c.deck !== d); db.texts = db.texts.filter(t => t.deck !== d); }
+    else if (cs.length || ts.length) { if (!await safeSnap('Перед удалением темы')) return; db.cards = db.cards.filter(c => c.deck !== d); db.texts = db.texts.filter(t => t.deck !== d); }
     db.decks = db.decks.filter(x => x !== d);
     if (!db.decks.length) db.decks = ['Мои'];
     save(); toast('Тема удалена'); replace('home');
@@ -3374,7 +3434,7 @@ const A = {
   selDel: async () => {
     const ids = [...sel]; if (!ids.length) return;
     if (!await confirmM('Удалить ' + words(ids.length) + '?', 'Перед удалением будет сделана автокопия, из неё можно восстановить в «Настройках».')) return;
-    snap('Перед удалением выбранных');
+    if (!await safeSnap('Перед удалением выбранных')) return;
     db.cards = db.cards.filter(c => !sel.has(c.id)); save(); sel.clear(); toast('Удалено: ' + words(ids.length)); render();
   },
   // Тексты
@@ -3441,7 +3501,7 @@ const A = {
       }
       document.querySelectorAll('.tk.sel').forEach(x => x.classList.remove('sel'));
       if (!r) return;
-      const t = rd.t, en = /^[A-Z][a-z]/.test(phrase) && !/^I\b/.test(phrase) ? phrase[0].toLowerCase() + phrase.slice(1) : phrase;
+      const t = rd.t, en = isEn && /^[A-Z][a-z]/.test(phrase) && !/^I\b/.test(phrase) ? phrase[0].toLowerCase() + phrase.slice(1) : phrase;
       const c = newCard({ en, ru: r.data, ipa: '', example: s, deck: t.deck, src: t.src ? SRS.atTime(t.src, rd.segOf[si]) : '', textId: t.id });
       db.cards.push(c); save(); toast('Добавлено: ' + en);
       fetchIpa(en).then(i => { if (i) { c.ipa = i; save(); } }).catch(() => {});
@@ -3480,7 +3540,7 @@ const A = {
   resetCard: async () => {
     const c = card(R.arg);
     if (!await confirmM('Сбросить прогресс?', 'Слово станет новым: ступень 0, ошибки обнулятся.', 'Сбросить', '')) return;
-    Object.assign(c, { stage: 0, due: 0, seen: false, lapses: 0 }); save(); toast('Прогресс сброшен'); render();
+    Object.assign(c, { stage: 0, due: 0, seen: false, lapses: 0, rs: Date.now() }); save(); toast('Прогресс сброшен'); render();
   },
   delCard: async () => {
     const c = card(R.arg);
@@ -3573,19 +3633,19 @@ const A = {
   voiceTry: () => sayWith(LG.demo, pickEn(g('s_voice').value), rateOf(false, g('s_rate').value)),
   voiceTryRu: () => sayWith('Сегодня прекрасная погода.', pickRu(g('s_voice_ru').value), rateOf(false, g('s_rate').value), 'ru-RU'),
   export: async () => {
-    await saveFile('cards-backup-' + today() + '.json', JSON.stringify(db, null, 1), 'application/json');
+    await saveFile('cards-backup-' + today() + '.json', JSON.stringify(Object.assign({ lang: LC }, db), null, 1), 'application/json');
   },
   expAsk: () => exportAsk(R.v === 'topic' ? R.arg : null),
   restore: async el => {
     const b = loadBk().find(x => String(x.ts) === el.dataset.ts);
     if (!b || !await confirmM('Восстановить копию?', `Копия от ${fmtTs(b.ts)}, ${b.n} сл. Текущие данные сначала будут сохранены как копия.`, 'Восстановить', '')) return;
-    snap('Перед восстановлением');
-    db = normDb(Object.assign(def(), JSON.parse(b.data))); applyTheme(); save(); toast('Восстановлено: ' + words(db.cards.length)); go('home');
+    if (!await safeSnap('Перед восстановлением')) return;
+    db = normDb(Object.assign(def(), JSON.parse(b.data))); db.courses.forEach(c => c.upd = Date.now()); applyTheme(); save(); toast('Восстановлено: ' + words(db.cards.length)); go('home');
   },
   delAll: async () => {
     if (!db.cards.length) return;
     if (!await confirmM('Удалить все слова (' + db.cards.length + ')?', 'Перед удалением будет сделана автокопия. Темы и тексты останутся.')) return;
-    snap('Перед удалением всех');
+    if (!await safeSnap('Перед удалением всех')) return;
     db.cards = []; db.stats = def().stats; save(); toast('Все слова удалены'); render();
   }
 };
@@ -3607,7 +3667,7 @@ function translate(toEn) {
     // кнопка нажата — перевод всегда заменяет содержимое поля
     dst.value = s.main;
     msg.textContent = s.groups.length ? '' : 'Подсказка: ' + s.main + ' (' + s.src + '). Проверьте и поправьте при необходимости.';
-    trv = { toEn, groups: s.groups, src: s.src, open: {}, also: toEn ? [] : SRS.alsoWords(s.main, s.groups, s.alt, typed) };
+    trv = { toEn, groups: s.groups, src: s.src, open: {}, also: toEn || !isEn ? [] : SRS.alsoWords(s.main, s.groups, s.alt, typed) };
     const cur = trv;
     if (!toEn) fetchWikiTr(src.value).then(w => {
       if (trv !== cur) return;
@@ -3628,14 +3688,14 @@ function trvPaint() {
   if (!trv || !(trv.groups.length || (trv.also && trv.also.length))) { box.hidden = true; box.innerHTML = ''; return; }
   const dst = g(trv.toEn ? 'f_en' : 'f_ru'), on = fVals(dst).map(x => x.toLowerCase().replace(/^to /, ''));
   const en = fVals(g('f_en')), verb = trv.groups.some(x => isVerbPos(x.pos));
-  const needTo = verb && en.length && en.every(x => !/\s/.test(x)) ? en : null;
+  const needTo = isEn && verb && en.length && en.every(x => !/\s/.test(x)) ? en : null;
   const chip = w => `<button class="chip sm${on.includes(w.toLowerCase()) ? ' on' : ''}" data-act="trPick" data-w="${esc(w)}">${esc(w)}</button>`;
   box.hidden = false;
   box.innerHTML = `<div class="muted small">Варианты (${esc(trv.src)}) — нажмите, чтобы добавить или убрать:</div>` +
     trv.groups.map((gr, gi) => {
       const top = trv.open[gi] ? gr.words.length : gr.top || 8;
       const shown = gr.words.filter((w, i) => i < top || on.includes(w.toLowerCase())), more = gr.words.length - shown.length;
-      return `<div class="pos">${esc(gr.pos)}${isVerb(gr.pos) ? ` <span class="tag">в английском глагол пишут с to</span>` : ''}</div>
+      return `<div class="pos">${esc(gr.pos)}${isEn && isVerbPos(gr.pos) ? ` <span class="tag">в английском глагол пишут с to</span>` : ''}</div>
       <div class="chips" style="margin:4px 0">${shown.map(chip).join('')}${more > 0 ? `<button class="chip sm more" data-act="trMore" data-i="${gi}">ещё ${more}</button>` : ''}</div>`;
     }).join('') +
     (trv.also && trv.also.length ? `<div class="pos">также</div><div class="chips" style="margin:4px 0">${trv.also.map(chip).join('')}</div>` : '') +
@@ -3728,14 +3788,17 @@ document.addEventListener('change', async e => {
   }
   if (t.id !== 'imp' || !t.files[0]) return;
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => {
     let d; try { d = JSON.parse(r.result); if (!Array.isArray(d.cards)) throw 0; } catch (x) { alertM('Не тот файл', 'Нужен файл резервной копии (.json), сохранённый из этого приложения.'); t.value = ''; return; }
-    snap('Перед загрузкой из файла');
+    if (d.lang && d.lang !== LC) { t.value = ''; return alertM('Копия другого языка', `В файле — ${esc((LANGS[d.lang] || {}).name || d.lang)}. Переключите язык на главной и загрузите ещё раз.`); }
+    delete d.lang;
+    if (!await safeSnap('Перед загрузкой из файла')) return;
     db = normDb(Object.assign(def(), d)); applyTheme(); save();
     toast('Загружено: ' + words(db.cards.length)); go('home');
   };
   r.readAsText(t.files[0]);
 });
+{ let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT)); } catch (e) {} if (d && Array.isArray(d.a)) { const n = applyAnswers(d.a, new Set(d.w), d.srs); if (n) toast('Записана прерванная тренировка: ' + words(n)); } }
 render();
 // предупреждение «Тестовая версия» — один раз (и у старых пользователей — один раз после обновления), потом «Сохраните приложение»
 setTimeout(async () => {
@@ -3745,7 +3808,8 @@ setTimeout(async () => {
 }, 800);
 scheduleReminders(false);
 if (syncState().on) syncNow(false);
-document.addEventListener('visibilitychange', () => { if (document.hidden && syncState().on) syncNow(false); });
+// уход и возврат: забрать и отдать изменения (во время занятия данные не подменяются)
+document.addEventListener('visibilitychange', () => { const st = syncState(); if (st.on && (document.hidden || (!(sess && !sess.done) && !lis && !wrt && Date.now() - (st.last || 0) > 60000))) syncNow(false); });
 })();
 </script>
 <script type="text/plain" id="hzdata">
